@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeSkill – Hệ thống hỗ trợ dạy & học Lập trình cơ bản</title>
+  <meta name="description" content="CodeSkill giúp giảng viên tạo bài tập, bộ test; sinh viên viết code, chạy test từng ca, học giải thích từng dòng và mô phỏng luồng thực thi." />
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body class="landing">
+  <!-- Thanh điều hướng trang giới thiệu -->
+  <nav class="landing__nav">
+    <div class="sidebar__brand" style="border:none;padding:0"><span class="logo-mark">&lt;/&gt;</span> CodeSkill</div>
+    <div class="spacer"></div>
+    <a href="#features">Tính năng</a>
+    <a href="#roles">Vai trò</a>
+    <a href="#methods">Phương pháp</a>
+    <a class="btn btn--ghost btn--sm" href="login.html">Đăng nhập</a>
+    <a class="btn btn--sm" href="register.html">Đăng ký miễn phí</a>
+  </nav>
+
+  <!-- Hero -->
+  <header class="hero">
+    <span class="badge badge--brand mb-4">Bài tập lớn · Phát triển ứng dụng Web cơ bản (CSE122)</span>
+    <h1>Học lập trình cơ bản<br />bằng cách <span style="color:var(--brand-600)">thực hành thật</span></h1>
+    <p>CodeSkill là nền tảng kết nối giảng viên và sinh viên: tạo bài tập &amp; bộ test, viết code có tô màu cú pháp, chạy test từng ca, đọc giải thích từng dòng và mô phỏng luồng thực thi thuật toán.</p>
+    <div class="hero__cta">
+      <a class="btn" href="register.html">Bắt đầu học ngay</a>
+      <a class="btn btn--ghost" href="visitor-problem-overview.html">Xem thư viện bài tập</a>
+    </div>
+    <p class="text-mute mt-6" style="font-size:13px">3 vai trò chính · 4 phương pháp trực quan · HTML5 / CSS3 / JavaScript thuần</p>
+  </header>
+
+  <!-- Tính năng nổi bật -->
+  <section id="features">
+    <div class="feature-grid">
+      <div class="feature"><div class="fi">📋</div><h3>Thư viện bài tập</h3><p class="text-soft">Bài tập theo chủ đề và độ khó, có đề bài, định dạng vào/ra và ví dụ mẫu.</p></div>
+      <div class="feature"><div class="fi">⌨️</div><h3>Code Editor</h3><p class="text-soft">Viết code với tô màu cú pháp, số dòng, tự chèn ngoặc và thụt lề thông minh.</p></div>
+      <div class="feature"><div class="fi">✅</div><h3>Chạy test từng ca</h3><p class="text-soft">Xem Input / Expected / Actual và trạng thái Đạt–Không đạt cho mỗi test-case.</p></div>
+      <div class="feature"><div class="fi">🔍</div><h3>Giải thích từng dòng</h3><p class="text-soft">Mỗi dòng code kèm chú thích tiếng Việt, độ phức tạp và mẹo cải thiện.</p></div>
+      <div class="feature"><div class="fi">🐾</div><h3>Mô phỏng thực thi</h3><p class="text-soft">Chạy từng bước, quan sát biến thay đổi qua vòng lặp và rẽ nhánh.</p></div>
+      <div class="feature"><div class="fi">📊</div><h3>Phân tích năng lực</h3><p class="text-soft">Giảng viên theo dõi tiến độ lớp theo chủ đề bằng biểu đồ trực quan.</p></div>
+    </div>
+  </section>
+
+  <!-- Vai trò -->
+  <section id="roles" style="max-width:1100px;margin:0 auto;padding:0 32px 32px">
+    <h2 class="text-center mb-6">Bốn vai trò người dùng</h2>
+    <div class="grid cols-4">
+      <div class="card card__body"><h4>👤 Khách</h4><p class="text-soft text-sm mt-2">Xem tổng quan, đề bài mẫu và gửi đề xuất chủ đề.</p><a class="btn btn--ghost btn--sm mt-4" href="visitor-problem-overview.html">Khám phá</a></div>
+      <div class="card card__body"><h4>🎓 Sinh viên</h4><p class="text-soft text-sm mt-2">Làm bài, nộp code, chạy test, học giải thích và trắc nghiệm.</p><a class="btn btn--sm mt-4" href="login.html">Đăng nhập</a></div>
+      <div class="card card__body"><h4>🧑‍🏫 Giảng viên</h4><p class="text-soft text-sm mt-2">Tạo bài tập, bộ test, chấm bài và phân tích năng lực lớp.</p><a class="btn btn--sm mt-4" href="login.html">Đăng nhập</a></div>
+      <div class="card card__body"><h4>🛡️ Quản trị</h4><p class="text-soft text-sm mt-2">Quản lý tài khoản, phân quyền và cấu hình hệ thống.</p><a class="btn btn--sm mt-4" href="login.html">Đăng nhập</a></div>
+    </div>
+  </section>
+
+  <!-- Phương pháp giảng dạy -->
+  <section id="methods" style="background:var(--surface-2);padding:48px 32px">
+    <div style="max-width:900px;margin:0 auto">
+      <h2 class="text-center mb-6">4 phương pháp truyền đạt trực quan</h2>
+      <div class="grid cols-2">
+        <div class="card card__body"><span class="badge badge--brand">PP 1</span><h4 class="mt-2">Syntax highlighting</h4><p class="text-soft text-sm">Tô màu từ khóa, chuỗi, số, chú thích giúp đọc code dễ hơn.</p></div>
+        <div class="card card__body"><span class="badge badge--brand">PP 2</span><h4 class="mt-2">Chạy test từng ca</h4><p class="text-soft text-sm">Đối chiếu Input/Expected/Actual, xanh–đỏ rõ ràng cho mỗi ca.</p></div>
+        <div class="card card__body"><span class="badge badge--brand">PP 3</span><h4 class="mt-2">Giải thích từng dòng</h4><p class="text-soft text-sm">Chú thích tiếng Việt, logic thuật toán và độ phức tạp.</p></div>
+        <div class="card card__body"><span class="badge badge--brand">PP 4</span><h4 class="mt-2">Mô phỏng luồng (Tracing)</h4><p class="text-soft text-sm">Tiếp theo / Quay lại / Chạy lại, quan sát biến theo từng bước.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="landing__foot">
+    <p><strong>CodeSkill</strong> · Dự án học thuật CSE122 · Nhóm 3 sinh viên</p>
+    <p class="mt-2" style="font-size:13px">Dữ liệu mô phỏng qua <code class="inline">db.json</code> + LocalStorage. Chức năng chạy code JavaScript là thực thi thật trong trình duyệt; ngôn ngữ khác là mô phỏng.</p>
+  </footer>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    // Khởi tạo theme và điều hướng anchor
+    CSUI.initTheme();
+    // Nếu đã đăng nhập, đưa thẳng về dashboard theo vai trò
+    (function () {
+      var s = CSAuth.current();
+      if (s && s.role !== 'visitor') {
+        var btn = document.querySelector('.hero__cta .btn');
+        if (btn) { btn.textContent = 'Vào Dashboard của bạn'; btn.href = CSAuth.path(CSAuth.homeFor(s.role)); }
+      }
+    })();
+  </script>
+</body>
+</html>

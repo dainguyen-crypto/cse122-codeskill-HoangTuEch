@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard sinh viên · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="student">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Dashboard</h1><p>Theo dõi tiến độ học tập của bạn</p></div></div>
+
+        <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
+
+        <div class="grid cols-2" style="align-items:start">
+          <div class="card"><div class="card__head"><h3>Tiến độ theo chủ đề</h3></div><div class="card__body" id="progressBox"><div class="spinner"></div></div></div>
+          <div class="card"><div class="card__head"><h3>Bài nộp gần đây</h3></div><div class="card__body" id="recentBox"><div class="spinner"></div></div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/charts.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'student', active: 'dashboard', title: 'Dashboard', requireRoles: ['student'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Dashboard' }] });
+
+    async function init() {
+      var me = CSAuth.current();
+      var problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
+      var subs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
+      var topics = await CSApi.list('topics');
+      var langs = await CSApi.list('languages');
+
+      var graded = subs.filter(function (s) { return s.status === 'graded'; });
+      var avg = graded.length ? (graded.reduce(function (a, s) { return a + (s.score / s.maxScore) * 10; }, 0) / graded.length) : 0;
+      var pending = subs.filter(function (s) { return s.status === 'pending'; }).length;
+
+      // 4 thẻ thống kê
+      document.getElementById('stats').innerHTML =
+        stat('📚', problems.length, 'Bài tập khả dụng') +
+        stat('📤', subs.length, 'Bài đã nộp') +
+        stat('🏅', avg.toFixed(1), 'Điểm trung bình /10') +
+        stat('⏳', pending, 'Đang chờ chấm');
+
+      // Tiến độ theo chủ đề: số bài đã "hoàn thành" (có bài nộp graded) / tổng bài published
+      var solvedProblemIds = {};
+      graded.forEach(function (s) { solvedProblemIds[s.problemId] = true; });
+      var data = topics.map(function (t) {
+        var inTopic = problems.filter(function (p) { return p.topicId === t.id; });
+        var done = inTopic.filter(function (p) { return solvedProblemIds[p.id]; }).length;
+        return { label: t.name, value: inTopic.length ? Math.round(done / inTopic.length * 100) : 0, suffix: '%', color: 'var(--role-student)' };
+      });
+      document.getElementById('progressBox').innerHTML = '';
+      CSCharts.bars(document.getElementById('progressBox'), data);
+
+      // Bài nộp gần đây
+      var recent = subs.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 6);
+      var box = document.getElementById('recentBox');
+      if (!recent.length) {
+        box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài nộp</h4><p>Bắt đầu làm bài tập đầu tiên nào!</p><a class="btn mt-4" href="student-problem-list.html">Xem danh sách bài tập</a></div>';
+      } else {
+        var rows = '';
+        for (var i = 0; i < recent.length; i++) {
+          var s = recent[i];
+          var p = problems.concat(await CSApi.query('problems', function () { return true; })).find(function (x) { return x.id === s.problemId; });
+          var l = langs.find(function (x) { return x.id === s.languageId; });
+          rows += '<tr><td>' + CSUI.esc(p ? p.title : 'Bài #' + s.problemId) + '</td><td>' + CSUI.esc(l ? l.name : '—') + '</td>' +
+            '<td>' + CSUI.statusBadge(s.status) + '</td><td>' + (s.score == null ? '—' : s.score + '/' + s.maxScore) + '</td>' +
+            '<td>' + CSUI.fmtDate(s.submittedAt) + '</td>' +
+            '<td><a class="btn btn--ghost btn--sm" href="student-test-result.html?sid=' + s.id + '">Xem</a></td></tr>';
+        }
+        box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Bài tập</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Điểm</th><th>Thời gian</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      }
+
+      function stat(icon, value, label) {
+        return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + CSUI.esc(value) + '</div><div class="stat__label">' + label + '</div></div></div>';
+      }
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

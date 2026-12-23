@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng nhập · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="text-center mb-4"><a href="index.html" class="sidebar__brand" style="justify-content:center;border:none"><span class="logo-mark">&lt;/&gt;</span> CodeSkill</a></div>
+      <h1>Đăng nhập</h1>
+      <p class="sub">Chào mừng bạn quay lại với CodeSkill</p>
+
+      <div id="formAlert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="field" id="f-email">
+          <label for="email">Email <span class="req">*</span></label>
+          <input class="input" type="email" id="email" name="email" placeholder="you@codeskill.edu.vn" autocomplete="username" />
+          <div class="error-msg">Vui lòng nhập email hợp lệ.</div>
+        </div>
+        <div class="field" id="f-password">
+          <label for="password">Mật khẩu <span class="req">*</span></label>
+          <input class="input" type="password" id="password" name="password" placeholder="••••••" autocomplete="current-password" />
+          <div class="error-msg">Mật khẩu tối thiểu 6 ký tự.</div>
+        </div>
+        <div class="flex-between mb-4">
+          <label class="checkbox"><input type="checkbox" id="remember" /> Ghi nhớ đăng nhập</label>
+          <a href="forgot-password.html" style="font-size:13px">Quên mật khẩu?</a>
+        </div>
+        <button class="btn btn--block" type="submit" id="submitBtn">Đăng nhập</button>
+      </form>
+
+      <p class="text-center mt-4 text-sm">Chưa có tài khoản? <a href="register.html">Đăng ký ngay</a></p>
+
+      <div class="demo-accounts">
+        <strong>Tài khoản demo (mật khẩu: 123456):</strong><br />
+        <button type="button" data-email="admin@codeskill.edu.vn">🛡️ Quản trị</button>
+        <button type="button" data-email="teacher@codeskill.edu.vn">🧑‍🏫 Giảng viên</button>
+        <button type="button" data-email="student@codeskill.edu.vn">🎓 Sinh viên</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    CSUI.initTheme();
+    var form = document.getElementById('loginForm');
+    var alertBox = document.getElementById('formAlert');
+
+    // Điền nhanh tài khoản demo
+    CSUI.$$('.demo-accounts button').forEach(function (b) {
+      b.onclick = function () {
+        document.getElementById('email').value = b.dataset.email;
+        document.getElementById('password').value = '123456';
+        alertBox.innerHTML = '';
+      };
+    });
+
+    function validate() {
+      var ok = true;
+      var email = document.getElementById('email').value.trim();
+      var pass = document.getElementById('password').value;
+      document.getElementById('f-email').classList.toggle('invalid', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) ok = false;
+      document.getElementById('f-password').classList.toggle('invalid', pass.length < 6);
+      if (pass.length < 6) ok = false;
+      return ok;
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      alertBox.innerHTML = '';
+      if (!validate()) return;
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Đang đăng nhập...';
+      var res = await CSAuth.login(document.getElementById('email').value.trim(), document.getElementById('password').value);
+      if (res.ok) {
+        CSUI.toast('Đăng nhập thành công. Xin chào ' + res.user.name, 'success');
+        setTimeout(function () { location.href = CSAuth.homeFor(res.user.role); }, 500);
+      } else {
+        btn.disabled = false; btn.textContent = 'Đăng nhập';
+        alertBox.innerHTML = '<div class="alert alert--danger">⛔ ' + CSUI.esc(res.error) + '</div>';
+      }
+    });
+  </script>
+</body>
+</html>

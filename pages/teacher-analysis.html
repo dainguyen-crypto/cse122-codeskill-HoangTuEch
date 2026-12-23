@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phân tích năng lực · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="teacher">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Phân tích năng lực lớp</h1><p>Thống kê điểm trung bình và mức độ hoàn thành theo chủ đề</p></div></div>
+
+        <div class="grid cols-2 mb-4">
+          <div class="card"><div class="card__head"><h3>Điểm trung bình theo chủ đề (%)</h3></div><div class="card__body" id="avgChart"><div class="spinner"></div></div></div>
+          <div class="card"><div class="card__head"><h3>Số bài nộp theo chủ đề</h3></div><div class="card__body" id="countChart"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="card"><div class="card__head"><h3>Năng lực từng sinh viên</h3></div><div class="card__body" id="stuBox"><div class="spinner"></div></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/charts.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'teacher', active: 'analysis', title: 'Phân tích năng lực', requireRoles: ['teacher'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Phân tích năng lực' }] });
+
+    async function init() {
+      var topics = await CSApi.list('topics');
+      var problems = await CSApi.list('problems');
+      var subs = await CSApi.list('submissions');
+      var students = await CSApi.query('users', function (u) { return u.role === 'student'; });
+
+      // Điểm TB (%) và số bài nộp theo chủ đề (chỉ tính bài đã chấm có điểm)
+      var avgData = [], countData = [];
+      topics.forEach(function (t) {
+        var pIds = problems.filter(function (p) { return p.topicId === t.id; }).map(function (p) { return p.id; });
+        var inTopic = subs.filter(function (s) { return pIds.indexOf(s.problemId) !== -1; });
+        var graded = inTopic.filter(function (s) { return s.score != null && s.maxScore; });
+        var avg = graded.length ? Math.round(graded.reduce(function (a, s) { return a + s.score / s.maxScore * 100; }, 0) / graded.length) : 0;
+        avgData.push({ label: t.name, value: avg, suffix: '%', color: 'var(--role-teacher)' });
+        countData.push({ label: t.name, value: inTopic.length, color: 'var(--brand-600)' });
+      });
+      var a = document.getElementById('avgChart'); a.innerHTML = ''; CSCharts.bars(a, avgData);
+      var c = document.getElementById('countChart'); c.innerHTML = ''; CSCharts.columns(c, countData, { height: 180 });
+
+      // Bảng năng lực sinh viên
+      var box = document.getElementById('stuBox');
+      if (!students.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có sinh viên</h4></div>'; return; }
+      var rows = students.map(function (u) {
+        var mine = subs.filter(function (s) { return s.studentId === u.id; });
+        var graded = mine.filter(function (s) { return s.score != null && s.maxScore; });
+        var avg = graded.length ? (graded.reduce(function (a, s) { return a + s.score / s.maxScore * 10; }, 0) / graded.length) : 0;
+        var solvedIds = {}; graded.forEach(function (s) { if (s.score / s.maxScore >= 0.5) solvedIds[s.problemId] = true; });
+        var progress = problems.length ? Math.round(Object.keys(solvedIds).length / problems.length * 100) : 0;
+        return '<tr><td>' + CSUI.esc(u.name) + '</td><td>' + CSUI.esc(u.classId || '—') + '</td><td>' + mine.length + '</td>' +
+          '<td>' + avg.toFixed(1) + '/10</td><td><div class="progress" style="width:120px"><div class="progress__bar progress--success" style="width:' + progress + '%"></div></div></td>' +
+          '<td>' + progress + '%</td></tr>';
+      }).join('');
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Lớp</th><th>Đã nộp</th><th>Điểm TB</th><th>Tiến độ</th><th>%</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

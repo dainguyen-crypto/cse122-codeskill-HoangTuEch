@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đề bài mẫu · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="visitor">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Đề bài mẫu</h1><p>Xem đề bài, định dạng vào/ra và ví dụ (quyền Khách)</p></div></div>
+
+        <div class="alert alert--info">👤 Bạn đang xem với quyền <strong>Khách</strong>. <a href="login.html">Đăng nhập</a> bằng tài khoản Sinh viên để viết và nộp code.</div>
+
+        <div class="grid cols-2" style="grid-template-columns:300px 1fr;align-items:start">
+          <div class="card">
+            <div class="card__head"><h3>Danh sách</h3></div>
+            <div class="card__body">
+              <input class="input mb-4" id="search" placeholder="🔍 Tìm bài tập..." />
+              <div id="list"><div class="spinner"></div></div>
+            </div>
+          </div>
+          <div class="card"><div class="card__body" id="detail"><div class="state"><div class="state__icon">👈</div><h4>Chọn một bài để xem đề</h4></div></div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    CSUI.initShell({ role: 'visitor', active: 'statements', title: 'Đề bài mẫu',
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Đề bài mẫu' }] });
+
+    var problems = [], topics = [];
+
+    async function init() {
+      problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
+      topics = await CSApi.list('topics');
+      document.getElementById('search').addEventListener('input', renderList);
+      renderList();
+      if (problems.length) showDetail(problems[0].id);
+    }
+
+    function renderList() {
+      var q = document.getElementById('search').value.trim().toLowerCase();
+      var filtered = problems.filter(function (p) { return !q || p.title.toLowerCase().indexOf(q) !== -1; });
+      var host = document.getElementById('list');
+      if (!filtered.length) { host.innerHTML = '<div class="state"><div class="state__icon">🔎</div><h4>Không có kết quả</h4></div>'; return; }
+      host.innerHTML = filtered.map(function (p) {
+        return '<button class="nav-link w-full" data-id="' + p.id + '" style="text-align:left"><span class="ico">📄</span>' + CSUI.esc(p.title) + '</button>';
+      }).join('');
+      CSUI.$$('#list [data-id]').forEach(function (b) { b.onclick = function () { showDetail(Number(b.dataset.id)); }; });
+    }
+
+    function showDetail(id) {
+      var p = problems.find(function (x) { return x.id === id; });
+      if (!p) return;
+      var topic = topics.find(function (t) { return t.id === p.topicId; });
+      // Chỉ hiển thị thông tin công khai - KHÔNG tiết lộ lời giải hay test ẩn
+      document.getElementById('detail').innerHTML =
+        '<div class="flex-between mb-2"><h2>' + CSUI.esc(p.title) + '</h2>' + CSUI.statusBadge(p.difficulty) + '</div>' +
+        '<div class="tag-list mb-4"><span class="badge badge--muted">' + CSUI.esc(topic ? topic.name : '') + '</span>' +
+          '<span class="badge badge--brand">' + p.points + ' điểm</span>' +
+          '<span class="badge badge--muted">Độ phức tạp: ' + CSUI.esc(p.complexity) + '</span></div>' +
+        '<div class="divider"></div>' +
+        '<h4 class="mb-2">Đề bài</h4><p class="text-soft mb-4">' + CSUI.esc(p.statement) + '</p>' +
+        '<div class="grid cols-2 mb-4">' +
+          '<div><h4 class="mb-2">Định dạng nhập</h4><p class="text-soft text-sm">' + CSUI.esc(p.inputFormat) + '</p></div>' +
+          '<div><h4 class="mb-2">Định dạng xuất</h4><p class="text-soft text-sm">' + CSUI.esc(p.outputFormat) + '</p></div>' +
+        '</div>' +
+        '<div class="grid cols-2 mb-4">' +
+          '<div><div class="text-mute text-sm mb-2">Ví dụ Input</div><pre class="code-block">' + CSUI.esc(p.sampleInput) + '</pre></div>' +
+          '<div><div class="text-mute text-sm mb-2">Ví dụ Output</div><pre class="code-block">' + CSUI.esc(p.sampleOutput) + '</pre></div>' +
+        '</div>' +
+        '<div class="alert alert--warning">💡 Gợi ý: ' + CSUI.esc(p.hint) + '</div>' +
+        '<a class="btn mt-4" href="register.html">Đăng ký để làm bài này</a>';
+    }
+    init();
+  </script>
+</body>
+</html>

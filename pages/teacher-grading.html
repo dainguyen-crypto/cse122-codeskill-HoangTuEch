@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chấm bài · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="teacher">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Chấm bài nộp</h1><p>Xem code, kết quả test và cho điểm</p></div></div>
+
+        <div class="grid cols-2" style="grid-template-columns:320px 1fr;align-items:start">
+          <div class="card">
+            <div class="card__head"><h3>Bài nộp</h3></div>
+            <div class="card__body">
+              <select class="select mb-4" id="statusFilter">
+                <option value="pending">Chờ chấm</option><option value="graded">Đã chấm</option>
+                <option value="rejected">Bị từ chối</option><option value="">Tất cả</option>
+              </select>
+              <div id="subList"><div class="spinner"></div></div>
+            </div>
+          </div>
+          <div id="detail"><div class="state"><div class="state__icon">👈</div><h4>Chọn một bài nộp để chấm</h4></div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/editor.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'teacher', active: 'grading', title: 'Chấm bài', requireRoles: ['teacher'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Chấm bài' }] });
+
+    var subs = [], students = [], problems = [], langs = [], current = null;
+
+    async function init() {
+      students = await CSApi.query('users', function (u) { return u.role === 'student'; });
+      problems = await CSApi.list('problems');
+      langs = await CSApi.list('languages');
+      document.getElementById('statusFilter').onchange = renderList;
+      await renderList();
+      var sid = new URLSearchParams(location.search).get('sid');
+      if (sid) select(Number(sid));
+      else if (subs.length) select(subs[0].id);
+    }
+
+    async function renderList() {
+      var st = document.getElementById('statusFilter').value;
+      subs = await CSApi.list('submissions');
+      var list = subs.filter(function (s) { return !st || s.status === st; }).sort(function (a, b) { return b.id - a.id; });
+      var host = document.getElementById('subList');
+      if (!list.length) { host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp</h4></div>'; return; }
+      host.innerHTML = list.map(function (s) {
+        var u = students.find(function (x) { return x.id === s.studentId; });
+        var p = problems.find(function (x) { return x.id === s.problemId; });
+        return '<button class="nav-link w-full" data-sid="' + s.id + '" style="text-align:left;flex-direction:column;align-items:flex-start">' +
+          '<span><strong>' + CSUI.esc(u ? u.name : 'SV') + '</strong></span>' +
+          '<span class="text-mute text-sm">' + CSUI.esc(p ? p.title : '') + '</span>' +
+          '<span class="mt-2">' + CSUI.statusBadge(s.status) + '</span></button>';
+      }).join('');
+      CSUI.$$('#subList [data-sid]').forEach(function (b) { b.onclick = function () { select(Number(b.dataset.sid)); }; });
+    }
+
+    async function select(sid) {
+      current = subs.find(function (s) { return s.id === sid; });
+      if (!current) return;
+      var u = students.find(function (x) { return x.id === current.studentId; });
+      var p = problems.find(function (x) { return x.id === current.problemId; });
+      var l = langs.find(function (x) { return x.id === current.languageId; });
+      var cases = await CSApi.query('testCases', function (t) { return t.problemId === current.problemId; });
+      var results = await CSApi.query('submissionResults', function (r) { return r.submissionId === sid; });
+
+      var rows = cases.map(function (tc, i) {
+        var r = results.find(function (x) { return x.testCaseId === tc.id; });
+        var passed = r ? r.passed : false;
+        var color = r ? (passed ? 'var(--success)' : 'var(--danger)') : 'var(--border)';
+        return '<tr style="border-left:4px solid ' + color + '"><td>Ca ' + (i + 1) + '</td><td><code class="inline">' + CSUI.esc(tc.input) + '</code></td>' +
+          '<td><code class="inline">' + CSUI.esc(tc.expectedOutput) + '</code></td><td><code class="inline">' + CSUI.esc(r ? r.actualOutput || '(trống)' : '—') + '</code></td>' +
+          '<td>' + (r ? (passed ? '<span class="badge badge--success">Đạt</span>' : '<span class="badge badge--danger">Trượt</span>') : '<span class="badge badge--muted">—</span>') + '</td></tr>';
+      }).join('');
+
+      document.getElementById('detail').innerHTML =
+        '<div class="card mb-4"><div class="card__head"><h3>' + CSUI.esc(p ? p.title : '') + '</h3><div class="spacer"></div>' + CSUI.statusBadge(current.status) + '</div>' +
+        '<div class="card__body"><p class="text-sm text-soft mb-2">Sinh viên: <strong>' + CSUI.esc(u ? u.name : '') + '</strong> · Ngôn ngữ: ' + CSUI.esc(l ? l.name : '') + ' · Nộp: ' + CSUI.fmtDate(current.submittedAt) + '</p>' +
+        '<div class="text-mute text-sm mb-2">Code đã nộp:</div><pre class="code-block">' + CSEditor.highlight(current.code) + '</pre></div></div>' +
+        '<div class="card mb-4"><div class="card__head"><h3>Kết quả test</h3></div><div class="card__body"><div class="table-wrap"><table class="data"><thead><tr><th>Ca</th><th>Input</th><th>Expected</th><th>Actual</th><th>Kết quả</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="text-center text-mute">Chưa có dữ liệu test</td></tr>') + '</tbody></table></div></div></div>' +
+        '<div class="card"><div class="card__head"><h3>Cho điểm</h3><div class="spacer"></div><span class="badge badge--brand">Tối đa ' + current.maxScore + '</span></div>' +
+        '<div class="card__body"><form id="gradeForm">' +
+          '<div class="field" id="f-score"><label>Điểm <span class="req">*</span></label><input class="input" id="score" type="number" min="0" max="' + current.maxScore + '" value="' + (current.score == null ? 0 : current.score) + '" /><div class="error-msg">Điểm phải từ 0 đến ' + current.maxScore + '.</div></div>' +
+          '<div class="field"><label>Nhận xét</label><textarea class="textarea" id="feedback">' + CSUI.esc(current.feedback || '') + '</textarea></div>' +
+          '<div class="flex gap-2" style="flex-wrap:wrap"><button class="btn btn--success" type="button" id="saveGrade">💾 Lưu điểm</button>' +
+          '<button class="btn btn--ghost" type="button" id="adjust">✎ Điều chỉnh điểm</button>' +
+          '<button class="btn btn--danger" type="button" id="reject">⛔ Từ chối bài</button></div>' +
+        '</form></div></div>';
+
+      document.getElementById('saveGrade').onclick = function () { grade('graded'); };
+      document.getElementById('adjust').onclick = function () { document.getElementById('score').focus(); CSUI.toast('Sửa điểm rồi nhấn "Lưu điểm"', 'info'); };
+      document.getElementById('reject').onclick = function () { grade('rejected'); };
+    }
+
+    async function grade(status) {
+      var max = current.maxScore;
+      var score = Number(document.getElementById('score').value);
+      var feedback = document.getElementById('feedback').value.trim();
+      if (status === 'rejected' && !feedback) { CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error'); return; }
+      if (!(score >= 0 && score <= max)) { document.getElementById('f-score').classList.add('invalid'); return; }
+      document.getElementById('f-score').classList.remove('invalid');
+      await CSApi.update('submissions', current.id, { status: status, score: status === 'rejected' ? 0 : score, feedback: feedback, gradedBy: CSAuth.current().id });
+      CSUI.toast(status === 'rejected' ? 'Đã từ chối bài nộp' : 'Đã lưu điểm', 'success');
+      await renderList(); select(current.id);
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

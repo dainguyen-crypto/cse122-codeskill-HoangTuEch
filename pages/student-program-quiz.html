@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trắc nghiệm · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="student">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Trắc nghiệm lý thuyết thuật toán</h1><p>Luyện tập kiến thức theo chủ đề</p></div></div>
+
+        <div class="alert alert--info">ℹ️ Trang này được bổ sung theo bảng kiểm kê nghiệp vụ; nhóm sẽ xác nhận lại với giảng viên.</div>
+
+        <div class="card mb-4"><div class="card__body">
+          <div class="toolbar">
+            <div class="grow"><label class="text-sm text-mute">Chọn chủ đề</label>
+              <select class="select" id="topicSelect"></select></div>
+            <div style="align-self:flex-end"><span class="badge badge--muted" id="qCount">0 câu hỏi</span></div>
+          </div>
+        </div></div>
+
+        <div class="card"><div class="card__body" id="quizHost"><div class="spinner"></div></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/quiz.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'student', active: 'quiz', title: 'Trắc nghiệm', requireRoles: ['student'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Sinh viên', href: 'student-dashboard.html' }, { label: 'Trắc nghiệm' }] });
+
+    var topics = [];
+    async function init() {
+      topics = await CSApi.query('topics', function (t) { return t.enabled; });
+      var sel = document.getElementById('topicSelect');
+      sel.innerHTML = topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + '</option>'; }).join('');
+      sel.onchange = function () { loadQuiz(Number(sel.value)); };
+      if (topics.length) loadQuiz(topics[0].id);
+      else document.getElementById('quizHost').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có chủ đề</h4></div>';
+    }
+
+    async function loadQuiz(topicId) {
+      var host = document.getElementById('quizHost');
+      host.innerHTML = '<div class="spinner"></div>';
+      var questions = await CSApi.query('quizQuestions', function (q) { return q.topicId === topicId; });
+      document.getElementById('qCount').textContent = questions.length + ' câu hỏi';
+      CSQuiz.start({
+        el: host, questions: questions, topics: topics,
+        onFinish: function (res) { CSUI.toast('Hoàn thành! ' + res.correct + '/' + res.total + ' đúng (' + res.score + '/10)', res.correct === res.total ? 'success' : 'info'); }
+      });
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

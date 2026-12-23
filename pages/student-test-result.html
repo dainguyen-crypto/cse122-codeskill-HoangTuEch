@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kết quả test · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="student">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+
+        <div class="page-head">
+          <div>
+            <h1>Kết quả test từng ca</h1>
+            <p>Phương pháp 2 – Đối chiếu Input / Expected / Actual cho mỗi test-case.</p>
+          </div>
+          <div class="page-head__actions">
+            <select class="select" id="subSelect" style="width:auto"></select>
+            <button class="btn btn--ghost" id="rerunBtn" type="button">🔄 Chạy lại</button>
+          </div>
+        </div>
+
+        <div id="main"><div class="spinner"></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/editor.js"></script>
+  <script src="../js/modules/testrunner.js"></script>
+  <script>
+    var shell = CSUI.initShell({
+      role: 'student', active: 'results', title: 'Kết quả test', requireRoles: ['student'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Sinh viên', href: 'student-dashboard.html' }, { label: 'Kết quả test' }]
+    });
+
+    var main = document.getElementById('main');
+    var currentSub = null;
+
+    async function loadMySubmissions() {
+      var s = CSAuth.current();
+      var subs = await CSApi.query('submissions', function (x) { return x.studentId === s.id; });
+      subs.sort(function (a, b) { return b.id - a.id; });
+      return subs;
+    }
+
+    async function init() {
+      var subs = await loadMySubmissions();
+      var params = new URLSearchParams(location.search);
+      var sid = params.get('sid');
+      if (!subs.length) {
+        main.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài nộp nào</h4><p>Hãy vào “Viết &amp; nộp code” để nộp bài đầu tiên.</p><a class="btn mt-4" href="student-code-editor.html">Tới trình soạn thảo</a></div>';
+        return;
+      }
+      var sel = document.getElementById('subSelect');
+      sel.innerHTML = subs.map(function (x) { return '<option value="' + x.id + '">Bài nộp #' + x.id + '</option>'; }).join('');
+      sel.onchange = function () { render(Number(sel.value)); };
+      document.getElementById('rerunBtn').onclick = rerun;
+
+      var target = sid ? Number(sid) : subs[0].id;
+      sel.value = target;
+      render(target);
+    }
+
+    async function render(sid) {
+      main.innerHTML = '<div class="spinner"></div>';
+      currentSub = await CSApi.get('submissions', sid);
+      if (!currentSub) { main.innerHTML = '<div class="state"><div class="state__icon">⛔</div><h4>Không tìm thấy bài nộp</h4></div>'; return; }
+      var problem = await CSApi.get('problems', currentSub.problemId);
+      var lang = await CSApi.get('languages', currentSub.languageId);
+      var cases = await CSApi.query('testCases', function (t) { return t.problemId === currentSub.problemId; });
+      var results = await CSApi.query('submissionResults', function (r) { return r.submissionId === sid; });
+
+      // Ghép kết quả với test-case tương ứng
+      var rows = cases.map(function (tc) {
+        var r = results.find(function (x) { return x.testCaseId === tc.id; });
+        return { tc: tc, r: r };
+      });
+      var passed = rows.filter(function (x) { return x.r && x.r.passed; }).length;
+
+      var html =
+        '<div class="grid cols-4 mb-4">' +
+          stat('📌', problem.title, 'Bài tập') +
+          stat('🗣️', lang ? lang.name : '—', 'Ngôn ngữ') +
+          stat('✅', passed + '/' + rows.length, 'Số ca đạt') +
+          stat('🏅', (currentSub.score == null ? '—' : currentSub.score) + '/' + currentSub.maxScore, 'Điểm (test)') +
+        '</div>' +
+        '<div class="card mb-4"><div class="card__head"><h3>Trạng thái bài nộp</h3><div class="spacer"></div>' + CSUI.statusBadge(currentSub.status) + '</div>' +
+          '<div class="card__body">' +
+          (currentSub.feedback ? '<div class="alert alert--info">🧑‍🏫 Nhận xét của giảng viên: ' + CSUI.esc(currentSub.feedback) + '</div>' : '<p class="text-mute text-sm">Chưa có nhận xét của giảng viên.</p>') +
+          '<div class="text-mute text-sm mt-2">Nộp lúc: ' + CSUI.fmtDate(currentSub.submittedAt) + '</div>' +
+          '</div></div>' +
+        '<div class="card mb-4"><div class="card__head"><h3>Chi tiết từng test-case</h3><div class="spacer"></div><span class="badge badge--warning">Kết quả do hệ thống chạy</span></div>' +
+          '<div class="card__body">' + rows.map(function (x, i) { return caseRow(x.tc, x.r, i); }).join('') + '</div></div>' +
+        '<div class="card"><div class="card__head"><h3>Code đã nộp</h3></div><div class="card__body"><pre class="code-block">' + CSEditor.highlight(currentSub.code) + '</pre></div></div>';
+
+      main.innerHTML = html;
+    }
+
+    function stat(icon, value, label) {
+      return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value" style="font-size:18px">' + CSUI.esc(value) + '</div><div class="stat__label">' + label + '</div></div></div>';
+    }
+
+    function caseRow(tc, r, i) {
+      var passed = r ? r.passed : false;
+      var color = r ? (passed ? 'var(--success)' : 'var(--danger)') : 'var(--border)';
+      return '<div class="explain-line" style="grid-template-columns:64px 1fr;border-left:4px solid ' + color + ';padding-left:12px">' +
+        '<div><span class="badge ' + (r ? (passed ? 'badge--success">Đạt' : 'badge--danger">Trượt') : 'badge--muted">Chưa chạy') + '</span>' +
+          '<div class="text-mute text-sm mt-2">Ca ' + (i + 1) + (tc.isHidden ? ' 🔒' : '') + '</div></div>' +
+        '<div><div class="grid cols-3 gap-3">' +
+          '<div><div class="text-mute text-sm">Input</div><pre class="code-block">' + CSUI.esc(tc.input) + '</pre></div>' +
+          '<div><div class="text-mute text-sm">Expected</div><pre class="code-block">' + CSUI.esc(tc.expectedOutput) + '</pre></div>' +
+          '<div><div class="text-mute text-sm">Actual</div><pre class="code-block">' + CSUI.esc(r ? (r.actualOutput || '(trống)') : '—') + '</pre></div>' +
+        '</div>' +
+        (r && r.message ? '<div class="alert alert--' + (passed ? 'info' : 'danger') + ' mt-2">' + CSUI.esc(r.message) + '</div>' : '') +
+        '</div></div>';
+    }
+
+    async function rerun() {
+      if (!currentSub) return;
+      var lang = await CSApi.get('languages', currentSub.languageId);
+      var cases = await CSApi.query('testCases', function (t) { return t.problemId === currentSub.problemId; });
+      var btn = document.getElementById('rerunBtn');
+      btn.disabled = true; btn.textContent = 'Đang chạy...';
+      setTimeout(async function () {
+        var results = CSTestRunner.runTests(cases, currentSub.code, lang ? lang.slug : 'javascript');
+        // Cập nhật lại submissionResults đã lưu
+        for (var i = 0; i < results.length; i++) {
+          var existing = await CSApi.query('submissionResults', function (r) { return r.submissionId === currentSub.id && r.testCaseId === results[i].testCase.id; });
+          var patch = { actualOutput: results[i].actual, passed: results[i].passed, message: results[i].message, runtimeMs: results[i].runtimeMs };
+          if (existing.length) await CSApi.update('submissionResults', existing[0].id, patch);
+          else await CSApi.create('submissionResults', Object.assign({ submissionId: currentSub.id, testCaseId: results[i].testCase.id }, patch));
+        }
+        var passed = results.filter(function (r) { return r.passed; }).length;
+        var problem = await CSApi.get('problems', currentSub.problemId);
+        await CSApi.update('submissions', currentSub.id, { score: Math.round(problem.points * passed / Math.max(1, results.length)) });
+        btn.disabled = false; btn.textContent = '🔄 Chạy lại';
+        CSUI.toast('Đã chạy lại ' + results.length + ' test (' + passed + ' đạt)', 'success');
+        render(currentSub.id);
+      }, 400);
+    }
+
+    if (shell) init();
+  </script>
+</body>
+</html>

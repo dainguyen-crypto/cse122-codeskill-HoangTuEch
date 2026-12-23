@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý bài tập · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="teacher">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Quản lý bài tập</h1><p>Thêm, sửa, lưu trữ và tìm kiếm bài tập</p></div>
+          <div class="page-head__actions"><button class="btn" id="addBtn" type="button">+ Thêm bài tập</button></div></div>
+
+        <div class="toolbar">
+          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên..." />
+          <select class="select" id="topicFilter"></select>
+          <select class="select" id="diffFilter"><option value="">Mọi độ khó</option></select>
+          <select class="select" id="statusFilter">
+            <option value="">Mọi trạng thái</option><option value="published">Đã phát hành</option>
+            <option value="draft">Bản nháp</option><option value="archived">Lưu trữ</option>
+          </select>
+        </div>
+
+        <div class="card"><div class="card__body" id="tableBox"><div class="spinner"></div></div></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal thêm/sửa bài tập -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal modal--lg">
+      <div class="modal__head"><h3 id="modalTitle">Thêm bài tập</h3><button class="icon-btn" data-close type="button">×</button></div>
+      <div class="modal__body">
+        <form id="pForm" novalidate>
+          <input type="hidden" id="pId" />
+          <div class="field" id="f-title"><label>Tên bài tập <span class="req">*</span></label><input class="input" id="title" /><div class="error-msg">Bắt buộc nhập tên.</div></div>
+          <div class="form-row">
+            <div class="field"><label>Chủ đề</label><select class="select" id="topicId"></select></div>
+            <div class="field"><label>Độ khó</label><select class="select" id="difficulty"></select></div>
+          </div>
+          <div class="form-row">
+            <div class="field" id="f-points"><label>Điểm <span class="req">*</span></label><input class="input" id="points" type="number" min="1" value="10" /><div class="error-msg">Điểm phải > 0.</div></div>
+            <div class="field"><label>Trạng thái</label><select class="select" id="status"><option value="published">Đã phát hành</option><option value="draft">Bản nháp</option><option value="archived">Lưu trữ</option></select></div>
+          </div>
+          <div class="field" id="f-statement"><label>Đề bài <span class="req">*</span></label><textarea class="textarea" id="statement"></textarea><div class="error-msg">Bắt buộc nhập đề bài.</div></div>
+          <div class="form-row">
+            <div class="field"><label>Định dạng nhập</label><input class="input" id="inputFormat" /></div>
+            <div class="field"><label>Định dạng xuất</label><input class="input" id="outputFormat" /></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Ví dụ Input</label><textarea class="textarea" id="sampleInput" style="min-height:60px"></textarea></div>
+            <div class="field"><label>Ví dụ Output</label><textarea class="textarea" id="sampleOutput" style="min-height:60px"></textarea></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Gợi ý</label><input class="input" id="hint" /></div>
+            <div class="field"><label>Độ phức tạp</label><input class="input" id="complexity" placeholder="VD: O(N)" /></div>
+          </div>
+        </form>
+      </div>
+      <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu bài tập</button></div>
+    </div>
+  </div>
+
+  <!-- Modal xem chi tiết -->
+  <div class="modal-backdrop" id="viewModal"><div class="modal modal--lg">
+    <div class="modal__head"><h3>Chi tiết bài tập</h3><button class="icon-btn" data-close type="button">×</button></div>
+    <div class="modal__body" id="viewBody"></div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Đóng</button></div>
+  </div></div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'teacher', active: 'problems', title: 'Quản lý bài tập', requireRoles: ['teacher'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Quản lý bài tập' }] });
+
+    var problems = [], topics = [], difficulties = [];
+
+    async function init() {
+      topics = await CSApi.list('topics');
+      var settings = await CSApi.getSettings();
+      difficulties = settings.difficulties;
+      document.getElementById('topicFilter').innerHTML = '<option value="">Mọi chủ đề</option>' + topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + '</option>'; }).join('');
+      document.getElementById('topicId').innerHTML = topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + '</option>'; }).join('');
+      var dOpts = difficulties.map(function (d) { return '<option value="' + d.id + '">' + CSUI.esc(d.label) + '</option>'; }).join('');
+      document.getElementById('diffFilter').innerHTML += dOpts;
+      document.getElementById('difficulty').innerHTML = dOpts;
+
+      ['search', 'topicFilter', 'diffFilter', 'statusFilter'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
+      document.getElementById('addBtn').onclick = function () { openEdit(null); };
+      document.getElementById('saveBtn').onclick = save;
+      await reload();
+    }
+    async function reload() { problems = await CSApi.list('problems'); render(); }
+
+    function render() {
+      var q = document.getElementById('search').value.trim().toLowerCase();
+      var tp = document.getElementById('topicFilter').value, df = document.getElementById('diffFilter').value, st = document.getElementById('statusFilter').value;
+      var list = problems.filter(function (p) {
+        return (!q || p.title.toLowerCase().indexOf(q) !== -1) && (!tp || String(p.topicId) === tp) && (!df || p.difficulty === df) && (!st || p.status === st);
+      });
+      var box = document.getElementById('tableBox');
+      if (!list.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài tập</h4></div>'; return; }
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Chủ đề</th><th>Độ khó</th><th>Điểm</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
+        list.map(function (p) {
+          var t = topics.find(function (x) { return x.id === p.topicId; });
+          return '<tr><td><strong>' + CSUI.esc(p.title) + '</strong></td><td>' + CSUI.esc(t ? t.name : '') + '</td>' +
+            '<td>' + CSUI.statusBadge(p.difficulty) + '</td><td>' + p.points + '</td><td>' + CSUI.statusBadge(p.status) + '</td>' +
+            '<td><div class="row-actions">' +
+              '<button class="btn btn--ghost btn--sm" data-view="' + p.id + '">Xem</button>' +
+              '<button class="btn btn--ghost btn--sm" data-edit="' + p.id + '">Sửa</button>' +
+              '<button class="btn btn--ghost btn--sm" data-toggle="' + p.id + '">' + (p.status === 'archived' ? 'Phát hành' : 'Lưu trữ') + '</button>' +
+              '<button class="btn btn--danger btn--sm" data-del="' + p.id + '">Xóa</button>' +
+            '</div></td></tr>';
+        }).join('') + '</tbody></table></div>';
+
+      CSUI.$$('[data-view]').forEach(function (b) { b.onclick = function () { view(Number(b.dataset.view)); }; });
+      CSUI.$$('[data-edit]').forEach(function (b) { b.onclick = function () { openEdit(Number(b.dataset.edit)); }; });
+      CSUI.$$('[data-toggle]').forEach(function (b) { b.onclick = function () { toggle(Number(b.dataset.toggle)); }; });
+      CSUI.$$('[data-del]').forEach(function (b) { b.onclick = function () { del(Number(b.dataset.del)); }; });
+    }
+
+    function openEdit(id) {
+      var p = id ? problems.find(function (x) { return x.id === id; }) : null;
+      document.getElementById('modalTitle').textContent = p ? 'Sửa bài tập' : 'Thêm bài tập';
+      document.getElementById('pId').value = p ? p.id : '';
+      ['title', 'statement', 'inputFormat', 'outputFormat', 'sampleInput', 'sampleOutput', 'hint', 'complexity'].forEach(function (f) { document.getElementById(f).value = p ? (p[f] || '') : ''; });
+      document.getElementById('points').value = p ? p.points : 10;
+      document.getElementById('topicId').value = p ? p.topicId : (topics[0] ? topics[0].id : '');
+      document.getElementById('difficulty').value = p ? p.difficulty : (difficulties[0] ? difficulties[0].id : 'easy');
+      document.getElementById('status').value = p ? p.status : 'published';
+      ['f-title', 'f-points', 'f-statement'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
+      CSUI.openModal('editModal');
+    }
+
+    async function save() {
+      var title = document.getElementById('title').value.trim();
+      var statement = document.getElementById('statement').value.trim();
+      var points = Number(document.getElementById('points').value);
+      var ok = true;
+      function inv(id, bad) { document.getElementById(id).classList.toggle('invalid', bad); if (bad) ok = false; }
+      inv('f-title', !title); inv('f-statement', !statement); inv('f-points', !(points > 0));
+      if (!ok) return;
+      var id = document.getElementById('pId').value;
+      var data = {
+        title: title, statement: statement, points: points,
+        topicId: Number(document.getElementById('topicId').value), difficulty: document.getElementById('difficulty').value,
+        status: document.getElementById('status').value, inputFormat: document.getElementById('inputFormat').value,
+        outputFormat: document.getElementById('outputFormat').value, sampleInput: document.getElementById('sampleInput').value,
+        sampleOutput: document.getElementById('sampleOutput').value, hint: document.getElementById('hint').value,
+        complexity: document.getElementById('complexity').value, authorId: CSAuth.current().id,
+        referenceLanguageId: 2, referenceSolution: ''
+      };
+      if (id) { await CSApi.update('problems', Number(id), data); CSUI.toast('Đã cập nhật bài tập', 'success'); }
+      else { await CSApi.create('problems', data); CSUI.toast('Đã thêm bài tập mới', 'success'); }
+      CSUI.closeModal('editModal'); await reload();
+    }
+
+    async function toggle(id) {
+      var p = problems.find(function (x) { return x.id === id; });
+      var next = p.status === 'archived' ? 'published' : 'archived';
+      await CSApi.update('problems', id, { status: next });
+      CSUI.toast(next === 'archived' ? 'Đã lưu trữ bài tập' : 'Đã phát hành bài tập', 'info'); await reload();
+    }
+
+    async function del(id) {
+      if (!confirm('Khuyến nghị dùng "Lưu trữ" thay vì xóa. Bạn chắc chắn muốn XÓA vĩnh viễn bài tập này?')) return;
+      await CSApi.remove('problems', id); CSUI.toast('Đã xóa bài tập', 'warning'); await reload();
+    }
+
+    function view(id) {
+      var p = problems.find(function (x) { return x.id === id; });
+      var t = topics.find(function (x) { return x.id === p.topicId; });
+      document.getElementById('viewBody').innerHTML =
+        '<h3 class="mb-2">' + CSUI.esc(p.title) + '</h3>' +
+        '<div class="tag-list mb-4">' + CSUI.statusBadge(p.difficulty) + '<span class="badge badge--muted">' + CSUI.esc(t ? t.name : '') + '</span>' + CSUI.statusBadge(p.status) + '<span class="badge badge--brand">' + p.points + ' điểm</span></div>' +
+        '<p class="text-soft mb-4">' + CSUI.esc(p.statement) + '</p>' +
+        '<div class="grid cols-2 mb-4"><div><strong>Input:</strong> ' + CSUI.esc(p.inputFormat) + '</div><div><strong>Output:</strong> ' + CSUI.esc(p.outputFormat) + '</div></div>' +
+        '<div class="grid cols-2"><div><div class="text-mute text-sm">Ví dụ Input</div><pre class="code-block">' + CSUI.esc(p.sampleInput) + '</pre></div><div><div class="text-mute text-sm">Ví dụ Output</div><pre class="code-block">' + CSUI.esc(p.sampleOutput) + '</pre></div></div>' +
+        '<div class="alert alert--info mt-4">💡 ' + CSUI.esc(p.hint) + '</div>';
+      CSUI.openModal('viewModal');
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

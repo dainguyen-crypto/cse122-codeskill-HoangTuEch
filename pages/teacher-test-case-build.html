@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý bộ test · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="teacher">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Quản lý bộ test</h1><p>Thiết lập input / expected output cho từng bài tập</p></div></div>
+
+        <div class="card mb-4"><div class="card__body">
+          <div class="toolbar">
+            <div class="grow"><label class="text-sm text-mute">Chọn bài tập</label><select class="select" id="problemSelect"></select></div>
+            <div style="align-self:flex-end"><button class="btn" id="addBtn" type="button">+ Thêm test-case</button></div>
+          </div>
+          <div id="warn"></div>
+        </div></div>
+
+        <div class="card"><div class="card__head"><h3>Danh sách test-case</h3><div class="spacer"></div><span class="badge badge--muted" id="count">0</span></div>
+          <div class="card__body" id="tableBox"><div class="spinner"></div></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="editModal"><div class="modal">
+    <div class="modal__head"><h3 id="modalTitle">Thêm test-case</h3><button class="icon-btn" data-close type="button">×</button></div>
+    <div class="modal__body"><form id="tcForm" novalidate>
+      <input type="hidden" id="tcId" />
+      <div class="field" id="f-input"><label>Input <span class="req">*</span></label><textarea class="textarea" id="input" style="min-height:60px"></textarea><div class="error-msg">Bắt buộc nhập input.</div></div>
+      <div class="field" id="f-expected"><label>Expected Output <span class="req">*</span></label><textarea class="textarea" id="expectedOutput" style="min-height:60px"></textarea><div class="error-msg">Bắt buộc nhập kết quả mong muốn.</div></div>
+      <div class="form-row">
+        <div class="field"><label>Thứ tự</label><input class="input" id="order" type="number" min="1" value="1" /></div>
+        <div class="field"><label>&nbsp;</label><label class="checkbox"><input type="checkbox" id="isHidden" /> Test ẩn (không hiện với SV)</label></div>
+      </div>
+    </form></div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu</button></div>
+  </div></div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'teacher', active: 'testcases', title: 'Quản lý bộ test', requireRoles: ['teacher'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Quản lý bộ test' }] });
+
+    var currentProblemId = null, cases = [];
+
+    async function init() {
+      var problems = await CSApi.list('problems');
+      var sel = document.getElementById('problemSelect');
+      sel.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
+      sel.onchange = function () { loadCases(Number(sel.value)); };
+      document.getElementById('addBtn').onclick = function () { openEdit(null); };
+      document.getElementById('saveBtn').onclick = save;
+      if (problems.length) loadCases(problems[0].id);
+      else document.getElementById('tableBox').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài tập</h4></div>';
+    }
+
+    async function loadCases(pid) {
+      currentProblemId = pid;
+      document.getElementById('tableBox').innerHTML = '<div class="spinner"></div>';
+      cases = await CSApi.query('testCases', function (t) { return t.problemId === pid; });
+      cases.sort(function (a, b) { return a.order - b.order; });
+      document.getElementById('count').textContent = cases.length;
+      document.getElementById('warn').innerHTML = cases.length ? '' : '<div class="alert alert--warning mt-4">⚠️ Bài tập này chưa có test-case nào. Hãy thêm ít nhất một ca để chấm điểm.</div>';
+      var box = document.getElementById('tableBox');
+      if (!cases.length) { box.innerHTML = '<div class="state"><div class="state__icon">🧪</div><h4>Chưa có test-case</h4></div>'; return; }
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>#</th><th>Input</th><th>Expected</th><th>Loại</th><th>Hành động</th></tr></thead><tbody>' +
+        cases.map(function (t) {
+          return '<tr><td>' + t.order + '</td><td><pre class="code-block" style="padding:4px 8px;margin:0">' + CSUI.esc(t.input) + '</pre></td>' +
+            '<td><pre class="code-block" style="padding:4px 8px;margin:0">' + CSUI.esc(t.expectedOutput) + '</pre></td>' +
+            '<td>' + (t.isHidden ? '<span class="badge badge--muted">🔒 Ẩn</span>' : '<span class="badge badge--info">Công khai</span>') + '</td>' +
+            '<td><div class="row-actions"><button class="btn btn--ghost btn--sm" data-edit="' + t.id + '">Sửa</button>' +
+            '<button class="btn btn--danger btn--sm" data-del="' + t.id + '">Xóa</button></div></td></tr>';
+        }).join('') + '</tbody></table></div>';
+      CSUI.$$('[data-edit]').forEach(function (b) { b.onclick = function () { openEdit(Number(b.dataset.edit)); }; });
+      CSUI.$$('[data-del]').forEach(function (b) { b.onclick = function () { del(Number(b.dataset.del)); }; });
+    }
+
+    function openEdit(id) {
+      var t = id ? cases.find(function (x) { return x.id === id; }) : null;
+      document.getElementById('modalTitle').textContent = t ? 'Sửa test-case' : 'Thêm test-case';
+      document.getElementById('tcId').value = t ? t.id : '';
+      document.getElementById('input').value = t ? t.input : '';
+      document.getElementById('expectedOutput').value = t ? t.expectedOutput : '';
+      document.getElementById('order').value = t ? t.order : (cases.length + 1);
+      document.getElementById('isHidden').checked = t ? !!t.isHidden : false;
+      ['f-input', 'f-expected'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
+      CSUI.openModal('editModal');
+    }
+
+    async function save() {
+      var input = document.getElementById('input').value;
+      var expected = document.getElementById('expectedOutput').value;
+      var ok = true;
+      function inv(id, bad) { document.getElementById(id).classList.toggle('invalid', bad); if (bad) ok = false; }
+      inv('f-input', !input.trim()); inv('f-expected', !expected.trim());
+      if (!ok) return;
+      var id = document.getElementById('tcId').value;
+      var data = { problemId: currentProblemId, input: input, expectedOutput: expected, order: Number(document.getElementById('order').value) || 1, isHidden: document.getElementById('isHidden').checked };
+      if (id) { await CSApi.update('testCases', Number(id), data); CSUI.toast('Đã cập nhật test-case', 'success'); }
+      else { await CSApi.create('testCases', data); CSUI.toast('Đã thêm test-case', 'success'); }
+      CSUI.closeModal('editModal'); loadCases(currentProblemId);
+    }
+
+    async function del(id) {
+      if (!confirm('Xóa test-case này?')) return;
+      await CSApi.remove('testCases', id); CSUI.toast('Đã xóa test-case', 'warning'); loadCases(currentProblemId);
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

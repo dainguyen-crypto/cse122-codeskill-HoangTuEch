@@ -1,0 +1,48 @@
+CodeSkill – Design / Mockup
+================================
+
+Link Figma/Canva (dán tại đây khi nhóm tạo xong):
+--------------------------------------------------
+Dán link Figma tại đây: 
+Dán link Canva tại đây: 
+
+GHI CHÚ: Dự án hiện chưa có file mockup Figma/Canva thật (đây là việc cần hoàn thiện).
+Toàn bộ giao diện đã được hiện thực trực tiếp bằng code theo Design System trong
+css/style.css — có thể dùng các trang HTML đang chạy làm "mockup sống".
+
+Design System dùng cho mockup (đồng bộ với css/style.css)
+----------------------------------------------------------
+Màu thương hiệu:
+  - brand-500 #3b6ef5   brand-600 #2f5ae0   brand-700 #2447b8
+Màu theo vai trò (accent/sidebar):
+  - Khách      #64748b
+  - Sinh viên  #3b6ef5
+  - Giảng viên #7c3aed
+  - Quản trị   #0f766e
+Màu trạng thái:
+  - success #16a34a   warning #d97706   danger #dc2626   info #0284c7
+Nền/chữ (light):  bg #f4f6fb · surface #ffffff · text #0f172a · border #e2e8f0
+Nền/chữ (dark):   bg #0b1220 · surface #131c2e · text #e6edf7 · border #26344f
+
+Typography:
+  - Font UI: Segoe UI / system-ui
+  - Font code: Consolas / Fira Code / monospace
+  - Cỡ chữ: 12 / 13 / 14 (cơ sở) / 16 / 20 / 26 / 32 px
+
+Spacing (hệ 4px): 4 · 8 · 12 · 16 · 20 · 24 · 32
+Bo góc: 6 / 10 / 16 px
+Bố cục: Sidebar cố định 250px (ẩn trên mobile, mở bằng hamburger) + Header 60px + Content.
+
+Các khung mockup cần vẽ (Desktop + Responsive Tablet/Mobile)
+------------------------------------------------------------
+1. Landing (index)                7. student-code-editor (PP1)
+2. Login / Register / Forgot      8. student-test-result (PP2)
+3. student-dashboard              9. student-code-explain (PP3 + PP4 trace)
+4. student-problem-list          10. student-program-quiz
+5. teacher-problem-manage        11. teacher-grading
+6. teacher-test-case-build       12. teacher-analysis
+13. admin-user-management        14. admin-problem-config
+15. admin-dashboard              16. profile / settings / notifications
+17. 403 / 404
+
+Thư mục design/mockups/ dùng để chứa ảnh xuất (PNG/PDF) khi hoàn thiện mockup.

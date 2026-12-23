@@ -1,0 +1,86 @@
+/* ============================================================
+   CodeSkill - js/modules/quiz.js
+   Trắc nghiệm lý thuyết thuật toán theo chủ đề.
+   Hiện từng câu, chọn đáp án, chấm điểm và giải thích.
+   ============================================================ */
+(function (global) {
+  'use strict';
+
+  // opts: { el, questions, topics, onFinish }
+  function start(opts) {
+    const el = opts.el;
+    const questions = opts.questions || [];
+    let idx = 0;
+    const answers = new Array(questions.length).fill(null);
+
+    if (!questions.length) {
+      el.innerHTML = '<div class="state"><div class="state__icon">🎯</div><h4>Chưa có câu hỏi</h4><p>Hãy chọn chủ đề có câu hỏi trắc nghiệm.</p></div>';
+      return;
+    }
+
+    function render() {
+      const q = questions[idx];
+      const topicName = (opts.topics || []).find((t) => t.id === q.topicId);
+      el.innerHTML =
+        '<div class="flex-between mb-4">' +
+          '<span class="badge badge--brand">Câu ' + (idx + 1) + '/' + questions.length + '</span>' +
+          '<span class="text-mute text-sm">' + CSUI.esc(topicName ? topicName.name : '') + ' · ' + CSUI.statusBadge(q.difficulty) + '</span>' +
+        '</div>' +
+        '<div class="progress mb-4"><div class="progress__bar" style="width:' + (((idx) / questions.length) * 100) + '%"></div></div>' +
+        '<h3 class="mb-4">' + CSUI.esc(q.question) + '</h3>' +
+        '<div class="grid gap-2" id="quizOpts">' +
+          q.options.map((op, i) =>
+            '<button class="quiz-opt btn btn--ghost w-full" data-i="' + i + '" style="justify-content:flex-start;text-align:left">' +
+            '<strong style="margin-right:8px">' + String.fromCharCode(65 + i) + '.</strong> ' + CSUI.esc(op) + '</button>'
+          ).join('') +
+        '</div>' +
+        '<div class="flex-between mt-6">' +
+          '<button class="btn btn--ghost" id="quizPrev"' + (idx === 0 ? ' disabled' : '') + '>← Trước</button>' +
+          (idx === questions.length - 1
+            ? '<button class="btn btn--success" id="quizSubmit">Nộp bài</button>'
+            : '<button class="btn" id="quizNext">Tiếp theo →</button>') +
+        '</div>';
+
+      CSUI.$$('#quizOpts .quiz-opt', el).forEach((b) => {
+        b.onclick = () => {
+          answers[idx] = Number(b.dataset.i);
+          CSUI.$$('#quizOpts .quiz-opt', el).forEach((x) => x.classList.remove('btn--outline'));
+          b.classList.add('btn--outline');
+        };
+        if (answers[idx] === Number(b.dataset.i)) b.classList.add('btn--outline');
+      });
+      const prev = CSUI.$('#quizPrev', el); if (prev) prev.onclick = () => { idx--; render(); };
+      const next = CSUI.$('#quizNext', el); if (next) next.onclick = () => { idx++; render(); };
+      const sub = CSUI.$('#quizSubmit', el); if (sub) sub.onclick = finish;
+    }
+
+    function finish() {
+      let correct = 0;
+      questions.forEach((q, i) => { if (answers[i] === q.correctIndex) correct++; });
+      const score = Math.round((correct / questions.length) * 10);
+      el.innerHTML =
+        '<div class="text-center mb-6">' +
+          '<div style="font-size:44px">🏆</div>' +
+          '<h2>Kết quả: ' + correct + '/' + questions.length + ' (' + score + '/10)</h2>' +
+        '</div>' +
+        questions.map((q, i) => {
+          const ok = answers[i] === q.correctIndex;
+          return '<div class="card mb-4"><div class="card__body">' +
+            '<div class="flex-between mb-2"><strong>Câu ' + (i + 1) + '.</strong>' +
+            (ok ? '<span class="badge badge--success">Đúng</span>' : '<span class="badge badge--danger">Sai</span>') + '</div>' +
+            '<p class="mb-2">' + CSUI.esc(q.question) + '</p>' +
+            '<p class="text-sm">Đáp án của bạn: <strong>' + CSUI.esc(answers[i] == null ? '(bỏ qua)' : q.options[answers[i]]) + '</strong></p>' +
+            '<p class="text-sm">Đáp án đúng: <strong style="color:var(--success)">' + CSUI.esc(q.options[q.correctIndex]) + '</strong></p>' +
+            '<div class="alert alert--info mt-2">💡 ' + CSUI.esc(q.explanation) + '</div>' +
+            '</div></div>';
+        }).join('') +
+        '<button class="btn btn--block" id="quizRetry">🔄 Làm lại</button>';
+      CSUI.$('#quizRetry', el).onclick = () => { idx = 0; answers.fill(null); render(); };
+      if (opts.onFinish) opts.onFinish({ correct, total: questions.length, score });
+    }
+
+    render();
+  }
+
+  global.CSQuiz = { start };
+})(window);
