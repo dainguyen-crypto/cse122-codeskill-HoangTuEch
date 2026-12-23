@@ -1,0 +1,60 @@
+/* ============================================================
+   CodeSkill - Responsive (css/responsive.css)
+   Điều chỉnh layout cho Tablet (<=1024px) và Mobile (<=640px).
+   ============================================================ */
+
+/* ---------- Tablet ---------- */
+@media (max-width: 1024px) {
+  .grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+  .grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
+  .feature-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 260px; }
+
+  /* Sidebar ẩn ra ngoài, mở bằng hamburger */
+  .sidebar { transform: translateX(-100%); box-shadow: var(--shadow-lg); }
+  body.nav-open .sidebar { transform: translateX(0); }
+  body.nav-open .backdrop { display: block; }
+
+  .main { margin-left: 0; }
+  .hamburger { display: inline-flex; align-items: center; justify-content: center; }
+
+  .content { padding: var(--sp-4); }
+  .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+
+  .page-head__actions { margin-left: 0; width: 100%; }
+  .toolbar .input, .toolbar .select { width: 100%; }
+  .toolbar .grow { min-width: 100%; }
+
+  /* Landing */
+  .landing__nav { padding: var(--sp-3) var(--sp-4); gap: var(--sp-3); flex-wrap: wrap; }
+  .hero { padding: var(--sp-6) var(--sp-4) 40px; }
+  .hero h1 { font-size: 28px; }
+  .feature-grid { grid-template-columns: 1fr; padding: var(--sp-5); }
+
+  /* Header user chip ẩn phần chữ */
+  .user-chip .u-text { display: none; }
+
+  /* Editor xếp dọc toolbar */
+  .editor__input { min-height: 240px; }
+}
+
+/* ---------- Mobile nhỏ ---------- */
+@media (max-width: 480px) {
+  h1 { font-size: var(--fs-lg); }
+  .page-head h1 { font-size: var(--fs-lg); }
+  .stat__value { font-size: var(--fs-lg); }
+  .auth-card { padding: var(--sp-6); }
+  .modal__foot { flex-direction: column-reverse; }
+  .modal__foot .btn { width: 100%; }
+}
+
+/* ---------- In ấn (tùy chọn) ---------- */
+@media print {
+  .sidebar, .header, .toast-host, .btn { display: none !important; }
+  .main { margin-left: 0; }
+}
