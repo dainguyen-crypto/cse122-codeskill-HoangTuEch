@@ -15,6 +15,7 @@
   'use strict';
 
   const STORAGE_KEY = 'codeskill_db_v1';
+  const SOURCE_KEY = STORAGE_KEY + '.source'; // băm của db.json đã được cache lại
   const LATENCY = 220; // ms - độ trễ giả lập
 
   let db = null;
@@ -42,26 +43,54 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) { /* bỏ qua nếu storage đầy */ }
   }
 
-  async function init() {
-    if (db) return db;
-    // 1) Dữ liệu người dùng đã lưu (giữ nguyên các thay đổi CRUD trước đó)
+  function emptyDb() {
+    return { users: [], problems: [], testCases: [], submissions: [], languages: [], topics: [], submissionResults: [], quizQuestions: [], settings: { difficulties: [] } };
+  }
+
+  function readCache() {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) { db = JSON.parse(saved); return db; }
-    } catch (e) { db = null; }
+      return saved ? JSON.parse(saved) : null;
+    } catch (e) { return null; }
+  }
 
-    // 2) Thử đọc db.json thật
+  // db.json là nguồn thật; chỉ khi fetch bị chặn (file://) mới dùng db-seed.js
+  async function loadSource() {
     try {
       const res = await fetch(basePath() + 'db.json', { cache: 'no-store' });
-      if (res.ok) db = await res.json();
-    } catch (e) { db = null; }
+      if (res.ok) return await res.json();
+    } catch (e) { /* fetch bị chặn */ }
+    try {
+      await loadSeedScript();
+      return global.__CODESKILL_DB__ || null;
+    } catch (e) { return null; }
+  }
 
-    // 3) Fallback cho file://
-    if (!db) {
-      try { await loadSeedScript(); db = global.__CODESKILL_DB__; }
-      catch (e) { db = { users: [], problems: [], testCases: [], submissions: [], languages: [], topics: [], submissionResults: [], quizQuestions: [], settings: { difficulties: [] } }; }
+  function sourceHash(text) {
+    let h = 5381;
+    for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+    return String(h);
+  }
+
+  async function init() {
+    if (db) return db;
+    const cache = readCache();
+    const source = await loadSource();
+
+    // Không lấy được nguồn nào -> giữ cache, nếu chưa có thì khởi tạo rỗng
+    if (!source) {
+      db = cache || emptyDb();
+      persist();
+      return db;
     }
+
+    // Cache chỉ được dùng khi db.json chưa đổi; db.json đổi là tái nạp ngay
+    const h = sourceHash(JSON.stringify(source));
+    const cacheMatches = cache && localStorage.getItem(SOURCE_KEY) === h;
+    db = cacheMatches ? cache : source;
+
     persist();
+    try { localStorage.setItem(SOURCE_KEY, h); } catch (e) { /* bỏ qua storage đầy */ }
     return db;
   }
 
@@ -120,6 +149,7 @@
     // Trả DB về trạng thái gốc trong db.json (dùng cho nút "Reset dữ liệu")
     async reset() {
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(SOURCE_KEY);
       db = null; readyPromise = null;
       return ensure();
     },
