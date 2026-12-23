@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đề xuất chủ đề · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="visitor">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Gửi đề xuất chủ đề</h1><p>Đóng góp ý tưởng chủ đề bài tập cho hệ thống</p></div></div>
+
+        <div class="alert alert--info">ℹ️ Đây là chức năng dành cho Khách. Đề xuất được lưu tạm trong trình duyệt (LocalStorage) vì hệ thống chưa có backend thật.</div>
+
+        <div class="grid cols-2" style="grid-template-columns:1fr 340px;align-items:start">
+          <div class="card"><div class="card__head"><h3>Thông tin đề xuất</h3></div><div class="card__body">
+            <div id="formAlert"></div>
+            <form id="fbForm" novalidate>
+              <div class="field" id="f-name"><label for="name">Tên chủ đề đề xuất <span class="req">*</span></label>
+                <input class="input" id="name" placeholder="VD: Đệ quy cơ bản" /><div class="error-msg">Tên chủ đề tối thiểu 3 ký tự.</div></div>
+              <div class="field" id="f-desc"><label for="desc">Mô tả <span class="req">*</span></label>
+                <textarea class="textarea" id="desc" placeholder="Chủ đề này gồm những nội dung gì..."></textarea><div class="error-msg">Mô tả tối thiểu 10 ký tự.</div></div>
+              <div class="field" id="f-reason"><label for="reason">Lý do / Lợi ích</label>
+                <textarea class="textarea" id="reason" placeholder="Vì sao chủ đề này hữu ích cho người học?"></textarea></div>
+              <div class="field" id="f-email"><label for="email">Email liên hệ (không bắt buộc)</label>
+                <input class="input" id="email" type="email" placeholder="you@email.com" /><div class="error-msg">Email không hợp lệ.</div></div>
+              <button class="btn" type="submit">📨 Gửi đề xuất</button>
+            </form>
+          </div></div>
+
+          <div class="card"><div class="card__head"><h3>Đề xuất đã gửi</h3><div class="spacer"></div><span class="badge badge--muted" id="count">0</span></div>
+            <div class="card__body" id="suggList"></div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    CSUI.initShell({ role: 'visitor', active: 'feedback', title: 'Đề xuất chủ đề',
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Đề xuất chủ đề' }] });
+
+    var KEY = 'codeskill_topic_suggestions';
+    function readAll() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+    function saveAll(a) { localStorage.setItem(KEY, JSON.stringify(a)); }
+
+    function renderList() {
+      var items = readAll().slice().reverse();
+      document.getElementById('count').textContent = items.length;
+      var host = document.getElementById('suggList');
+      if (!items.length) { host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có đề xuất nào</h4></div>'; return; }
+      host.innerHTML = items.map(function (it) {
+        return '<div class="card mb-2" style="box-shadow:none"><div class="card__body" style="padding:12px">' +
+          '<div class="flex-between"><strong>' + CSUI.esc(it.name) + '</strong>' +
+          '<button class="icon-btn" data-del="' + it.id + '" title="Xóa">×</button></div>' +
+          '<p class="text-soft text-sm mt-2">' + CSUI.esc(it.description) + '</p>' +
+          (it.reason ? '<p class="text-mute text-sm mt-2">💬 ' + CSUI.esc(it.reason) + '</p>' : '') +
+          '<div class="text-mute text-sm mt-2">' + CSUI.fmtDate(it.createdAt) + '</div></div></div>';
+      }).join('');
+      CSUI.$$('#suggList [data-del]').forEach(function (b) {
+        b.onclick = function () { saveAll(readAll().filter(function (x) { return x.id !== Number(b.dataset.del); })); renderList(); CSUI.toast('Đã xóa đề xuất', 'info'); };
+      });
+    }
+
+    document.getElementById('fbForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var alertBox = document.getElementById('formAlert'); alertBox.innerHTML = '';
+      var name = document.getElementById('name').value.trim();
+      var desc = document.getElementById('desc').value.trim();
+      var reason = document.getElementById('reason').value.trim();
+      var email = document.getElementById('email').value.trim();
+      var ok = true;
+      function inv(id, bad) { document.getElementById(id).classList.toggle('invalid', bad); if (bad) ok = false; }
+      inv('f-name', name.length < 3);
+      inv('f-desc', desc.length < 10);
+      inv('f-email', email.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+      if (!ok) return;
+
+      var all = readAll();
+      all.push({ id: Date.now(), name: name, description: desc, reason: reason, email: email, createdAt: new Date().toISOString() });
+      saveAll(all);
+      e.target.reset();
+      alertBox.innerHTML = '<div class="alert alert--success">✅ Cảm ơn bạn! Đề xuất đã được ghi nhận (lưu cục bộ).</div>';
+      CSUI.toast('Đã gửi đề xuất chủ đề', 'success');
+      renderList();
+    });
+
+    renderList();
+  </script>
+</body>
+</html>

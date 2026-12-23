@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tổng quan bài tập · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="visitor">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Thư viện bài tập</h1><p>Khám phá các chủ đề lập trình cơ bản dành cho môn CSE122</p></div></div>
+
+        <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
+
+        <div class="grid cols-2" style="grid-template-columns:1fr 320px;align-items:start">
+          <div>
+            <h3 class="mb-4">Chủ đề bài tập</h3>
+            <div class="grid cols-2" id="topicGrid"><div class="spinner"></div></div>
+          </div>
+          <div class="card"><div class="card__head"><h3>Phân bố theo độ khó</h3></div><div class="card__body" id="diffChart"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="card mt-6" style="background:var(--brand-50);border-color:var(--brand-100)">
+          <div class="card__body text-center">
+            <h3>Sẵn sàng luyện tập?</h3>
+            <p class="text-soft mb-4">Đăng ký tài khoản Sinh viên để viết code, chạy test và xem giải thích từng dòng.</p>
+            <div class="flex gap-2" style="justify-content:center">
+              <a class="btn" href="register.html">Đăng ký miễn phí</a>
+              <a class="btn btn--ghost" href="visitor-problem-statements.html">Xem đề bài mẫu</a>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/charts.js"></script>
+  <script>
+    CSUI.initShell({ role: 'visitor', active: 'overview', title: 'Tổng quan bài tập',
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Tổng quan bài tập' }] });
+
+    async function init() {
+      var problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
+      var topics = await CSApi.query('topics', function (t) { return t.enabled; });
+      var langs = await CSApi.query('languages', function (l) { return l.enabled; });
+
+      var byDiff = { easy: 0, medium: 0, hard: 0 };
+      problems.forEach(function (p) { byDiff[p.difficulty] = (byDiff[p.difficulty] || 0) + 1; });
+
+      document.getElementById('stats').innerHTML =
+        stat('📚', problems.length, 'Bài tập công khai') +
+        stat('🗂️', topics.length, 'Chủ đề') +
+        stat('🗣️', langs.length, 'Ngôn ngữ hỗ trợ') +
+        stat('🎯', byDiff.easy + byDiff.medium + byDiff.hard, 'Tổng bài theo độ khó');
+
+      document.getElementById('topicGrid').innerHTML = topics.map(function (t) {
+        var count = problems.filter(function (p) { return p.topicId === t.id; }).length;
+        return '<div class="card"><div class="card__body">' +
+          '<div class="flex-between mb-2"><h4>' + CSUI.esc(t.name) + '</h4><span class="badge badge--brand">' + count + ' bài</span></div>' +
+          '<p class="text-soft text-sm">' + CSUI.esc(t.description) + '</p></div></div>';
+      }).join('') || '<div class="state"><div class="state__icon">📭</div><h4>Chưa có chủ đề</h4></div>';
+
+      var diffChart = document.getElementById('diffChart');
+      diffChart.innerHTML = '';
+      CSCharts.columns(diffChart, [
+        { label: 'Dễ', value: byDiff.easy, color: 'var(--success)' },
+        { label: 'Trung bình', value: byDiff.medium, color: 'var(--warning)' },
+        { label: 'Khó', value: byDiff.hard, color: 'var(--danger)' }
+      ], { height: 160 });
+
+      function stat(icon, value, label) {
+        return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
