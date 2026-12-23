@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hồ sơ · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Hồ sơ cá nhân</h1><p>Cập nhật thông tin và đổi mật khẩu</p></div></div>
+
+        <div class="grid cols-2" style="grid-template-columns:320px 1fr;align-items:start">
+          <div class="card"><div class="card__body text-center" id="cardBox"><div class="spinner"></div></div></div>
+          <div>
+            <div class="card mb-4"><div class="card__head"><h3>Thông tin cá nhân</h3></div><div class="card__body">
+              <div id="alert1"></div>
+              <form id="infoForm" novalidate>
+                <div class="field" id="f-name"><label>Họ tên <span class="req">*</span></label><input class="input" id="name" /><div class="error-msg">Tên tối thiểu 3 ký tự.</div></div>
+                <div class="field" id="f-email"><label>Email <span class="req">*</span></label><input class="input" id="email" type="email" /><div class="error-msg">Email không hợp lệ.</div></div>
+                <div class="field"><label>Số điện thoại</label><input class="input" id="phone" /></div>
+                <button class="btn" type="submit">Lưu thay đổi</button>
+              </form>
+            </div></div>
+            <div class="card"><div class="card__head"><h3>Đổi mật khẩu</h3></div><div class="card__body">
+              <div id="alert2"></div>
+              <form id="passForm" novalidate>
+                <div class="field" id="f-cur"><label>Mật khẩu hiện tại <span class="req">*</span></label><input class="input" id="cur" type="password" /><div class="error-msg">Mật khẩu hiện tại không đúng.</div></div>
+                <div class="form-row">
+                  <div class="field" id="f-new"><label>Mật khẩu mới <span class="req">*</span></label><input class="input" id="new" type="password" /><div class="error-msg">Tối thiểu 6 ký tự.</div></div>
+                  <div class="field" id="f-cf"><label>Nhập lại <span class="req">*</span></label><input class="input" id="cf" type="password" /><div class="error-msg">Không khớp.</div></div>
+                </div>
+                <button class="btn btn--outline" type="submit">Đổi mật khẩu</button>
+              </form>
+            </div></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    var shell = CSUI.initShell({ active: 'profile', title: 'Hồ sơ', requireRoles: ['student', 'teacher', 'admin'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Hồ sơ' }] });
+
+    var me = null, user = null;
+    var roleLabel = { student: 'Sinh viên', teacher: 'Giảng viên', admin: 'Quản trị viên' };
+
+    async function init() {
+      me = CSAuth.current();
+      user = await CSApi.get('users', me.id);
+      document.getElementById('cardBox').innerHTML =
+        '<div class="avatar" style="width:72px;height:72px;font-size:26px;margin:0 auto 12px">' + CSUI.esc(user.avatar) + '</div>' +
+        '<h3>' + CSUI.esc(user.name) + '</h3><p class="text-soft">' + roleLabel[user.role] + '</p>' +
+        '<div class="divider"></div><div class="text-left text-sm">' +
+        '<p class="mb-2"><strong>Email:</strong> ' + CSUI.esc(user.email) + '</p>' +
+        '<p class="mb-2"><strong>Trạng thái:</strong> ' + CSUI.statusBadge(user.status) + '</p>' +
+        (user.classId ? '<p class="mb-2"><strong>Lớp:</strong> ' + CSUI.esc(user.classId) + '</p>' : '') +
+        (user.studentCode ? '<p class="mb-2"><strong>Mã SV:</strong> ' + CSUI.esc(user.studentCode) + '</p>' : '') +
+        (user.department ? '<p class="mb-2"><strong>Khoa:</strong> ' + CSUI.esc(user.department) + '</p>' : '') +
+        '<p><strong>Tham gia:</strong> ' + CSUI.fmtDate(user.createdAt) + '</p></div>';
+      document.getElementById('name').value = user.name;
+      document.getElementById('email').value = user.email;
+      document.getElementById('phone').value = user.phone || '';
+    }
+
+    document.getElementById('infoForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var name = document.getElementById('name').value.trim(), email = document.getElementById('email').value.trim();
+      var ok = true;
+      function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); if (bad) ok = false; }
+      inv('f-name', name.length < 3); inv('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+      if (!ok) return;
+      var patch = { name: name, email: email, phone: document.getElementById('phone').value, avatar: name.split(/\s+/).slice(-2).map(function (w) { return w[0]; }).join('').toUpperCase() };
+      await CSApi.update('users', me.id, patch);
+      await CSAuth.updateProfile(patch);
+      document.getElementById('alert1').innerHTML = '<div class="alert alert--success">✅ Đã lưu thông tin.</div>';
+      CSUI.toast('Đã cập nhật hồ sơ', 'success'); init();
+    });
+
+    document.getElementById('passForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      var cur = document.getElementById('cur').value, nw = document.getElementById('new').value, cf = document.getElementById('cf').value;
+      var ok = true;
+      function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); if (bad) ok = false; }
+      inv('f-cur', cur !== user.password); inv('f-new', nw.length < 6); inv('f-cf', nw !== cf);
+      if (!ok) return;
+      await CSApi.update('users', me.id, { password: nw });
+      user.password = nw;
+      document.getElementById('alert2').innerHTML = '<div class="alert alert--success">✅ Đã đổi mật khẩu.</div>';
+      e.target.reset(); CSUI.toast('Đổi mật khẩu thành công', 'success');
+    });
+
+    if (shell) init();
+  </script>
+</body>
+</html>

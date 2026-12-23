@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thông báo · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Thông báo</h1><p>Cập nhật từ hoạt động học tập và giảng dạy</p></div>
+          <div class="page-head__actions"><button class="btn btn--ghost" id="readAll" type="button">Đánh dấu tất cả đã đọc</button></div></div>
+
+        <div class="toolbar">
+          <button class="btn btn--ghost btn--sm tab active" data-f="all" type="button">Tất cả</button>
+          <button class="btn btn--ghost btn--sm tab" data-f="unread" type="button">Chưa đọc</button>
+          <div class="grow"></div><span class="badge badge--muted" id="count">0</span>
+        </div>
+        <div id="feed"><div class="spinner"></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    var shell = CSUI.initShell({ active: 'notifications', title: 'Thông báo', requireRoles: ['student', 'teacher', 'admin'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Thông báo' }] });
+
+    var KEY = 'codeskill_read_notifs', feed = [], filter = 'all';
+    function readSet() { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } }
+    function saveRead(a) { localStorage.setItem(KEY, JSON.stringify(a)); }
+
+    async function buildFeed() {
+      var me = CSAuth.current(); var f = [];
+      var problems = await CSApi.list('problems');
+      function title(id) { var p = problems.find(function (x) { return x.id === id; }); return p ? p.title : ('Bài #' + id); }
+      if (me.role === 'student') {
+        var subs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
+        subs.forEach(function (s) {
+          if (s.status === 'graded') f.push({ id: 's' + s.id, icon: '🏅', title: 'Bài đã được chấm', msg: '"' + title(s.problemId) + '" đạt ' + s.score + '/' + s.maxScore + ' điểm.', time: s.updatedAt });
+          else if (s.status === 'rejected') f.push({ id: 's' + s.id, icon: '⛔', title: 'Bài bị từ chối', msg: '"' + title(s.problemId) + '": ' + (s.feedback || 'Xem chi tiết.'), time: s.updatedAt });
+          else if (s.status === 'pending') f.push({ id: 's' + s.id, icon: '⏳', title: 'Đã nhận bài', msg: '"' + title(s.problemId) + '" đang chờ giảng viên chấm.', time: s.submittedAt });
+        });
+      } else if (me.role === 'teacher') {
+        var pend = await CSApi.query('submissions', function (s) { return s.status === 'pending'; });
+        pend.forEach(function (s) { f.push({ id: 'p' + s.id, icon: '⏳', title: 'Bài chờ chấm', msg: 'Bài nộp "' + title(s.problemId) + '" cần được chấm.', time: s.submittedAt }); });
+      } else {
+        var users = await CSApi.list('users');
+        users.slice(-5).reverse().forEach(function (u) { f.push({ id: 'u' + u.id, icon: '👤', title: 'Người dùng mới', msg: u.name + ' (' + u.role + ') vừa tham gia hệ thống.', time: u.createdAt }); });
+      }
+      return f.sort(function (a, b) { return new Date(b.time) - new Date(a.time); });
+    }
+
+    function render() {
+      var read = readSet();
+      var list = feed.filter(function (n) { return filter === 'all' || read.indexOf(n.id) === -1; });
+      document.getElementById('count').textContent = feed.filter(function (n) { return read.indexOf(n.id) === -1; }).length + ' chưa đọc';
+      var host = document.getElementById('feed');
+      if (!list.length) { host.innerHTML = '<div class="state"><div class="state__icon">🔔</div><h4>Không có thông báo</h4></div>'; return; }
+      host.innerHTML = list.map(function (n) {
+        var unread = read.indexOf(n.id) === -1;
+        return '<div class="card mb-2" style="' + (unread ? 'border-left:4px solid var(--brand-600)' : '') + '"><div class="card__body flex gap-3" style="align-items:flex-start">' +
+          '<div style="font-size:22px">' + n.icon + '</div><div style="flex:1">' +
+          '<div class="flex-between"><strong>' + CSUI.esc(n.title) + '</strong><span class="text-mute text-sm">' + CSUI.fmtDate(n.time) + '</span></div>' +
+          '<p class="text-soft text-sm">' + CSUI.esc(n.msg) + '</p></div>' +
+          (unread ? '<button class="btn btn--ghost btn--sm" data-read="' + n.id + '">Đã đọc</button>' : '<span class="badge badge--muted">Đã đọc</span>') +
+          '</div></div>';
+      }).join('');
+      CSUI.$$('[data-read]').forEach(function (b) { b.onclick = function () { var a = readSet(); a.push(b.dataset.read); saveRead(a); render(); }; });
+    }
+
+    CSUI.$$('.tab').forEach(function (t) { t.onclick = function () { CSUI.$$('.tab').forEach(function (x) { x.classList.remove('active'); }); t.classList.add('active'); filter = t.dataset.f; render(); }; });
+    document.getElementById('readAll').onclick = function () { saveRead(feed.map(function (n) { return n.id; })); render(); CSUI.toast('Đã đánh dấu tất cả đã đọc', 'success'); };
+
+    async function init() { feed = await buildFeed(); render(); }
+    if (shell) init();
+  </script>
+</body>
+</html>

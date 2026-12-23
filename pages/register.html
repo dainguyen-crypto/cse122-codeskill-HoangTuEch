@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đăng ký · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="text-center mb-4"><a href="index.html" class="sidebar__brand" style="justify-content:center;border:none"><span class="logo-mark">&lt;/&gt;</span> CodeSkill</a></div>
+      <h1>Tạo tài khoản</h1>
+      <p class="sub">Đăng ký tài khoản Sinh viên để bắt đầu luyện tập</p>
+
+      <div id="formAlert"></div>
+
+      <form id="regForm" novalidate>
+        <div class="field" id="f-name">
+          <label for="name">Họ và tên <span class="req">*</span></label>
+          <input class="input" type="text" id="name" placeholder="Nguyễn Văn A" />
+          <div class="error-msg">Vui lòng nhập họ tên (tối thiểu 3 ký tự).</div>
+        </div>
+        <div class="field" id="f-email">
+          <label for="email">Email <span class="req">*</span></label>
+          <input class="input" type="email" id="email" placeholder="you@codeskill.edu.vn" />
+          <div class="error-msg">Email không hợp lệ.</div>
+        </div>
+        <div class="field" id="f-class">
+          <label for="classId">Lớp</label>
+          <select class="select" id="classId">
+            <option value="CSE122-A1">CSE122-A1</option>
+            <option value="CSE122-A2">CSE122-A2</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="field" id="f-pass">
+            <label for="password">Mật khẩu <span class="req">*</span></label>
+            <input class="input" type="password" id="password" placeholder="≥ 6 ký tự" />
+            <div class="error-msg">Mật khẩu tối thiểu 6 ký tự.</div>
+          </div>
+          <div class="field" id="f-confirm">
+            <label for="confirm">Nhập lại <span class="req">*</span></label>
+            <input class="input" type="password" id="confirm" placeholder="Lặp lại mật khẩu" />
+            <div class="error-msg">Mật khẩu nhập lại không khớp.</div>
+          </div>
+        </div>
+        <label class="checkbox mb-4" id="f-term"><input type="checkbox" id="agree" /> Tôi đồng ý với điều khoản sử dụng
+        </label>
+        <button class="btn btn--block" type="submit" id="submitBtn">Đăng ký</button>
+      </form>
+
+      <p class="text-center mt-4 text-sm">Đã có tài khoản? <a href="login.html">Đăng nhập</a></p>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    CSUI.initTheme();
+    var form = document.getElementById('regForm');
+    var alertBox = document.getElementById('formAlert');
+
+    function setInvalid(id, bad) { document.getElementById(id).classList.toggle('invalid', bad); return !bad; }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      alertBox.innerHTML = '';
+      var name = document.getElementById('name').value.trim();
+      var email = document.getElementById('email').value.trim();
+      var pass = document.getElementById('password').value;
+      var confirm = document.getElementById('confirm').value;
+      var agree = document.getElementById('agree').checked;
+
+      var ok = true;
+      ok = setInvalid('f-name', name.length < 3) && ok;
+      ok = setInvalid('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && ok;
+      ok = setInvalid('f-pass', pass.length < 6) && ok;
+      ok = setInvalid('f-confirm', pass !== confirm) && ok;
+      if (!agree) { alertBox.innerHTML = '<div class="alert alert--warning">⚠️ Vui lòng đồng ý với điều khoản sử dụng.</div>'; ok = false; }
+      if (!ok) return;
+
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Đang tạo tài khoản...';
+      var res = await CSAuth.register({
+        name: name, email: email, password: pass,
+        classId: document.getElementById('classId').value
+      });
+      if (res.ok) {
+        CSUI.toast('Đăng ký thành công! Đang chuyển hướng...', 'success');
+        setTimeout(function () { location.href = 'student-dashboard.html'; }, 600);
+      } else {
+        btn.disabled = false; btn.textContent = 'Đăng ký';
+        alertBox.innerHTML = '<div class="alert alert--danger">⛔ ' + CSUI.esc(res.error) + '</div>';
+      }
+    });
+  </script>
+</body>
+</html>

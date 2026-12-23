@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cài đặt · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body>
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Cài đặt</h1><p>Tùy chỉnh giao diện và dữ liệu</p></div></div>
+
+        <div class="grid cols-2" style="align-items:start">
+          <div class="card"><div class="card__head"><h3>Giao diện</h3></div><div class="card__body">
+            <div class="field"><label>Chủ đề màu</label>
+              <div class="flex gap-2"><button class="btn btn--ghost" id="lightBtn" type="button">☀️ Sáng</button><button class="btn btn--ghost" id="darkBtn" type="button">🌙 Tối</button></div></div>
+            <div class="field"><label>Cỡ chữ</label>
+              <select class="select" id="fontSelect"><option value="13px">Nhỏ</option><option value="14px">Bình thường</option><option value="16px">Lớn</option></select></div>
+          </div></div>
+
+          <div class="card"><div class="card__head"><h3>Thông báo</h3></div><div class="card__body">
+            <label class="checkbox mb-2"><input type="checkbox" id="n1" /> Email khi bài được chấm</label>
+            <label class="checkbox mb-2"><input type="checkbox" id="n2" /> Nhắc bài tập sắp đến hạn</label>
+            <label class="checkbox mb-4"><input type="checkbox" id="n3" /> Thông báo hệ thống</label>
+            <button class="btn btn--outline" id="saveNotif" type="button">Lưu tùy chọn</button>
+          </div></div>
+        </div>
+
+        <div class="card mt-4"><div class="card__head"><h3>Dữ liệu demo</h3></div><div class="card__body">
+          <p class="text-soft mb-4">Khôi phục <code class="inline">db.json</code> về trạng thái ban đầu (xóa mọi thay đổi CRUD đã lưu trong LocalStorage).</p>
+          <button class="btn btn--danger" id="resetBtn" type="button">↺ Khôi phục dữ liệu demo</button>
+        </div></div>
+
+        <div class="card mt-4"><div class="card__head"><h3>Phiên hiện tại</h3></div><div class="card__body text-sm" id="sessionBox"></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    var shell = CSUI.initShell({ active: 'settings', title: 'Cài đặt', requireRoles: ['student', 'teacher', 'admin'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Cài đặt' }] });
+
+    function markTheme() {
+      var dark = document.body.getAttribute('data-theme') === 'dark';
+      document.getElementById('lightBtn').classList.toggle('btn--outline', !dark);
+      document.getElementById('darkBtn').classList.toggle('btn--outline', dark);
+    }
+    document.getElementById('lightBtn').onclick = function () { CSUI.applyTheme('light'); markTheme(); CSUI.toast('Đã chuyển sang giao diện sáng', 'info'); };
+    document.getElementById('darkBtn').onclick = function () { CSUI.applyTheme('dark'); markTheme(); CSUI.toast('Đã chuyển sang giao diện tối', 'info'); };
+
+    var fontSel = document.getElementById('fontSelect');
+    fontSel.value = localStorage.getItem('codeskill_fontsize') || '14px';
+    document.body.style.fontSize = fontSel.value;
+    fontSel.onchange = function () { localStorage.setItem('codeskill_fontsize', fontSel.value); document.body.style.fontSize = fontSel.value; CSUI.toast('Đã đổi cỡ chữ', 'info'); };
+
+    var notif = JSON.parse(localStorage.getItem('codeskill_notif') || '{"n1":true,"n2":false,"n3":true}');
+    ['n1', 'n2', 'n3'].forEach(function (k) { document.getElementById(k).checked = !!notif[k]; });
+    document.getElementById('saveNotif').onclick = function () {
+      var o = {}; ['n1', 'n2', 'n3'].forEach(function (k) { o[k] = document.getElementById(k).checked; });
+      localStorage.setItem('codeskill_notif', JSON.stringify(o)); CSUI.toast('Đã lưu tùy chọn thông báo', 'success');
+    };
+
+    document.getElementById('resetBtn').onclick = async function () {
+      if (!confirm('Khôi phục dữ liệu demo về ban đầu? Mọi thay đổi sẽ mất.')) return;
+      await CSApi.reset(); CSUI.toast('Đã khôi phục dữ liệu demo', 'success'); setTimeout(function () { location.reload(); }, 700);
+    };
+
+    var s = CSAuth.current();
+    document.getElementById('sessionBox').innerHTML = '<p><strong>Email:</strong> ' + CSUI.esc(s.email) + '</p><p><strong>Vai trò:</strong> ' + s.role + '</p>';
+    markTheme();
+  </script>
+</body>
+</html>
