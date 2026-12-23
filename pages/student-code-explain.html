@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giải thích &amp; Trace · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="student">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+
+        <div class="page-head">
+          <div>
+            <h1>Giải thích code &amp; mô phỏng thực thi</h1>
+            <p>Phương pháp 3 – giải thích từng dòng · Phương pháp 4 – tracing từng bước.</p>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card__body">
+            <div class="toolbar">
+              <div class="grow"><label class="text-sm text-mute">Bài tập (dùng code tham khảo JavaScript)</label>
+                <select class="select" id="problemSelect"></select></div>
+              <div><label class="text-sm text-mute">Input để trace</label>
+                <input class="input" id="traceInput" style="width:180px" value="5" /></div>
+              <div class="flex gap-2" style="align-self:flex-end">
+                <button class="btn btn--ghost tab-btn active" data-tab="explain" type="button">📖 Giải thích dòng</button>
+                <button class="btn btn--ghost tab-btn" data-tab="trace" type="button">🐾 Mô phỏng</button>
+              </div>
+            </div>
+            <div id="meta"></div>
+          </div>
+        </div>
+
+        <!-- Phương pháp 3 -->
+        <section id="tab-explain">
+          <div class="grid cols-2" style="grid-template-columns:1fr 320px;align-items:start">
+            <div class="card">
+              <div class="card__head"><h3>Code mẫu &amp; giải thích từng dòng</h3></div>
+              <div class="card__body" id="explainBody"></div>
+            </div>
+            <div>
+              <div class="card mb-4"><div class="card__head"><h3>Thuật toán</h3></div><div class="card__body" id="algoBox"></div></div>
+              <div class="card"><div class="card__head"><h3>Mẹo cải thiện</h3></div><div class="card__body" id="tipsBox"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Phương pháp 4 -->
+        <section id="tab-trace" class="hidden">
+          <div class="grid cols-2" style="grid-template-columns:1fr 340px;align-items:start">
+            <div class="card">
+              <div class="card__head">
+                <h3>Luồng thực thi</h3><div class="spacer"></div>
+                <span class="badge badge--brand" id="stepInfo">Bước 0/0</span>
+              </div>
+              <div class="card__body">
+                <div class="flex gap-2 mb-4" style="flex-wrap:wrap">
+                  <button class="btn btn--ghost btn--sm" id="restartBtn" type="button">⏮ Chạy lại</button>
+                  <button class="btn btn--ghost btn--sm" id="prevBtn" type="button">← Quay lại</button>
+                  <button class="btn btn--sm" id="nextBtn" type="button">Tiếp theo →</button>
+                  <button class="btn btn--success btn--sm" id="playBtn" type="button">▶ Tự chạy</button>
+                </div>
+                <pre class="code-block" id="traceCode" style="max-height:420px;overflow:auto"></pre>
+              </div>
+            </div>
+            <div>
+              <div class="card mb-4"><div class="card__head"><h3>Trạng thái biến</h3></div><div class="card__body" id="varsBox"></div></div>
+              <div class="card"><div class="card__head"><h3>Giải thích bước</h3></div><div class="card__body" id="stepBox"></div></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/editor.js"></script>
+  <script src="../js/modules/testrunner.js"></script>
+  <script src="../js/modules/explain.js"></script>
+  <script>
+    var shell = CSUI.initShell({
+      role: 'student', active: 'explain', title: 'Giải thích & Trace', requireRoles: ['student'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Sinh viên', href: 'student-dashboard.html' }, { label: 'Giải thích & Trace' }]
+    });
+
+    var currentProblem = null;
+    var traceData = null, traceIdx = 0, playTimer = null;
+
+    // Chuyển tab
+    CSUI.$$('.tab-btn').forEach(function (b) {
+      b.onclick = function () {
+        CSUI.$$('.tab-btn').forEach(function (x) { x.classList.remove('active'); x.classList.add('btn--ghost'); });
+        b.classList.add('active');
+        var tab = b.dataset.tab;
+        document.getElementById('tab-explain').classList.toggle('hidden', tab !== 'explain');
+        document.getElementById('tab-trace').classList.toggle('hidden', tab !== 'trace');
+        if (tab === 'trace') runTrace();
+      };
+    });
+
+    async function init() {
+      var problems = await CSApi.query('problems', function (p) { return p.referenceSolution; });
+      var ps = document.getElementById('problemSelect');
+      ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
+      ps.onchange = function () { load(Number(ps.value)); };
+      document.getElementById('traceInput').onchange = runTrace;
+      document.getElementById('restartBtn').onclick = function () { traceIdx = 0; renderTrace(); };
+      document.getElementById('prevBtn').onclick = function () { if (traceIdx > 0) { traceIdx--; renderTrace(); } };
+      document.getElementById('nextBtn').onclick = function () { if (traceData && traceIdx < traceData.steps.length) { traceIdx++; renderTrace(); } };
+      document.getElementById('playBtn').onclick = togglePlay;
+      if (problems.length) load(problems[0].id);
+    }
+
+    async function load(id) {
+      currentProblem = await CSApi.get('problems', id);
+      document.getElementById('traceInput').value = currentProblem.sampleInput || '';
+      var topic = await CSApi.get('topics', currentProblem.topicId);
+      document.getElementById('meta').innerHTML =
+        '<div class="tag-list mt-2">' + CSUI.statusBadge(currentProblem.difficulty) +
+        '<span class="badge badge--muted">' + CSUI.esc(topic ? topic.name : '') + '</span>' +
+        '<span class="badge badge--brand">Độ phức tạp: ' + CSUI.esc(currentProblem.complexity) + '</span></div>';
+      renderExplain();
+      if (!document.getElementById('tab-trace').classList.contains('hidden')) runTrace();
+    }
+
+    // ---- Phương pháp 3 ----
+    function renderExplain() {
+      var code = currentProblem.referenceSolution;
+      var lines = CSExplain.explain(code);
+      document.getElementById('explainBody').innerHTML = lines.map(function (l) {
+        return '<div class="explain-line"><div class="explain-line__no">' + l.no + '</div>' +
+          '<div><pre class="code-block" style="padding:6px 10px;margin:0">' + (CSEditor.highlight(l.code) || '&nbsp;') + '</pre>' +
+          '<p class="text-sm text-soft mt-2">💬 ' + CSUI.esc(l.text) + '</p></div></div>';
+      }).join('');
+      document.getElementById('algoBox').innerHTML =
+        '<p class="text-sm text-soft">' + CSUI.esc(currentProblem.statement) + '</p>' +
+        '<div class="divider"></div>' +
+        '<p class="text-sm"><strong>Logic:</strong> ' + CSUI.esc(currentProblem.hint) + '</p>' +
+        '<p class="text-sm mt-2"><strong>Độ phức tạp thời gian:</strong> <code class="inline">' + CSUI.esc(currentProblem.complexity) + '</code></p>';
+      document.getElementById('tipsBox').innerHTML =
+        '<ul style="list-style:disc;padding-left:18px" class="text-sm text-soft">' +
+        '<li>Đặt tên biến gợi nhớ (vd: <code class="inline">sum</code> thay vì <code class="inline">s</code>).</li>' +
+        '<li>Với vòng lặp, kiểm tra biên (bắt đầu/kết thúc) để tránh off-by-one.</li>' +
+        '<li>Nếu có thể, giảm số vòng lặp lồng nhau để hạ độ phức tạp.</li>' +
+        '<li>Thêm chú thích cho các bước khó hiểu.</li></ul>';
+    }
+
+    // ---- Phương pháp 4 ----
+    function runTrace() {
+      if (!currentProblem) return;
+      var input = CSTestRunner.parseInput(document.getElementById('traceInput').value);
+      traceData = CSExplain.trace(currentProblem.referenceSolution, input);
+      traceIdx = 0;
+      renderTrace();
+    }
+
+    function renderTrace() {
+      if (!traceData) return;
+      var lines = currentProblem.referenceSolution.split('\n');
+      var step = traceData.steps[traceIdx - 1];
+      var activeLine = step ? step.line : null;
+
+      document.getElementById('traceCode').innerHTML = lines.map(function (ln, i) {
+        var n = i + 1;
+        var hl = n === activeLine ? 'background:rgba(97,175,239,.22);display:block;border-left:3px solid #61afef' : 'display:block;border-left:3px solid transparent';
+        return '<span style="' + hl + '"><span style="color:#4b5872;user-select:none">' + String(n).padStart(2, ' ') + ' </span>' + (CSEditor.highlight(ln) || '&nbsp;') + '</span>';
+      }).join('');
+
+      document.getElementById('stepInfo').textContent = 'Bước ' + traceIdx + '/' + traceData.steps.length;
+
+      // Bảng biến
+      if (step) {
+        var keys = Object.keys(step.vars);
+        document.getElementById('varsBox').innerHTML = keys.length
+          ? '<div class="trace-vars">' + keys.map(function (k) {
+              var v = step.vars[k];
+              var show = (v === undefined) ? 'undefined' : (Array.isArray(v) ? '[' + v.join(', ') + ']' : JSON.stringify(v));
+              return '<div class="trace-var"><b>' + CSUI.esc(k) + '</b> = ' + CSUI.esc(show) + '</div>';
+            }).join('') + '</div>'
+          : '<p class="text-mute text-sm">Không có biến nào được theo dõi.</p>';
+        var codeLine = lines[step.line - 1] || '';
+        document.getElementById('stepBox').innerHTML =
+          '<p class="text-sm"><strong>Dòng ' + step.line + ':</strong> <code class="inline">' + CSUI.esc(codeLine.trim()) + '</code></p>' +
+          '<p class="text-sm text-soft mt-2">' + CSUI.esc((CSExplain.explain(codeLine)[0] || {}).text || '') + '</p>';
+      } else {
+        document.getElementById('varsBox').innerHTML = '<p class="text-mute text-sm">Nhấn “Tiếp theo” để bắt đầu.</p>';
+        document.getElementById('stepBox').innerHTML = '<p class="text-mute text-sm">Sẵn sàng chạy với input: <code class="inline">' + CSUI.esc(document.getElementById('traceInput').value) + '</code></p>';
+      }
+      if (traceData.error) document.getElementById('stepBox').innerHTML += '<div class="alert alert--danger mt-2">⛔ ' + CSUI.esc(traceData.error) + '</div>';
+      if (traceIdx >= traceData.steps.length && traceData.finalResult !== undefined) {
+        document.getElementById('stepBox').innerHTML += '<div class="alert alert--success mt-2">✅ Kết quả cuối: <strong>' + CSUI.esc(CSTestRunner.normalize(traceData.finalResult)) + '</strong></div>';
+      }
+    }
+
+    function togglePlay() {
+      var btn = document.getElementById('playBtn');
+      if (playTimer) { clearInterval(playTimer); playTimer = null; btn.textContent = '▶ Tự chạy'; return; }
+      btn.textContent = '⏸ Dừng';
+      playTimer = setInterval(function () {
+        if (!traceData || traceIdx >= traceData.steps.length) { clearInterval(playTimer); playTimer = null; btn.textContent = '▶ Tự chạy'; return; }
+        traceIdx++; renderTrace();
+      }, 700);
+    }
+
+    if (shell) init();
+  </script>
+</body>
+</html>
