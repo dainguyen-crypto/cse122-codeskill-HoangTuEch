@@ -38,6 +38,12 @@
           <button class="btn btn--danger" id="resetBtn" type="button">↺ Khôi phục dữ liệu demo</button>
         </div></div>
 
+        <div class="card mt-4"><div class="card__head"><h3>Đồng bộ dữ liệu</h3></div><div class="card__body">
+          <p class="text-soft mb-4">Kiểm tra <code class="inline">js/db-seed.js</code> (dữ liệu dự phòng cho <code class="inline">file://</code>) có còn khớp <code class="inline">db.json</code> không.</p>
+          <button class="btn btn--outline" id="syncBtn" type="button">⇄ Kiểm tra đồng bộ</button>
+          <div class="mt-4" id="syncResult" aria-live="polite"></div>
+        </div></div>
+
         <div class="card mt-4"><div class="card__head"><h3>Phiên hiện tại</h3></div><div class="card__body text-sm" id="sessionBox"></div></div>
       </main>
     </div>
@@ -75,6 +81,34 @@
       if (!confirm('Khôi phục dữ liệu demo về ban đầu? Mọi thay đổi sẽ mất.')) return;
       await CSApi.reset(); CSUI.toast('Đã khôi phục dữ liệu demo', 'success'); setTimeout(function () { location.reload(); }, 700);
     };
+
+    var syncBox = document.getElementById('syncResult');
+    var syncBtn = document.getElementById('syncBtn');
+    syncBtn.onclick = async function () {
+      syncBtn.disabled = true;
+      syncBox.innerHTML = '<p class="text-soft">⏳ Đang so sánh db.json và db-seed.js…</p>';
+      var r;
+      try { r = await CSApi.checkSeedSync(); }
+      catch (e) {
+        syncBox.innerHTML = '<div class="alert alert--danger">Kiểm tra thất bại: ' + CSUI.esc(e.message) + '</div>';
+        syncBtn.disabled = false; return;
+      }
+      if (r.status !== 'checked') {
+        syncBox.innerHTML = '<div class="alert alert--warning">' + CSUI.esc(r.reason) + '</div>';
+        syncBtn.disabled = false; return;
+      }
+      var rows = r.counts.map(function (c) {
+        var bad = r.drifted.indexOf(c.key) >= 0;
+        return '<tr><td><code class="inline">' + CSUI.esc(c.key) + '</code></td><td>' + c.source + '</td><td>' + c.seed +
+               '</td><td><span class="badge ' + (bad ? 'badge--danger' : 'badge--success') + '">' + (bad ? 'lệch' : 'khớp') + '</span></td></tr>';
+      }).join('');
+      var head = r.ok
+        ? '<div class="alert alert--success">✔ Hai tệp khớp nhau — chế độ <code class="inline">file://</code> sẽ hiển thị đúng dữ liệu như <code class="inline">db.json</code>.</div>'
+        : '<div class="alert alert--danger">✘ Lệch ở: <strong>' + CSUI.esc(r.drifted.join(', ')) + '</strong>. Hãy chép nội dung các khóa này từ db.json sang db-seed.js.</div>';
+      syncBox.innerHTML = head + '<table class="table"><thead><tr><th>Khóa</th><th>db.json</th><th>db-seed.js</th><th>Kết quả</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      syncBtn.disabled = false;
+    };
+
 
     var s = CSAuth.current();
     document.getElementById('sessionBox').innerHTML = '<p><strong>Email:</strong> ' + CSUI.esc(s.email) + '</p><p><strong>Vai trò:</strong> ' + s.role + '</p>';
