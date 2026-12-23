@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard giảng viên · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="teacher">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Dashboard lớp học</h1><p>Tổng quan bài tập, bài nộp và việc cần chấm</p></div>
+          <div class="page-head__actions"><a class="btn" href="teacher-problem-manage.html">+ Quản lý bài tập</a></div></div>
+
+        <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
+
+        <div class="grid cols-2" style="grid-template-columns:340px 1fr;align-items:start">
+          <div class="card"><div class="card__head"><h3>Bài nộp theo trạng thái</h3></div><div class="card__body" id="chart"><div class="spinner"></div></div></div>
+          <div class="card"><div class="card__head"><h3>Chờ chấm</h3><div class="spacer"></div><a class="btn btn--ghost btn--sm" href="teacher-grading.html">Mở trang chấm</a></div>
+            <div class="card__body" id="pendingBox"><div class="spinner"></div></div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/charts.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'teacher', active: 'dashboard', title: 'Dashboard lớp', requireRoles: ['teacher'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Dashboard' }] });
+
+    async function init() {
+      var problems = await CSApi.list('problems');
+      var subs = await CSApi.list('submissions');
+      var students = await CSApi.query('users', function (u) { return u.role === 'student'; });
+      var pending = subs.filter(function (s) { return s.status === 'pending'; });
+
+      document.getElementById('stats').innerHTML =
+        stat('📚', problems.length, 'Tổng bài tập') +
+        stat('⏳', pending.length, 'Bài chờ chấm') +
+        stat('📥', subs.length, 'Tổng bài nộp') +
+        stat('🎓', students.length, 'Sinh viên');
+
+      var counts = { pending: 0, graded: 0, rejected: 0 };
+      subs.forEach(function (s) { if (counts[s.status] != null) counts[s.status]++; });
+      var chart = document.getElementById('chart'); chart.innerHTML = '';
+      CSCharts.columns(chart, [
+        { label: 'Chờ chấm', value: counts.pending, color: 'var(--warning)' },
+        { label: 'Đã chấm', value: counts.graded, color: 'var(--info)' },
+        { label: 'Từ chối', value: counts.rejected, color: 'var(--danger)' }
+      ], { height: 170 });
+
+      var box = document.getElementById('pendingBox');
+      if (!pending.length) { box.innerHTML = '<div class="state"><div class="state__icon">✅</div><h4>Không còn bài chờ chấm</h4></div>'; return; }
+      var rows = '';
+      for (var i = 0; i < pending.length; i++) {
+        var s = pending[i];
+        var st = students.find(function (u) { return u.id === s.studentId; });
+        var pr = problems.find(function (p) { return p.id === s.problemId; });
+        rows += '<tr><td>' + CSUI.esc(st ? st.name : 'SV #' + s.studentId) + '</td><td>' + CSUI.esc(pr ? pr.title : 'Bài #' + s.problemId) + '</td>' +
+          '<td>' + CSUI.fmtDate(s.submittedAt) + '</td><td><a class="btn btn--sm" href="teacher-grading.html?sid=' + s.id + '">Chấm</a></td></tr>';
+      }
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Bài tập</th><th>Nộp lúc</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+
+      function stat(icon, value, label) { return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>'; }
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>
