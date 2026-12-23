@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard quản trị · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="admin">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Dashboard quản trị</h1><p>Tổng quan hệ thống, tài khoản và nội dung</p></div>
+          <div class="page-head__actions"><a class="btn" href="admin-user-management.html">Quản lý tài khoản</a></div></div>
+
+        <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
+
+        <div class="grid cols-2 mb-4">
+          <div class="card"><div class="card__head"><h3>Người dùng theo vai trò</h3></div><div class="card__body" id="roleChart"><div class="spinner"></div></div></div>
+          <div class="card"><div class="card__head"><h3>Bài tập theo trạng thái</h3></div><div class="card__body" id="probChart"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="card"><div class="card__head"><h3>Người dùng mới nhất</h3></div><div class="card__body" id="recentBox"><div class="spinner"></div></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/charts.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'admin', active: 'dashboard', title: 'Dashboard quản trị', requireRoles: ['admin'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Quản trị', href: 'admin-dashboard.html' }, { label: 'Dashboard' }] });
+
+    async function init() {
+      var users = await CSApi.list('users');
+      var problems = await CSApi.list('problems');
+      var subs = await CSApi.list('submissions');
+      var disabled = users.filter(function (u) { return u.status === 'disabled'; }).length;
+
+      document.getElementById('stats').innerHTML =
+        stat('👥', users.length, 'Tổng người dùng') +
+        stat('📚', problems.length, 'Tổng bài tập') +
+        stat('📥', subs.length, 'Tổng bài nộp') +
+        stat('🚫', disabled, 'Tài khoản vô hiệu hóa');
+
+      var byRole = { admin: 0, teacher: 0, student: 0 };
+      users.forEach(function (u) { byRole[u.role] = (byRole[u.role] || 0) + 1; });
+      var rc = document.getElementById('roleChart'); rc.innerHTML = '';
+      CSCharts.columns(rc, [
+        { label: 'Quản trị', value: byRole.admin, color: 'var(--role-admin)' },
+        { label: 'Giảng viên', value: byRole.teacher, color: 'var(--role-teacher)' },
+        { label: 'Sinh viên', value: byRole.student, color: 'var(--role-student)' }
+      ], { height: 170 });
+
+      var byStatus = { published: 0, draft: 0, archived: 0 };
+      problems.forEach(function (p) { byStatus[p.status] = (byStatus[p.status] || 0) + 1; });
+      var pc = document.getElementById('probChart'); pc.innerHTML = '';
+      CSCharts.bars(pc, [
+        { label: 'Đã phát hành', value: byStatus.published, color: 'var(--success)' },
+        { label: 'Bản nháp', value: byStatus.draft, color: 'var(--warning)' },
+        { label: 'Lưu trữ', value: byStatus.archived, color: 'var(--muted)' }
+      ]);
+
+      var recent = users.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 5);
+      document.getElementById('recentBox').innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>' +
+        recent.map(function (u) {
+          return '<tr><td><div class="flex gap-2" style="align-items:center"><div class="avatar" style="width:28px;height:28px;font-size:11px">' + CSUI.esc(u.avatar) + '</div>' + CSUI.esc(u.name) + '</div></td>' +
+            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + u.role + '</span></td>' +
+            '<td>' + CSUI.statusBadge(u.status) + '</td><td>' + CSUI.fmtDate(u.createdAt) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+
+      function stat(icon, value, label) { return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>'; }
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

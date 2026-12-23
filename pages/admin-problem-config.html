@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cấu hình hệ thống · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="admin">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Cấu hình hệ thống</h1><p>Quản lý chủ đề, ngôn ngữ lập trình và độ khó</p></div></div>
+        <div class="grid" style="gap:20px" id="managers"></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cfgModal"><div class="modal">
+    <div class="modal__head"><h3 id="cfgTitle">Thêm</h3><button class="icon-btn" data-close type="button">×</button></div>
+    <div class="modal__body"><form id="cfgForm" novalidate></form></div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="cfgSave" type="button">Lưu</button></div>
+  </div></div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'admin', active: 'config', title: 'Cấu hình hệ thống', requireRoles: ['admin'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Quản trị', href: 'admin-dashboard.html' }, { label: 'Cấu hình hệ thống' }] });
+
+    // Cài đặt cho bảng "độ khó" (lưu trong settings.difficulties)
+    async function diffSave(rec, origId) {
+      var s = await CSApi.getSettings(); var arr = (s.difficulties || []).slice();
+      if (origId == null) arr.push(rec);
+      else { var i = arr.findIndex(function (x) { return x.id === origId; }); if (i >= 0) arr[i] = rec; else arr.push(rec); }
+      await CSApi.updateSettings({ difficulties: arr });
+    }
+    async function diffRemove(id) {
+      var s = await CSApi.getSettings();
+      await CSApi.updateSettings({ difficulties: (s.difficulties || []).filter(function (x) { return x.id !== id; }) });
+    }
+
+    var MANAGERS = [
+      { key: 'id', title: 'Chủ đề', add: '+ Thêm chủ đề', idField: 'id',
+        cols: [['name', 'Tên'], ['slug', 'Slug'], ['order', 'Thứ tự'], ['enabled', 'Trạng thái', 'bool']],
+        fields: [{ k: 'name', l: 'Tên chủ đề', req: true }, { k: 'slug', l: 'Slug' }, { k: 'description', l: 'Mô tả', ta: true }, { k: 'order', l: 'Thứ tự', num: true }, { k: 'enabled', l: 'Kích hoạt', cb: true, def: true }],
+        list: function () { return CSApi.list('topics'); },
+        save: function (rec, id) { return id == null ? CSApi.create('topics', rec) : CSApi.update('topics', id, rec); },
+        del: function (id) { return CSApi.remove('topics', id); },
+        toggle: function (id, cur) { return CSApi.update('topics', id, { enabled: !cur }); } },
+      { key: 'lang', title: 'Ngôn ngữ lập trình', add: '+ Thêm ngôn ngữ', idField: 'id',
+        cols: [['name', 'Tên'], ['slug', 'Slug'], ['extension', 'Đuôi file'], ['order', 'Thứ tự'], ['enabled', 'Trạng thái', 'bool']],
+        fields: [{ k: 'name', l: 'Tên ngôn ngữ', req: true }, { k: 'slug', l: 'Slug' }, { k: 'extension', l: 'Đuôi file' }, { k: 'order', l: 'Thứ tự', num: true }, { k: 'enabled', l: 'Kích hoạt', cb: true, def: true }],
+        list: function () { return CSApi.list('languages'); },
+        save: function (rec, id) { return id == null ? CSApi.create('languages', rec) : CSApi.update('languages', id, rec); },
+        del: function (id) { return CSApi.remove('languages', id); },
+        toggle: function (id, cur) { return CSApi.update('languages', id, { enabled: !cur }); } },
+      { key: 'diff', title: 'Độ khó', add: '+ Thêm mức độ khó', idField: 'id', stringId: true,
+        cols: [['id', 'Mã'], ['label', 'Nhãn'], ['color', 'Màu', 'color'], ['order', 'Thứ tự']],
+        fields: [{ k: 'id', l: 'Mã (vd: easy)', req: true }, { k: 'label', l: 'Nhãn hiển thị', req: true }, { k: 'color', l: 'Màu', color: true, def: '#3b6ef5' }, { k: 'order', l: 'Thứ tự', num: true }],
+        list: async function () { var s = await CSApi.getSettings(); return s.difficulties || []; },
+        save: diffSave, del: diffRemove, toggle: null }
+    ];
+
+    var active = null, editingId = null, cache = {};
+
+    async function init() {
+      document.getElementById('managers').innerHTML = MANAGERS.map(function (m) {
+        return '<div class="card"><div class="card__head"><h3>' + m.title + '</h3><div class="spacer"></div>' +
+          '<button class="btn btn--sm" data-add="' + m.key + '" type="button">' + m.add + '</button></div>' +
+          '<div class="card__body" id="box-' + m.key + '"><div class="spinner"></div></div></div>';
+      }).join('');
+      MANAGERS.forEach(function (m) { CSUI.$('[data-add="' + m.key + '"]').onclick = function () { openForm(m, null); }; });
+      document.getElementById('cfgSave').onclick = saveForm;
+      for (var i = 0; i < MANAGERS.length; i++) await loadManager(MANAGERS[i]);
+    }
+
+    async function loadManager(m) {
+      var data = await m.list(); cache[m.key] = data;
+      var box = document.getElementById('box-' + m.key);
+      if (!data.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có dữ liệu</h4></div>'; return; }
+      var head = m.cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '<th>Hành động</th>';
+      var rows = data.map(function (rec) {
+        var id = rec[m.idField];
+        var tds = m.cols.map(function (c) {
+          var v = rec[c[0]];
+          if (c[2] === 'bool') return '<td>' + (v ? '<span class="badge badge--success">Bật</span>' : '<span class="badge badge--muted">Tắt</span>') + '</td>';
+          if (c[2] === 'color') return '<td><span class="dot" style="background:' + CSUI.esc(v) + '"></span> ' + CSUI.esc(v) + '</td>';
+          return '<td>' + CSUI.esc(v) + '</td>';
+        }).join('');
+        var toggleBtn = m.toggle ? '<button class="btn btn--ghost btn--sm" data-toggle="' + m.key + '|' + id + '|' + (rec.enabled ? 1 : 0) + '">' + (rec.enabled ? 'Tắt' : 'Bật') + '</button>' : '';
+        return '<tr>' + tds + '<td><div class="row-actions"><button class="btn btn--ghost btn--sm" data-edit="' + m.key + '|' + id + '">Sửa</button>' + toggleBtn +
+          '<button class="btn btn--danger btn--sm" data-del="' + m.key + '|' + id + '">Xóa</button></div></td></tr>';
+      }).join('');
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+
+      CSUI.$$('#box-' + m.key + ' [data-edit]').forEach(function (b) { b.onclick = function () { var p = b.dataset.edit.split('|'); openForm(m, p[1]); }; });
+      CSUI.$$('#box-' + m.key + ' [data-toggle]').forEach(function (b) { b.onclick = function () { var p = b.dataset.toggle.split('|'); m.toggle(m.stringId ? p[1] : Number(p[1]), p[2] === '1').then(function () { CSUI.toast('Đã cập nhật', 'success'); loadManager(m); }); }; });
+      CSUI.$$('#box-' + m.key + ' [data-del]').forEach(function (b) { b.onclick = function () { var p = b.dataset.del.split('|'); if (confirm('Xóa mục này?')) m.del(m.stringId ? p[1] : Number(p[1])).then(function () { CSUI.toast('Đã xóa', 'warning'); loadManager(m); }); }; });
+    }
+
+    function openForm(m, id) {
+      active = m; editingId = id;
+      var rec = id != null ? (cache[m.key] || []).find(function (x) { return String(x[m.idField]) === String(id); }) : null;
+      document.getElementById('cfgTitle').textContent = (rec ? 'Sửa ' : 'Thêm ') + m.title.toLowerCase();
+      document.getElementById('cfgForm').innerHTML = m.fields.map(function (f) {
+        var val = rec ? rec[f.k] : (f.def != null ? f.def : '');
+        var disabledId = (rec && f.k === m.idField && m.stringId) ? ' disabled' : '';
+        if (f.cb) return '<label class="checkbox mb-4"><input type="checkbox" id="cf-' + f.k + '" ' + (val ? 'checked' : '') + ' /> ' + f.l + '</label>';
+        var input = f.ta ? '<textarea class="textarea" id="cf-' + f.k + '">' + CSUI.esc(val) + '</textarea>'
+          : f.color ? '<input class="input" id="cf-' + f.k + '" type="color" value="' + CSUI.esc(val || '#3b6ef5') + '" />'
+          : '<input class="input" id="cf-' + f.k + '" type="' + (f.num ? 'number' : 'text') + '" value="' + CSUI.esc(val) + '"' + disabledId + ' />';
+        return '<div class="field" id="cw-' + f.k + '"><label>' + f.l + (f.req ? ' <span class="req">*</span>' : '') + '</label>' + input + '<div class="error-msg">Bắt buộc nhập.</div></div>';
+      }).join('');
+      CSUI.openModal('cfgModal');
+    }
+
+    async function saveForm() {
+      var m = active, rec = {}, ok = true;
+      m.fields.forEach(function (f) {
+        var el = document.getElementById('cf-' + f.k);
+        var v = f.cb ? el.checked : (f.num ? Number(el.value) : el.value.trim());
+        if (f.req && (f.cb ? false : !String(v).length)) { document.getElementById('cw-' + f.k).classList.add('invalid'); ok = false; }
+        else { var w = document.getElementById('cw-' + f.k); if (w) w.classList.remove('invalid'); }
+        rec[f.k] = v;
+      });
+      if (!ok) return;
+      var id = editingId;
+      if (id != null && m.stringId) id = String(id); else if (id != null) id = Number(id);
+      await m.save(rec, id);
+      CSUI.toast(id == null ? 'Đã thêm mới' : 'Đã cập nhật', 'success');
+      CSUI.closeModal('cfgModal'); loadManager(m);
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>
