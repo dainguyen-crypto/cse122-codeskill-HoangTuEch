@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Danh sách bài tập · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="student">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+        <div class="page-head"><div><h1>Danh sách bài tập</h1><p>Tìm kiếm và lọc bài theo chủ đề, độ khó</p></div></div>
+
+        <div class="toolbar">
+          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên bài tập..." />
+          <select class="select" id="topicFilter"></select>
+          <select class="select" id="diffFilter">
+            <option value="">Mọi độ khó</option>
+            <option value="easy">Dễ</option>
+            <option value="medium">Trung bình</option>
+            <option value="hard">Khó</option>
+          </select>
+          <button class="btn btn--ghost" id="clearBtn" type="button">Xóa lọc</button>
+        </div>
+
+        <div id="list"><div class="spinner"></div></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script>
+    var shell = CSUI.initShell({ role: 'student', active: 'problems', title: 'Danh sách bài tập', requireRoles: ['student'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Sinh viên', href: 'student-dashboard.html' }, { label: 'Danh sách bài tập' }] });
+
+    var allProblems = [], topics = [], mySubs = [];
+
+    async function init() {
+      var me = CSAuth.current();
+      allProblems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
+      topics = await CSApi.list('topics');
+      mySubs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
+
+      document.getElementById('topicFilter').innerHTML = '<option value="">Mọi chủ đề</option>' +
+        topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + '</option>'; }).join('');
+
+      ['search', 'topicFilter', 'diffFilter'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
+      document.getElementById('clearBtn').onclick = function () {
+        document.getElementById('search').value = '';
+        document.getElementById('topicFilter').value = '';
+        document.getElementById('diffFilter').value = '';
+        render();
+      };
+      render();
+    }
+
+    function render() {
+      var q = document.getElementById('search').value.trim().toLowerCase();
+      var tp = document.getElementById('topicFilter').value;
+      var df = document.getElementById('diffFilter').value;
+
+      var filtered = allProblems.filter(function (p) {
+        return (!q || p.title.toLowerCase().indexOf(q) !== -1) &&
+               (!tp || String(p.topicId) === tp) &&
+               (!df || p.difficulty === df);
+      });
+
+      var host = document.getElementById('list');
+      if (!filtered.length) {
+        host.innerHTML = '<div class="state"><div class="state__icon">🔎</div><h4>Không tìm thấy bài tập</h4><p>Thử từ khóa hoặc bộ lọc khác.</p></div>';
+        return;
+      }
+      host.innerHTML = '<div class="grid cols-2">' + filtered.map(function (p) {
+        var topic = topics.find(function (t) { return t.id === p.topicId; });
+        var sub = mySubs.filter(function (s) { return s.problemId === p.id; }).sort(function (a, b) { return b.id - a.id; })[0];
+        var statusBadge = sub
+          ? CSUI.statusBadge(sub.status)
+          : '<span class="badge badge--muted">Chưa làm</span>';
+        return '<div class="card"><div class="card__body">' +
+          '<div class="flex-between mb-2"><h4>' + CSUI.esc(p.title) + '</h4>' + statusBadge + '</div>' +
+          '<p class="text-soft text-sm mb-2">' + CSUI.esc(p.statement) + '</p>' +
+          '<div class="tag-list mb-4">' + CSUI.statusBadge(p.difficulty) +
+            '<span class="badge badge--muted">' + CSUI.esc(topic ? topic.name : '') + '</span>' +
+            '<span class="badge badge--brand">' + p.points + ' điểm</span></div>' +
+          '<div class="flex gap-2"><a class="btn btn--sm" href="student-code-editor.html">Làm bài</a>' +
+            '<a class="btn btn--ghost btn--sm" href="student-code-explain.html">Giải thích</a></div>' +
+          '</div></div>';
+      }).join('') + '</div>';
+    }
+    if (shell) init();
+  </script>
+</body>
+</html>

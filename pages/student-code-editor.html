@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi" >
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viết &amp; nộp code · CodeSkill</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/responsive.css" />
+</head>
+<body data-role="student">
+  <div class="backdrop" id="backdrop"></div>
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="main">
+      <header class="header" id="header"></header>
+      <main class="content">
+        <nav class="breadcrumb" id="breadcrumb"></nav>
+
+        <div class="page-head">
+          <div>
+            <h1>Viết &amp; nộp code</h1>
+            <p>Phương pháp 1 – Code Editor có syntax highlighting, số dòng, tự chèn ngoặc.</p>
+          </div>
+        </div>
+
+        <div class="grid cols-2" style="grid-template-columns: 340px 1fr; align-items:start">
+          <!-- Cột trái: đề bài -->
+          <div>
+            <div class="card mb-4">
+              <div class="card__head"><h3>Chọn bài tập</h3></div>
+              <div class="card__body">
+                <div class="field">
+                  <label for="problemSelect">Bài tập</label>
+                  <select class="select" id="problemSelect"></select>
+                </div>
+                <div class="field">
+                  <label for="langSelect">Ngôn ngữ</label>
+                  <select class="select" id="langSelect"></select>
+                </div>
+                <div id="problemInfo"><div class="spinner"></div></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card__head"><h3>Ví dụ mẫu</h3></div>
+              <div class="card__body" id="sampleBox"></div>
+            </div>
+          </div>
+
+          <!-- Cột phải: editor + kết quả -->
+          <div>
+            <div class="card mb-4">
+              <div class="card__head">
+                <h3>Trình soạn thảo</h3>
+                <div class="spacer"></div>
+                <button class="btn btn--ghost btn--sm" id="resetBtn" type="button">↺ Code mẫu</button>
+              </div>
+              <div class="card__body">
+                <div id="editor"></div>
+                <div class="flex gap-2 mt-4" style="flex-wrap:wrap">
+                  <button class="btn" id="runBtn" type="button">▶ Chạy test</button>
+                  <button class="btn btn--success" id="submitBtn" type="button">📤 Nộp bài</button>
+                  <span class="text-mute text-sm" id="runMode" style="align-self:center"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card__head"><h3>Kết quả chạy thử</h3><div class="spacer"></div><span id="runSummary"></span></div>
+              <div class="card__body" id="runResults">
+                <div class="state"><div class="state__icon">🧪</div><h4>Chưa chạy test</h4><p>Nhấn “Chạy test” để xem kết quả từng ca (công khai).</p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-host" id="toastHost"></div>
+  <script src="../js/api.js"></script>
+  <script src="../js/modules/auth.js"></script>
+  <script src="../js/main.js"></script>
+  <script src="../js/modules/editor.js"></script>
+  <script src="../js/modules/testrunner.js"></script>
+  <script>
+    var shell = CSUI.initShell({
+      role: 'student', active: 'editor', title: 'Viết & nộp code', requireRoles: ['student'],
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Sinh viên', href: 'student-dashboard.html' }, { label: 'Viết & nộp code' }]
+    });
+    if (!shell) { /* đã bị chuyển hướng */ }
+
+    var STARTER = {
+      javascript: '// Viết hàm solve(input) trả về kết quả\nfunction solve(input) {\n  \n}\n',
+      python: '# Viết hàm solve(input)\ndef solve(input):\n    pass\n',
+      c: '#include <stdio.h>\nint main() {\n    \n    return 0;\n}\n',
+      cpp: '#include <iostream>\nusing namespace std;\nint main() {\n    \n    return 0;\n}\n',
+      java: 'public class Main {\n    public static void main(String[] args) {\n        \n    }\n}\n'
+    };
+
+    var editor = CSEditor.mount(document.getElementById('editor'), { value: STARTER.javascript });
+    var currentProblem = null, currentLang = 'javascript', visibleCases = [], allCases = [];
+
+    async function init() {
+      var problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
+      var langs = await CSApi.list('languages');
+      var ps = document.getElementById('problemSelect');
+      ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
+      var ls = document.getElementById('langSelect');
+      ls.innerHTML = langs.filter(function (l) { return l.enabled; }).map(function (l) { return '<option value="' + l.slug + '">' + CSUI.esc(l.name) + '</option>'; }).join('');
+
+      ps.onchange = function () { loadProblem(Number(ps.value)); };
+      ls.onchange = function () {
+        currentLang = ls.value;
+        editor.setValue(STARTER[currentLang] || STARTER.javascript);
+        updateRunMode();
+      };
+      document.getElementById('resetBtn').onclick = function () {
+        if (currentProblem) { editor.setValue(currentProblem.referenceSolution || STARTER[currentLang]); CSUI.toast('Đã nạp code tham khảo', 'info'); }
+      };
+      document.getElementById('runBtn').onclick = runTests;
+      document.getElementById('submitBtn').onclick = submit;
+
+      if (problems.length) loadProblem(problems[0].id);
+      else document.getElementById('problemInfo').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài tập</h4></div>';
+    }
+
+    function updateRunMode() {
+      var real = currentLang === 'javascript';
+      document.getElementById('runMode').innerHTML = real
+        ? '<span class="badge badge--success">Chạy thật (JS trong trình duyệt)</span>'
+        : '<span class="badge badge--warning">Mô phỏng (' + CSUI.esc(currentLang) + ')</span>';
+    }
+
+    async function loadProblem(id) {
+      document.getElementById('problemInfo').innerHTML = '<div class="spinner"></div>';
+      currentProblem = await CSApi.get('problems', id);
+      allCases = await CSApi.query('testCases', function (t) { return t.problemId === id; });
+      visibleCases = allCases.filter(function (t) { return !t.isHidden; });
+      var topic = await CSApi.get('topics', currentProblem.topicId);
+      var p = currentProblem;
+      document.getElementById('problemInfo').innerHTML =
+        '<p class="mb-2">' + CSUI.esc(p.statement) + '</p>' +
+        '<div class="tag-list mb-2">' + CSUI.statusBadge(p.difficulty) +
+          '<span class="badge badge--muted">' + CSUI.esc(topic ? topic.name : '') + '</span>' +
+          '<span class="badge badge--brand">' + p.points + ' điểm</span></div>' +
+        '<div class="divider"></div>' +
+        '<p class="text-sm"><strong>Input:</strong> ' + CSUI.esc(p.inputFormat) + '</p>' +
+        '<p class="text-sm"><strong>Output:</strong> ' + CSUI.esc(p.outputFormat) + '</p>' +
+        '<div class="alert alert--info mt-4">💡 Gợi ý: ' + CSUI.esc(p.hint) + '</div>';
+      document.getElementById('sampleBox').innerHTML =
+        '<div class="grid cols-2">' +
+        '<div><div class="text-mute text-sm mb-2">Input</div><pre class="code-block">' + CSUI.esc(p.sampleInput) + '</pre></div>' +
+        '<div><div class="text-mute text-sm mb-2">Output</div><pre class="code-block">' + CSUI.esc(p.sampleOutput) + '</pre></div>' +
+        '</div>';
+      updateRunMode();
+    }
+
+    function renderResults(results, host) {
+      host.innerHTML = results.map(function (r, i) {
+        var tc = r.testCase;
+        return '<div class="explain-line" style="grid-template-columns:60px 1fr;border-left:4px solid ' + (r.passed ? 'var(--success)' : 'var(--danger)') + ';padding-left:12px">' +
+          '<div><span class="badge ' + (r.passed ? 'badge--success">Đạt' : 'badge--danger">Trượt') + '</span><div class="text-mute text-sm mt-2">Ca ' + (i + 1) + '</div></div>' +
+          '<div>' +
+            '<div class="grid cols-3 gap-3">' +
+              '<div><div class="text-mute text-sm">Input</div><pre class="code-block">' + CSUI.esc(tc.input) + '</pre></div>' +
+              '<div><div class="text-mute text-sm">Expected</div><pre class="code-block">' + CSUI.esc(r.expected) + '</pre></div>' +
+              '<div><div class="text-mute text-sm">Actual</div><pre class="code-block">' + CSUI.esc(r.actual || '(trống)') + '</pre></div>' +
+            '</div>' +
+            (r.message ? '<div class="alert alert--' + (r.passed ? 'info' : 'danger') + ' mt-2">' + CSUI.esc(r.message) + '</div>' : '') +
+            '<div class="text-mute text-sm mt-2">' + r.runtimeMs + ' ms · ' + (r.mode === 'real' ? 'thực thi thật' : 'mô phỏng') + '</div>' +
+          '</div></div>';
+      }).join('');
+      var passed = results.filter(function (r) { return r.passed; }).length;
+      document.getElementById('runSummary').innerHTML = '<span class="badge badge--' + (passed === results.length ? 'success' : 'warning') + '">' + passed + '/' + results.length + ' đạt</span>';
+    }
+
+    function runTests() {
+      if (!currentProblem) return;
+      if (!visibleCases.length) { document.getElementById('runResults').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có test công khai</h4></div>'; return; }
+      var code = editor.getValue();
+      var host = document.getElementById('runResults');
+      host.innerHTML = '<div class="spinner"></div><p class="text-mute">Đang chạy test...</p>';
+      setTimeout(function () {
+        var results = CSTestRunner.runTests(visibleCases, code, currentLang);
+        renderResults(results, host);
+        CSUI.toast('Đã chạy xong ' + results.length + ' test công khai', 'info');
+      }, 300);
+    }
+
+    async function submit() {
+      if (!currentProblem) return;
+      var session = CSAuth.current();
+      var code = editor.getValue();
+      if (code.trim().length < 5) { CSUI.toast('Code trống, không thể nộp.', 'error'); return; }
+      var btn = document.getElementById('submitBtn');
+      btn.disabled = true; btn.textContent = 'Đang nộp...';
+
+      // Chạy toàn bộ test (kể cả ẩn) để lưu kết quả
+      var results = CSTestRunner.runTests(allCases, code, currentLang);
+      var passed = results.filter(function (r) { return r.passed; }).length;
+      var provisional = Math.round(currentProblem.points * (passed / Math.max(1, allCases.length)));
+
+      var sub = await CSApi.create('submissions', {
+        problemId: currentProblem.id, studentId: session.id,
+        languageId: (await CSApi.query('languages', function (l) { return l.slug === currentLang; }))[0].id,
+        code: code, status: 'pending', score: provisional, maxScore: currentProblem.points,
+        gradedBy: null, feedback: '', submittedAt: new Date().toISOString()
+      });
+      for (var i = 0; i < results.length; i++) {
+        await CSApi.create('submissionResults', {
+          submissionId: sub.id, testCaseId: results[i].testCase.id,
+          actualOutput: results[i].actual, passed: results[i].passed,
+          message: results[i].message, runtimeMs: results[i].runtimeMs
+        });
+      }
+      btn.disabled = false; btn.textContent = '📤 Nộp bài';
+      CSUI.toast('Nộp bài thành công! Điểm sơ bộ (test): ' + provisional + '/' + currentProblem.points, 'success');
+      setTimeout(function () { location.href = 'student-test-result.html?sid=' + sub.id; }, 700);
+    }
+
+    init();
+  </script>
+</body>
+</html>
