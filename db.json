@@ -1,0 +1,188 @@
+{
+  "settings": {
+    "difficulties": [
+      { "id": "easy", "label": "Dễ", "color": "#16a34a", "order": 1 },
+      { "id": "medium", "label": "Trung bình", "color": "#d97706", "order": 2 },
+      { "id": "hard", "label": "Khó", "color": "#dc2626", "order": 3 }
+    ],
+    "siteName": "CodeSkill",
+    "updatedAt": "2026-12-12T10:00:00Z"
+  },
+
+  "users": [
+    { "id": 1, "name": "Trần Quản Trị", "email": "admin@codeskill.edu.vn", "password": "123456", "role": "admin", "status": "active", "avatar": "TQ", "phone": "0900000001", "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 2, "name": "Nguyễn Văn Giáo", "email": "teacher@codeskill.edu.vn", "password": "123456", "role": "teacher", "status": "active", "avatar": "NV", "phone": "0900000002", "department": "Công nghệ thông tin", "createdAt": "2026-09-02T08:00:00Z", "updatedAt": "2026-09-02T08:00:00Z" },
+    { "id": 3, "name": "Lê Thị Giảng", "email": "teacher2@codeskill.edu.vn", "password": "123456", "role": "teacher", "status": "active", "avatar": "LT", "phone": "0900000003", "department": "Công nghệ thông tin", "createdAt": "2026-09-02T09:00:00Z", "updatedAt": "2026-09-02T09:00:00Z" },
+    { "id": 4, "name": "Phạm Minh Sinh", "email": "student@codeskill.edu.vn", "password": "123456", "role": "student", "status": "active", "avatar": "PM", "phone": "0900000004", "classId": "CSE122-A1", "studentCode": "SV001", "createdAt": "2026-09-05T08:00:00Z", "updatedAt": "2026-09-05T08:00:00Z" },
+    { "id": 5, "name": "Hoàng Thị Học", "email": "student2@codeskill.edu.vn", "password": "123456", "role": "student", "status": "active", "avatar": "HT", "phone": "0900000005", "classId": "CSE122-A1", "studentCode": "SV002", "createdAt": "2026-09-05T08:10:00Z", "updatedAt": "2026-09-05T08:10:00Z" },
+    { "id": 6, "name": "Vũ Văn Code", "email": "student3@codeskill.edu.vn", "password": "123456", "role": "student", "status": "active", "avatar": "VV", "phone": "0900000006", "classId": "CSE122-A2", "studentCode": "SV003", "createdAt": "2026-09-06T08:00:00Z", "updatedAt": "2026-09-06T08:00:00Z" },
+    { "id": 7, "name": "Đặng Thu Lập", "email": "student4@codeskill.edu.vn", "password": "123456", "role": "student", "status": "disabled", "avatar": "ĐT", "phone": "0900000007", "classId": "CSE122-A2", "studentCode": "SV004", "createdAt": "2026-09-06T09:00:00Z", "updatedAt": "2026-11-20T09:00:00Z" },
+    { "id": 8, "name": "Bùi Quang Debug", "email": "student5@codeskill.edu.vn", "password": "123456", "role": "student", "status": "active", "avatar": "BQ", "phone": "0900000008", "classId": "CSE122-A1", "studentCode": "SV005", "createdAt": "2026-09-07T08:00:00Z", "updatedAt": "2026-09-07T08:00:00Z" }
+  ],
+
+  "topics": [
+    { "id": 1, "name": "Biến & Kiểu dữ liệu", "slug": "variables", "description": "Khai báo biến, kiểu số, chuỗi, boolean.", "order": 1, "enabled": true, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 2, "name": "Câu lệnh điều kiện", "slug": "conditionals", "description": "if/else, switch, biểu thức logic.", "order": 2, "enabled": true, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 3, "name": "Vòng lặp", "slug": "loops", "description": "for, while, do-while, lặp lồng nhau.", "order": 3, "enabled": true, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 4, "name": "Mảng & Chuỗi", "slug": "arrays-strings", "description": "Thao tác mảng, duyệt chuỗi, tìm kiếm.", "order": 4, "enabled": true, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 5, "name": "Hàm", "slug": "functions", "description": "Định nghĩa hàm, tham số, giá trị trả về.", "order": 5, "enabled": true, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 6, "name": "Thuật toán sắp xếp", "slug": "sorting", "description": "Sắp xếp nổi bọt, chọn, chèn.", "order": 6, "enabled": true, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" }
+  ],
+
+  "languages": [
+    { "id": 1, "name": "Python", "slug": "python", "extension": "py", "enabled": true, "order": 1, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 2, "name": "JavaScript", "slug": "javascript", "extension": "js", "enabled": true, "order": 2, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 3, "name": "C", "slug": "c", "extension": "c", "enabled": true, "order": 3, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 4, "name": "C++", "slug": "cpp", "extension": "cpp", "enabled": true, "order": 4, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-09-01T08:00:00Z" },
+    { "id": 5, "name": "Java", "slug": "java", "extension": "java", "enabled": false, "order": 5, "createdAt": "2026-09-01T08:00:00Z", "updatedAt": "2026-10-11T08:00:00Z" }
+  ],
+
+  "problems": [
+    {
+      "id": 1, "title": "Tính tổng các số từ 1 đến N", "slug": "sum-1-to-n", "topicId": 3, "difficulty": "easy",
+      "points": 10, "authorId": 2, "status": "published",
+      "statement": "Cho số nguyên dương N. Hãy tính tổng S = 1 + 2 + 3 + ... + N và in ra kết quả.",
+      "inputFormat": "Một dòng chứa số nguyên N (1 <= N <= 1000).",
+      "outputFormat": "Một số nguyên là tổng cần tính.",
+      "sampleInput": "5", "sampleOutput": "15",
+      "hint": "Dùng vòng lặp for từ 1 đến N, cộng dồn vào biến tổng.",
+      "complexity": "O(N)",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(n) {\n  let sum = 0;\n  for (let i = 1; i <= n; i++) {\n    sum = sum + i;\n  }\n  return sum;\n}",
+      "createdAt": "2026-09-10T08:00:00Z", "updatedAt": "2026-09-10T08:00:00Z"
+    },
+    {
+      "id": 2, "title": "Kiểm tra số nguyên tố", "slug": "is-prime", "topicId": 5, "difficulty": "medium",
+      "points": 15, "authorId": 2, "status": "published",
+      "statement": "Cho số nguyên N. Kiểm tra N có phải số nguyên tố hay không. In ra 'YES' hoặc 'NO'.",
+      "inputFormat": "Một dòng chứa số nguyên N (N >= 0).",
+      "outputFormat": "In ra YES nếu là số nguyên tố, ngược lại NO.",
+      "sampleInput": "7", "sampleOutput": "YES",
+      "hint": "Số nguyên tố chỉ chia hết cho 1 và chính nó. Chỉ cần kiểm tra tới căn bậc hai của N.",
+      "complexity": "O(sqrt(N))",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(n) {\n  if (n < 2) return 'NO';\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return 'NO';\n  }\n  return 'YES';\n}",
+      "createdAt": "2026-09-11T08:00:00Z", "updatedAt": "2026-09-11T08:00:00Z"
+    },
+    {
+      "id": 3, "title": "Đảo ngược mảng", "slug": "reverse-array", "topicId": 4, "difficulty": "easy",
+      "points": 10, "authorId": 3, "status": "published",
+      "statement": "Cho mảng các số nguyên. In ra mảng sau khi đảo ngược thứ tự các phần tử.",
+      "inputFormat": "Dòng 1: số phần tử n. Dòng 2: n số nguyên cách nhau bởi dấu cách.",
+      "outputFormat": "Các phần tử sau khi đảo ngược, cách nhau bởi dấu cách.",
+      "sampleInput": "4\n1 2 3 4", "sampleOutput": "4 3 2 1",
+      "hint": "Duyệt từ cuối mảng về đầu, hoặc dùng hai con trỏ hoán đổi.",
+      "complexity": "O(N)",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(arr) {\n  const out = [];\n  for (let i = arr.length - 1; i >= 0; i--) {\n    out.push(arr[i]);\n  }\n  return out.join(' ');\n}",
+      "createdAt": "2026-09-12T08:00:00Z", "updatedAt": "2026-09-12T08:00:00Z"
+    },
+    {
+      "id": 4, "title": "Sắp xếp nổi bọt", "slug": "bubble-sort", "topicId": 6, "difficulty": "medium",
+      "points": 20, "authorId": 2, "status": "published",
+      "statement": "Cho mảng số nguyên. Sắp xếp mảng tăng dần bằng thuật toán nổi bọt và in kết quả.",
+      "inputFormat": "Dòng 1: số phần tử n. Dòng 2: n số nguyên.",
+      "outputFormat": "Mảng đã sắp xếp tăng dần.",
+      "sampleInput": "5\n5 3 8 1 2", "sampleOutput": "1 2 3 5 8",
+      "hint": "So sánh từng cặp phần tử kề nhau, đổi chỗ nếu sai thứ tự, lặp n-1 lần.",
+      "complexity": "O(N^2)",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(arr) {\n  const a = arr.slice();\n  for (let i = 0; i < a.length - 1; i++) {\n    for (let j = 0; j < a.length - 1 - i; j++) {\n      if (a[j] > a[j + 1]) {\n        const t = a[j];\n        a[j] = a[j + 1];\n        a[j + 1] = t;\n      }\n    }\n  }\n  return a.join(' ');\n}",
+      "createdAt": "2026-09-13T08:00:00Z", "updatedAt": "2026-09-13T08:00:00Z"
+    },
+    {
+      "id": 5, "title": "Tìm số lớn nhất trong mảng", "slug": "max-in-array", "topicId": 4, "difficulty": "easy",
+      "points": 10, "authorId": 3, "status": "published",
+      "statement": "Cho mảng số nguyên. Tìm và in ra phần tử lớn nhất.",
+      "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+      "outputFormat": "Giá trị lớn nhất.",
+      "sampleInput": "3\n4 9 2", "sampleOutput": "9",
+      "hint": "Khởi tạo max bằng phần tử đầu, duyệt và cập nhật khi gặp phần tử lớn hơn.",
+      "complexity": "O(N)",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(arr) {\n  let max = arr[0];\n  for (let i = 1; i < arr.length; i++) {\n    if (arr[i] > max) max = arr[i];\n  }\n  return max;\n}",
+      "createdAt": "2026-09-14T08:00:00Z", "updatedAt": "2026-09-14T08:00:00Z"
+    },
+    {
+      "id": 6, "title": "Đếm số chẵn trong mảng", "slug": "count-even", "topicId": 2, "difficulty": "easy",
+      "points": 10, "authorId": 2, "status": "draft",
+      "statement": "Cho mảng số nguyên. Đếm và in ra số lượng phần tử chẵn.",
+      "inputFormat": "Dòng 1: n. Dòng 2: n số nguyên.",
+      "outputFormat": "Số lượng phần tử chẵn.",
+      "sampleInput": "5\n1 2 3 4 6", "sampleOutput": "3",
+      "hint": "Dùng điều kiện x % 2 === 0 để kiểm tra số chẵn.",
+      "complexity": "O(N)",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(arr) {\n  let count = 0;\n  for (let i = 0; i < arr.length; i++) {\n    if (arr[i] % 2 === 0) count++;\n  }\n  return count;\n}",
+      "createdAt": "2026-09-15T08:00:00Z", "updatedAt": "2026-09-15T08:00:00Z"
+    },
+    {
+      "id": 7, "title": "Tính giai thừa N", "slug": "factorial", "topicId": 3, "difficulty": "easy",
+      "points": 10, "authorId": 3, "status": "published",
+      "statement": "Cho số nguyên N (0 <= N <= 12). Tính N! và in kết quả.",
+      "inputFormat": "Một số nguyên N.",
+      "outputFormat": "Giá trị N!.",
+      "sampleInput": "5", "sampleOutput": "120",
+      "hint": "Khởi tạo result = 1, nhân dồn từ 1 đến N.",
+      "complexity": "O(N)",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(n) {\n  let result = 1;\n  for (let i = 1; i <= n; i++) {\n    result = result * i;\n  }\n  return result;\n}",
+      "createdAt": "2026-09-16T08:00:00Z", "updatedAt": "2026-09-16T08:00:00Z"
+    },
+    {
+      "id": 8, "title": "Kiểm tra chuỗi đối xứng", "slug": "palindrome", "topicId": 4, "difficulty": "medium",
+      "points": 15, "authorId": 2, "status": "archived",
+      "statement": "Cho chuỗi s. Kiểm tra s có phải chuỗi đối xứng (palindrome) không. In YES/NO.",
+      "inputFormat": "Một chuỗi s không chứa dấu cách.",
+      "outputFormat": "YES hoặc NO.",
+      "sampleInput": "level", "sampleOutput": "YES",
+      "hint": "So sánh ký tự đầu với ký tự cuối, tiến dần vào giữa.",
+      "complexity": "O(N)",
+      "referenceLanguageId": 2,
+      "referenceSolution": "function solve(s) {\n  let i = 0, j = s.length - 1;\n  while (i < j) {\n    if (s[i] !== s[j]) return 'NO';\n    i++; j--;\n  }\n  return 'YES';\n}",
+      "createdAt": "2026-09-17T08:00:00Z", "updatedAt": "2026-11-01T08:00:00Z"
+    }
+  ],
+
+  "testCases": [
+    { "id": 1, "problemId": 1, "input": "5", "expectedOutput": "15", "isHidden": false, "order": 1, "createdAt": "2026-09-10T08:00:00Z", "updatedAt": "2026-09-10T08:00:00Z" },
+    { "id": 2, "problemId": 1, "input": "1", "expectedOutput": "1", "isHidden": false, "order": 2, "createdAt": "2026-09-10T08:00:00Z", "updatedAt": "2026-09-10T08:00:00Z" },
+    { "id": 3, "problemId": 1, "input": "100", "expectedOutput": "5050", "isHidden": true, "order": 3, "createdAt": "2026-09-10T08:00:00Z", "updatedAt": "2026-09-10T08:00:00Z" },
+    { "id": 4, "problemId": 2, "input": "7", "expectedOutput": "YES", "isHidden": false, "order": 1, "createdAt": "2026-09-11T08:00:00Z", "updatedAt": "2026-09-11T08:00:00Z" },
+    { "id": 5, "problemId": 2, "input": "10", "expectedOutput": "NO", "isHidden": false, "order": 2, "createdAt": "2026-09-11T08:00:00Z", "updatedAt": "2026-09-11T08:00:00Z" },
+    { "id": 6, "problemId": 3, "input": "4\n1 2 3 4", "expectedOutput": "4 3 2 1", "isHidden": false, "order": 1, "createdAt": "2026-09-12T08:00:00Z", "updatedAt": "2026-09-12T08:00:00Z" },
+    { "id": 7, "problemId": 4, "input": "5\n5 3 8 1 2", "expectedOutput": "1 2 3 5 8", "isHidden": false, "order": 1, "createdAt": "2026-09-13T08:00:00Z", "updatedAt": "2026-09-13T08:00:00Z" },
+    { "id": 8, "problemId": 5, "input": "3\n4 9 2", "expectedOutput": "9", "isHidden": false, "order": 1, "createdAt": "2026-09-14T08:00:00Z", "updatedAt": "2026-09-14T08:00:00Z" }
+  ],
+
+  "submissions": [
+    { "id": 1, "problemId": 1, "studentId": 4, "languageId": 2, "code": "function solve(n){let s=0;for(let i=1;i<=n;i++)s+=i;return s;}", "status": "graded", "score": 10, "maxScore": 10, "gradedBy": 2, "feedback": "Code đúng và rõ ràng.", "submittedAt": "2026-09-20T10:00:00Z", "createdAt": "2026-09-20T10:00:00Z", "updatedAt": "2026-09-21T10:00:00Z" },
+    { "id": 2, "problemId": 2, "studentId": 4, "languageId": 2, "code": "function solve(n){if(n<2)return 'NO';for(let i=2;i*i<=n;i++){if(n%i===0)return 'NO';}return 'YES';}", "status": "pending", "score": null, "maxScore": 15, "gradedBy": null, "feedback": "", "submittedAt": "2026-09-22T10:00:00Z", "createdAt": "2026-09-22T10:00:00Z", "updatedAt": "2026-09-22T10:00:00Z" },
+    { "id": 3, "problemId": 3, "studentId": 5, "languageId": 1, "code": "def solve(arr):\n    return ' '.join(map(str, arr[::-1]))", "status": "graded", "score": 8, "maxScore": 10, "gradedBy": 2, "feedback": "Đúng nhưng nên tự cài đặt vòng lặp thay vì slice.", "submittedAt": "2026-09-23T10:00:00Z", "createdAt": "2026-09-23T10:00:00Z", "updatedAt": "2026-09-24T10:00:00Z" },
+    { "id": 4, "problemId": 4, "studentId": 5, "languageId": 2, "code": "function solve(a){return a.sort((x,y)=>x-y).join(' ');}", "status": "rejected", "score": 0, "maxScore": 20, "gradedBy": 3, "feedback": "Yêu cầu cài đặt bubble sort, không dùng sort có sẵn.", "submittedAt": "2026-09-25T10:00:00Z", "createdAt": "2026-09-25T10:00:00Z", "updatedAt": "2026-09-26T10:00:00Z" },
+    { "id": 5, "problemId": 5, "studentId": 6, "languageId": 2, "code": "function solve(a){return Math.max(...a);}", "status": "graded", "score": 10, "maxScore": 10, "gradedBy": 2, "feedback": "Tốt.", "submittedAt": "2026-09-26T10:00:00Z", "createdAt": "2026-09-26T10:00:00Z", "updatedAt": "2026-09-27T10:00:00Z" },
+    { "id": 6, "problemId": 1, "studentId": 8, "languageId": 3, "code": "#include <stdio.h>\nint main(){int n,s=0;scanf(\"%d\",&n);for(int i=1;i<=n;i++)s+=i;printf(\"%d\",s);return 0;}", "status": "pending", "score": null, "maxScore": 10, "gradedBy": null, "feedback": "", "submittedAt": "2026-09-28T10:00:00Z", "createdAt": "2026-09-28T10:00:00Z", "updatedAt": "2026-09-28T10:00:00Z" }
+  ],
+
+  "submissionResults": [
+    { "id": 1, "submissionId": 1, "testCaseId": 1, "actualOutput": "15", "passed": true, "message": "", "runtimeMs": 2, "createdAt": "2026-09-20T10:00:00Z", "updatedAt": "2026-09-20T10:00:00Z" },
+    { "id": 2, "submissionId": 1, "testCaseId": 2, "actualOutput": "1", "passed": true, "message": "", "runtimeMs": 1, "createdAt": "2026-09-20T10:00:00Z", "updatedAt": "2026-09-20T10:00:00Z" },
+    { "id": 3, "submissionId": 1, "testCaseId": 3, "actualOutput": "5050", "passed": true, "message": "", "runtimeMs": 3, "createdAt": "2026-09-20T10:00:00Z", "updatedAt": "2026-09-20T10:00:00Z" },
+    { "id": 4, "submissionId": 3, "testCaseId": 6, "actualOutput": "4 3 2 1", "passed": true, "message": "", "runtimeMs": 2, "createdAt": "2026-09-23T10:00:00Z", "updatedAt": "2026-09-23T10:00:00Z" },
+    { "id": 5, "submissionId": 4, "testCaseId": 7, "actualOutput": "1 2 3 5 8", "passed": true, "message": "Đúng kết quả nhưng sai thuật toán yêu cầu.", "runtimeMs": 1, "createdAt": "2026-09-25T10:00:00Z", "updatedAt": "2026-09-25T10:00:00Z" },
+    { "id": 6, "submissionId": 5, "testCaseId": 8, "actualOutput": "9", "passed": true, "message": "", "runtimeMs": 1, "createdAt": "2026-09-26T10:00:00Z", "updatedAt": "2026-09-26T10:00:00Z" },
+    { "id": 7, "submissionId": 2, "testCaseId": 4, "actualOutput": "YES", "passed": true, "message": "", "runtimeMs": 2, "createdAt": "2026-09-22T10:00:00Z", "updatedAt": "2026-09-22T10:00:00Z" },
+    { "id": 8, "submissionId": 2, "testCaseId": 5, "actualOutput": "NO", "passed": true, "message": "", "runtimeMs": 2, "createdAt": "2026-09-22T10:00:00Z", "updatedAt": "2026-09-22T10:00:00Z" }
+  ],
+
+  "quizQuestions": [
+    { "id": 1, "topicId": 3, "difficulty": "easy", "question": "Vòng lặp for(i=1;i<=5;i++) sẽ chạy bao nhiêu lần?", "options": ["4 lần", "5 lần", "6 lần", "Vô hạn"], "correctIndex": 1, "explanation": "i chạy từ 1 đến 5 (thỏa i<=5), nên lặp 5 lần.", "createdAt": "2026-09-10T08:00:00Z", "updatedAt": "2026-09-10T08:00:00Z" },
+    { "id": 2, "topicId": 2, "difficulty": "easy", "question": "Biểu thức (5 > 3) && (2 > 4) có giá trị gì?", "options": ["true", "false", "undefined", "Lỗi"], "correctIndex": 1, "explanation": "5>3 đúng nhưng 2>4 sai, phép AND cho kết quả false.", "createdAt": "2026-09-10T08:00:00Z", "updatedAt": "2026-09-10T08:00:00Z" },
+    { "id": 3, "topicId": 6, "difficulty": "medium", "question": "Độ phức tạp của thuật toán sắp xếp nổi bọt là?", "options": ["O(N)", "O(log N)", "O(N^2)", "O(N log N)"], "correctIndex": 2, "explanation": "Bubble sort dùng hai vòng lặp lồng nhau nên là O(N^2).", "createdAt": "2026-09-11T08:00:00Z", "updatedAt": "2026-09-11T08:00:00Z" },
+    { "id": 4, "topicId": 5, "difficulty": "easy", "question": "Từ khóa nào dùng để trả về giá trị từ hàm?", "options": ["break", "return", "yield", "exit"], "correctIndex": 1, "explanation": "return dùng để trả giá trị ra khỏi hàm.", "createdAt": "2026-09-11T08:00:00Z", "updatedAt": "2026-09-11T08:00:00Z" },
+    { "id": 5, "topicId": 4, "difficulty": "medium", "question": "Trong JavaScript, arr.length của [1,2,3] bằng?", "options": ["2", "3", "4", "undefined"], "correctIndex": 1, "explanation": "Mảng có 3 phần tử nên length = 3.", "createdAt": "2026-09-12T08:00:00Z", "updatedAt": "2026-09-12T08:00:00Z" },
+    { "id": 6, "topicId": 1, "difficulty": "easy", "question": "Kiểu dữ liệu của '10' + 5 trong JavaScript là?", "options": ["number", "string", "boolean", "object"], "correctIndex": 1, "explanation": "'10' là chuỗi nên + sẽ nối chuỗi, kết quả '105' là string.", "createdAt": "2026-09-12T08:00:00Z", "updatedAt": "2026-09-12T08:00:00Z" },
+    { "id": 7, "topicId": 3, "difficulty": "medium", "question": "Vòng lặp while sẽ dừng khi nào?", "options": ["Khi điều kiện sai", "Khi gặp break", "Không bao giờ dừng", "Sau 100 lần"], "correctIndex": 0, "explanation": "while lặp khi điều kiện đúng, dừng khi điều kiện sai (hoặc break).", "createdAt": "2026-09-13T08:00:00Z", "updatedAt": "2026-09-13T08:00:00Z" },
+    { "id": 8, "topicId": 2, "difficulty": "hard", "question": "Kết quả của (true && false) || true là?", "options": ["true", "false", "null", "Lỗi"], "correctIndex": 0, "explanation": "(true&&false)=false, false||true = true.", "createdAt": "2026-09-13T08:00:00Z", "updatedAt": "2026-09-13T08:00:00Z" }
+  ]
+}
