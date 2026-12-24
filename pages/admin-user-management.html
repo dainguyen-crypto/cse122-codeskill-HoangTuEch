@@ -37,8 +37,8 @@
       <div class="field" id="f-email"><label>Email <span class="req">*</span></label><input class="input" id="email" type="email" /><div class="error-msg">Email không hợp lệ hoặc đã tồn tại.</div></div>
       <div class="field" id="f-pass"><label>Mật khẩu <span class="req">*</span></label><input class="input" id="password" type="text" /><div class="error-msg">Mật khẩu tối thiểu 6 ký tự.</div></div>
       <div class="form-row">
-        <div class="field"><label>Vai trò</label><select class="select" id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select></div>
-        <div class="field"><label>Trạng thái</label><select class="select" id="status"><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select></div>
+        <div class="field"><label for="role">Vai trò</label><select class="select" id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select><div class="hint" id="roleHint"></div></div>
+        <div class="field"><label for="status">Trạng thái</label><select class="select" id="status"><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select><div class="hint" id="statusHint"></div></div>
       </div>
       <div class="field"><label>Số điện thoại</label><input class="input" id="phone" /></div>
     </form></div>
@@ -91,6 +91,7 @@
 
     function openEdit(id) {
       var u = id ? users.find(function (x) { return x.id === id; }) : null;
+      var isMe = !!u && u.id === me.id;
       document.getElementById('modalTitle').textContent = u ? 'Sửa tài khoản' : 'Thêm tài khoản';
       document.getElementById('uId').value = u ? u.id : '';
       document.getElementById('name').value = u ? u.name : '';
@@ -99,6 +100,11 @@
       document.getElementById('role').value = u ? u.role : 'student';
       document.getElementById('status').value = u ? u.status : 'active';
       document.getElementById('phone').value = u ? (u.phone || '') : '';
+      // Đang sửa chính mình thì khóa hai trường nhạy cảm, không để tự hạ quyền
+      document.getElementById('role').disabled = isMe;
+      document.getElementById('status').disabled = isMe;
+      document.getElementById('roleHint').textContent = isMe ? 'Không đổi được vai trò của chính mình.' : '';
+      document.getElementById('statusHint').textContent = isMe ? 'Không tự vô hiệu hóa được tài khoản của chính mình.' : '';
       ['f-name', 'f-email', 'f-pass'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
       CSUI.openModal('editModal');
     }
@@ -115,6 +121,12 @@
       if (!ok) return;
       var data = { name: name, email: email, password: pass, role: document.getElementById('role').value, status: document.getElementById('status').value, phone: document.getElementById('phone').value,
         avatar: name.split(/\s+/).slice(-2).map(function (w) { return w[0]; }).join('').toUpperCase() };
+      // Khóa HTML bị bỏ qua được bằng DevTools -> chặn lại ở tầng dữ liệu
+      var self = id && Number(id) === me.id ? users.find(function (u) { return u.id === me.id; }) : null;
+      if (self && (data.role !== self.role || data.status !== self.status)) {
+        CSUI.toast('Không thể tự đổi vai trò hoặc trạng thái của chính mình', 'error');
+        return;
+      }
       if (id) { await CSApi.update('users', Number(id), data); CSUI.toast('Đã cập nhật tài khoản', 'success'); }
       else { await CSApi.create('users', data); CSUI.toast('Đã thêm tài khoản', 'success'); }
       CSUI.closeModal('editModal'); await reload();
