@@ -19,28 +19,28 @@
           <div class="page-head__actions"><button class="btn" id="addBtn" type="button">+ Thêm tài khoản</button></div></div>
 
         <div class="toolbar">
-          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên hoặc email..." />
-          <select class="select" id="roleFilter"><option value="">Mọi vai trò</option><option value="admin">Quản trị</option><option value="teacher">Giảng viên</option><option value="student">Sinh viên</option></select>
-          <select class="select" id="statusFilter"><option value="">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select>
+          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên hoặc email..." aria-label="Tìm theo tên hoặc email" />
+          <select class="select" id="roleFilter" aria-label="Lọc theo vai trò"><option value="">Mọi vai trò</option><option value="admin">Quản trị</option><option value="teacher">Giảng viên</option><option value="student">Sinh viên</option></select>
+          <select class="select" id="statusFilter" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select>
         </div>
 
-        <div class="card"><div class="card__body" id="tableBox"><div class="spinner"></div></div></div>
+        <div class="card"><div class="card__body" id="tableBox" aria-live="polite"><div class="spinner"></div></div></div>
       </main>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="editModal"><div class="modal">
-    <div class="modal__head"><h3 id="modalTitle">Thêm tài khoản</h3><button class="icon-btn" data-close type="button">×</button></div>
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="modalTitle">Thêm tài khoản</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body"><form id="uForm" novalidate>
       <input type="hidden" id="uId" />
-      <div class="field" id="f-name"><label>Họ tên <span class="req">*</span></label><input class="input" id="name" /><div class="error-msg">Tên tối thiểu 3 ký tự.</div></div>
-      <div class="field" id="f-email"><label>Email <span class="req">*</span></label><input class="input" id="email" type="email" /><div class="error-msg">Email không hợp lệ hoặc đã tồn tại.</div></div>
-      <div class="field" id="f-pass"><label>Mật khẩu <span class="req">*</span></label><input class="input" id="password" type="text" /><div class="error-msg">Mật khẩu tối thiểu 6 ký tự.</div></div>
+      <div class="field" id="f-name"><label for="name">Họ tên <span class="req">*</span></label><input class="input" id="name" aria-describedby="e-name" aria-required="true" /><div class="error-msg" id="e-name">Tên tối thiểu 3 ký tự.</div></div>
+      <div class="field" id="f-email"><label for="email">Email <span class="req">*</span></label><input class="input" id="email" type="email" aria-describedby="e-email" aria-required="true" /><div class="error-msg" id="e-email">Email không hợp lệ hoặc đã tồn tại.</div></div>
+      <div class="field" id="f-pass"><label for="password">Mật khẩu <span class="req">*</span></label><input class="input" id="password" type="text" aria-describedby="e-pass" aria-required="true" /><div class="error-msg" id="e-pass">Mật khẩu tối thiểu 6 ký tự.</div></div>
       <div class="form-row">
         <div class="field"><label for="role">Vai trò</label><select class="select" id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select><div class="hint" id="roleHint"></div></div>
         <div class="field"><label for="status">Trạng thái</label><select class="select" id="status"><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select><div class="hint" id="statusHint"></div></div>
       </div>
-      <div class="field"><label>Số điện thoại</label><input class="input" id="phone" /></div>
+      <div class="field"><label for="phone">Số điện thoại</label><input class="input" id="phone" /></div>
     </form></div>
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu</button></div>
   </div></div>
@@ -88,16 +88,17 @@
       });
       var box = document.getElementById('tableBox');
       if (!list.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không tìm thấy tài khoản</h4></div>'; return; }
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Người dùng</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Người dùng</th><th scope="col">Email</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Hành động</th></tr></thead><tbody>' +
         list.map(function (u) {
           var isMe = u.id === me.id;
+          var who = CSUI.esc(u.name), act = u.status === 'active' ? 'Vô hiệu hóa' : 'Kích hoạt';
           return '<tr><td><div class="flex gap-2" style="align-items:center"><div class="avatar" style="width:30px;height:30px;font-size:12px">' + CSUI.esc(u.avatar) + '</div><div><strong>' + CSUI.esc(u.name) + '</strong>' + (isMe ? ' <span class="badge badge--muted">bạn</span>' : '') + '</div></div></td>' +
             '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + roleLabel(u.role) + '</span></td><td>' + CSUI.statusBadge(u.status) + '</td>' +
             '<td><div class="row-actions">' +
-              '<button class="btn btn--ghost btn--sm" data-edit="' + u.id + '">Sửa</button>' +
-              '<button class="btn btn--ghost btn--sm" data-role="' + u.id + '">Phân quyền</button>' +
-              '<button class="btn btn--ghost btn--sm" data-toggle="' + u.id + '"' + (isMe ? ' disabled' : '') + '>' + (u.status === 'active' ? 'Vô hiệu hóa' : 'Kích hoạt') + '</button>' +
-              '<button class="btn btn--danger btn--sm" data-del="' + u.id + '"' + (isMe ? ' disabled' : '') + '>Xóa</button>' +
+              '<button class="btn btn--ghost btn--sm" data-edit="' + u.id + '" aria-label="Sửa ' + who + '">Sửa</button>' +
+              '<button class="btn btn--ghost btn--sm" data-role="' + u.id + '" aria-label="Phân quyền cho ' + who + '">Phân quyền</button>' +
+              '<button class="btn btn--ghost btn--sm" data-toggle="' + u.id + '" aria-label="' + act + ' ' + who + '"' + (isMe ? ' disabled' : '') + '>' + act + '</button>' +
+              '<button class="btn btn--danger btn--sm" data-del="' + u.id + '" aria-label="Xóa ' + who + '"' + (isMe ? ' disabled' : '') + '>Xóa</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
       CSUI.$$('[data-edit]').forEach(function (b) { b.onclick = function () { openEdit(Number(b.dataset.edit)); }; });
@@ -133,7 +134,8 @@
       var id = document.getElementById('uId').value;
       var dup = users.some(function (u) { return u.email.toLowerCase() === email.toLowerCase() && String(u.id) !== id; });
       var ok = true;
-      function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); if (bad) ok = false; }
+      var FIELD_INPUT = { 'f-name': 'name', 'f-email': 'email', 'f-pass': 'password' };
+      function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); document.getElementById(FIELD_INPUT[f]).setAttribute('aria-invalid', bad ? 'true' : 'false'); if (bad) ok = false; }
       inv('f-name', name.length < 3); inv('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || dup); inv('f-pass', pass.length < 6);
       if (!ok) return;
       var data = { name: name, email: email, password: pass, role: document.getElementById('role').value, status: document.getElementById('status').value, phone: document.getElementById('phone').value,
