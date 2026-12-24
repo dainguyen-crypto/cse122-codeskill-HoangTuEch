@@ -35,7 +35,7 @@
       <input type="hidden" id="uId" />
       <div class="field" id="f-name"><label for="name">Họ tên <span class="req">*</span></label><input class="input" id="name" aria-describedby="e-name" aria-required="true" /><div class="error-msg" id="e-name">Tên tối thiểu 3 ký tự.</div></div>
       <div class="field" id="f-email"><label for="email">Email <span class="req">*</span></label><input class="input" id="email" type="email" aria-describedby="e-email" aria-required="true" /><div class="error-msg" id="e-email">Email không hợp lệ hoặc đã tồn tại.</div></div>
-      <div class="field" id="f-pass"><label for="password">Mật khẩu <span class="req">*</span></label><input class="input" id="password" type="text" aria-describedby="e-pass" aria-required="true" /><div class="error-msg" id="e-pass">Mật khẩu tối thiểu 6 ký tự.</div></div>
+      <div class="field" id="f-pass"><label for="password">Mật khẩu <span class="req">*</span></label><div class="flex gap-2" style="align-items:center"><input class="input" id="password" type="password" autocomplete="new-password" style="flex:1;min-width:0" aria-describedby="e-pass" aria-required="true" /><button class="icon-btn" id="passToggle" type="button" aria-label="Hiện mật khẩu" aria-pressed="false">👁</button></div><div class="error-msg" id="e-pass">Mật khẩu tối thiểu 6 ký tự.</div></div>
       <div class="form-row">
         <div class="field"><label for="role">Vai trò</label><select class="select" id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select><div class="hint" id="roleHint"></div></div>
         <div class="field"><label for="status">Trạng thái</label><select class="select" id="status"><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select><div class="hint" id="statusHint"></div></div>
@@ -87,6 +87,13 @@
       document.getElementById('saveBtn').onclick = save;
       document.getElementById('roleApplyBtn').onclick = applyRole;
       document.getElementById('delConfirmBtn').onclick = confirmDel;
+      document.getElementById('passToggle').onclick = function () {
+        var inp = document.getElementById('password'), show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        this.textContent = show ? '🙈' : '👁';
+        this.setAttribute('aria-pressed', String(show));
+        this.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      };
       await reload();
     }
     async function reload() { users = await CSApi.list('users'); render(); }
@@ -126,6 +133,12 @@
       document.getElementById('name').value = u ? u.name : '';
       document.getElementById('email').value = u ? u.email : '';
       document.getElementById('password').value = u ? u.password : '';
+      // Mở lại form là quay về chế độ ẩn mật khẩu
+      document.getElementById('password').type = 'password';
+      var pwBtn = document.getElementById('passToggle');
+      pwBtn.textContent = '👁';
+      pwBtn.setAttribute('aria-pressed', 'false');
+      pwBtn.setAttribute('aria-label', 'Hiện mật khẩu');
       document.getElementById('role').value = u ? u.role : 'student';
       document.getElementById('status').value = u ? u.status : 'active';
       document.getElementById('phone').value = u ? (u.phone || '') : '';
