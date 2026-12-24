@@ -92,7 +92,7 @@
         list.map(function (u) {
           var isMe = u.id === me.id;
           return '<tr><td><div class="flex gap-2" style="align-items:center"><div class="avatar" style="width:30px;height:30px;font-size:12px">' + CSUI.esc(u.avatar) + '</div><div><strong>' + CSUI.esc(u.name) + '</strong>' + (isMe ? ' <span class="badge badge--muted">bạn</span>' : '') + '</div></div></td>' +
-            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + u.role + '</span></td><td>' + CSUI.statusBadge(u.status) + '</td>' +
+            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + roleLabel(u.role) + '</span></td><td>' + CSUI.statusBadge(u.status) + '</td>' +
             '<td><div class="row-actions">' +
               '<button class="btn btn--ghost btn--sm" data-edit="' + u.id + '">Sửa</button>' +
               '<button class="btn btn--ghost btn--sm" data-role="' + u.id + '">Phân quyền</button>' +
