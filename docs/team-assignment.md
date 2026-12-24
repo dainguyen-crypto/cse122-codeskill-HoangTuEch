@@ -56,7 +56,7 @@
 | CS-06 | Quản lý bài tập | `teacher-problem-manage.html` | SV3 | `feature/problem-manage` | — | Cần làm |
 | CS-07 | Bộ test | `teacher-test-case-build.html` | SV3 | `feature/test-case` | — | Cần làm |
 | CS-08 | Chấm bài | `teacher-grading.html` | SV3 | `feature/grading` | — | Cần làm |
-| CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/quan-ly-tai-khoan` | — | Cần làm |
+| CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/quan-ly-tai-khoan` | đang mở | 🔄 Chờ duyệt — 5 commit, đủ C/R/U/D + 2 trạng thái §7 |
 | CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/cau-hinh-he-thong` | — | Cần làm |
 | CS-11 | Quiz lưu kết quả + tiến độ | `quiz.js`, `student-program-quiz.html` | SV2 | `feature/quiz-tien-do` | — | Cần làm |
 
@@ -65,6 +65,7 @@
 
 ## 4. Việc cần hoàn thiện tiếp (ghi trung thực)
 - ✅ **ĐÃ xong:** repo GitHub, nhánh `dev`, nhập toàn bộ 26 màn theo 13 commit có tầng lớp, PR #1 merge `main`, PR #2 merge `dev`, cấu trúc thư mục theo §20 (`db.json` ở root, `assets/`, `design/mockups/`).
-- ⏳ **SV2 còn lại:** CS-05, CS-09, CS-10, CS-11 (mỗi cái một nhánh + một PR), mockup Canva cho 5 màn, video OBS.
+- ✅ **24/12 — CS-09 (`feature/quan-ly-tai-khoan`):** chặn tự hạ quyền ở cả 2 đường (nút *Phân quyền* + form *Sửa*), bỏ `prompt()`/`confirm()` chuyển sang modal (chọn vai trò · xác nhận xóa), escape + Việt hoá badge vai trò ở 2 bảng admin, thêm lọc "Khách", ẩn mật khẩu demo bằng `type="password"` + nút 👁, a11y cho màn (`label for`, `scope`, `aria-live`, `aria-invalid`, `role="dialog"`).
+- ⏳ **SV2 còn lại:** CS-05, CS-10, CS-11 (mỗi cái một nhánh + một PR), mockup Canva cho 5 màn, video OBS.
 - ⏳ **Cả nhóm:** dựng bảng Trello/Jira/Notion thật với 5 cột (§17), điền 4 ô nộp bài trên LMS, quay video OBS theo mẫu tên §18.
 - ⏳ **Chưa ai làm:** mockup Figma/Canva (`design/figma-link.txt` còn trống), `assets/videos/`.

@@ -79,7 +79,7 @@
       document.getElementById('recentBox').innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>' +
         recent.map(function (u) {
           return '<tr><td><div class="flex gap-2" style="align-items:center"><div class="avatar" style="width:28px;height:28px;font-size:11px">' + CSUI.esc(u.avatar) + '</div>' + CSUI.esc(u.name) + '</div></td>' +
-            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + u.role + '</span></td>' +
+            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + (ROLE_LABEL[u.role] || CSUI.esc(u.role)) + '</span></td>' +
             '<td>' + CSUI.statusBadge(u.status) + '</td><td>' + CSUI.fmtDate(u.createdAt) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
 
