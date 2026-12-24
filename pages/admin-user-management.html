@@ -121,6 +121,7 @@
     }
 
     function changeRole(id) {
+      if (id === me.id) { CSUI.toast('Không thể tự đổi vai trò của chính mình', 'error'); return; }
       var u = users.find(function (x) { return x.id === id; });
       var r = prompt('Phân quyền cho ' + u.name + ' (admin / teacher / student):', u.role);
       if (r && ['admin', 'teacher', 'student'].indexOf(r) !== -1) { CSApi.update('users', id, { role: r }).then(function () { CSUI.toast('Đã phân quyền: ' + r, 'success'); reload(); }); }
