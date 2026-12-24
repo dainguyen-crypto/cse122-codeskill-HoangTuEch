@@ -45,6 +45,18 @@
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu</button></div>
   </div></div>
 
+  <div class="modal-backdrop" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="roleModalTitle">Phân quyền</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
+    <div class="modal__body">
+      <p class="text-soft mb-2">Chọn vai trò mới cho <strong id="roleTargetName"></strong>. Hiện tại: <span id="roleCurrent"></span></p>
+      <div class="field"><label for="rolePick">Vai trò mới</label>
+        <select class="select" id="rolePick"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select>
+      </div>
+      <div class="hint">Thay đổi có hiệu lực ngay với lần đăng nhập kế tiếp của tài khoản đó.</div>
+    </div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="roleApplyBtn" type="button">Phân quyền</button></div>
+  </div></div>
+
   <div class="toast-host" id="toastHost"></div>
   <script src="../js/api.js"></script>
   <script src="../js/modules/auth.js"></script>
@@ -54,11 +66,16 @@
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Quản trị', href: 'admin-dashboard.html' }, { label: 'Quản lý tài khoản' }] });
 
     var users = [], me = CSAuth.current();
+    var ROLE_LABEL = { admin: 'Quản trị', teacher: 'Giảng viên', student: 'Sinh viên', visitor: 'Khách' };
+    function roleLabel(r) { return ROLE_LABEL[r] || CSUI.esc(r); }
+    var ASSIGNABLE = ['admin', 'teacher', 'student'];
+    var roleTargetId = null;
 
     async function init() {
       ['search', 'roleFilter', 'statusFilter'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
       document.getElementById('addBtn').onclick = function () { openEdit(null); };
       document.getElementById('saveBtn').onclick = save;
+      document.getElementById('roleApplyBtn').onclick = applyRole;
       await reload();
     }
     async function reload() { users = await CSApi.list('users'); render(); }
@@ -135,9 +152,23 @@
     function changeRole(id) {
       if (id === me.id) { CSUI.toast('Không thể tự đổi vai trò của chính mình', 'error'); return; }
       var u = users.find(function (x) { return x.id === id; });
-      var r = prompt('Phân quyền cho ' + u.name + ' (admin / teacher / student):', u.role);
-      if (r && ['admin', 'teacher', 'student'].indexOf(r) !== -1) { CSApi.update('users', id, { role: r }).then(function () { CSUI.toast('Đã phân quyền: ' + r, 'success'); reload(); }); }
-      else if (r) CSUI.toast('Vai trò không hợp lệ', 'error');
+      if (!u) return;
+      roleTargetId = id;
+      document.getElementById('roleTargetName').textContent = u.name;
+      document.getElementById('roleCurrent').textContent = roleLabel(u.role);
+      document.getElementById('rolePick').value = ASSIGNABLE.indexOf(u.role) >= 0 ? u.role : 'student';
+      CSUI.openModal('roleModal');
+    }
+
+    async function applyRole() {
+      if (!roleTargetId || roleTargetId === me.id) return;
+      var r = document.getElementById('rolePick').value;
+      if (ASSIGNABLE.indexOf(r) < 0) { CSUI.toast('Vai trò không hợp lệ', 'error'); return; }
+      await CSApi.update('users', roleTargetId, { role: r });
+      roleTargetId = null;
+      CSUI.closeModal('roleModal');
+      CSUI.toast('Đã phân quyền: ' + roleLabel(r), 'success');
+      await reload();
     }
 
     async function toggle(id) {
