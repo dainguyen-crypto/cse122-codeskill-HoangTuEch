@@ -8,9 +8,21 @@
 - **Luồng end-to-end:** Khách xem đề → đăng ký/đăng nhập → Sinh viên chọn bài → viết code (highlight) → chạy test → nộp → xem kết quả từng ca.
 
 ### SV2 – Quản trị viên & dữ liệu/giải thích
-- Vai trò **Quản trị viên**; quản lý tài khoản; cấu hình ngôn ngữ/chủ đề; một phần giao diện sinh viên; **giải thích code**; tiến độ; **JavaScript/Dữ liệu/Mock API**; **Review PR**.
-- **File phụ trách:** `admin-dashboard.html`, `admin-user-management.html`, `admin-problem-config.html`, `student-code-explain.html`, `student-program-quiz.html`, `student-dashboard.html`, `db.json`, `js/api.js`, `js/db-seed.js`, `js/modules/explain.js`, `js/modules/quiz.js`, `js/modules/charts.js`.
+- Vai trò **Quản trị viên**; quản lý tài khoản; cấu hình ngôn ngữ/chủ đề; một phần giao diện sinh viên; **giải thích code**; tiến độ; **JavaScript/Dữ liệu/Mock API**; **Review PR** (§15).
+- **5 màn hình BẮT BUỘC theo bảng kiểm kê §7** — mỗi màn kèm đúng trạng thái §7 yêu cầu:
+
+| # | Màn hình | Nghiệp vụ | CRUD | Trạng thái §7 bắt buộc |
+|---|---|---|---|---|
+| 1 | `student-code-explain.html` | Giải thích từng dòng + trace | R | **Đang tải / Rỗng** |
+| 2 | `student-program-quiz.html` | Ôn lý thuyết thuật toán | **C/R** | **Hoàn thành** |
+| 3 | `student-dashboard.html` | Tiến độ học tập | R | — |
+| 4 | `admin-user-management.html` | Quản lý tài khoản | C/R/U/**D** (vô hiệu hóa) | — |
+| 5 | `admin-problem-config.html` | Cấu hình ngôn ngữ/chủ đề/độ khó | C/R/U | **Đã hủy / Lưu trữ** |
+
+- **Ngoài §7, nhóm giao thêm cho SV2:** `admin-dashboard.html` (không có trong bảng §7 → video OBS cho màn này là **phụ chọn**) và tầng dữ liệu: `db.json`, `js/api.js`, `js/db-seed.js`, `js/modules/explain.js`, `js/modules/quiz.js`, `js/modules/charts.js`.
 - **Luồng end-to-end:** Admin đăng nhập → quản lý tài khoản (thêm/phân quyền/vô hiệu hóa) → cấu hình chủ đề/ngôn ngữ/độ khó → dữ liệu phản ánh sang trang sinh viên.
+
+> ⚠️ `js/main.js` thuộc **SV3**, `css/responsive.css` và `js/modules/editor.js`/`testrunner.js` thuộc **SV1**, `js/modules/auth.js` **chưa ai được phân công**. SV2 chỉ sửa các file này qua nhánh riêng và **yêu cầu chính chủ review PR**, không sửa thẳng.
 
 ### SV3 – Giảng viên, tích hợp bố cục & phát hành
 - Vai trò **Giảng viên**; quản lý bài tập; bộ test; chấm bài; phân tích lớp; **tích hợp bố cục**; **điều hướng**; dashboard; **đảm bảo nhất quán và phát hành**.
@@ -19,32 +31,43 @@
 
 > Mỗi thành viên đều có **ít nhất một luồng end-to-end** tự làm và giải thích được.
 
+> 🔎 **Cần SV1 và SV3 tự đối chiếu:** bảng §7 của đề bài liệt kê màn hình theo **từng vai trò** kèm trạng thái bắt buộc. Danh sách của SV2 ở trên đã dò theo §7; danh sách SV1/SV3 dưới đây mới là **tự nhóm phân công**, chưa ai ghi lại cột "trạng thái bắt buộc" từ §7. Mỗi bạn mở lại đề, bổ sung bảng như của SV2 rồi xác nhận ở đây, vì §7 là bảng bị chấm trực tiếp.
+
 ## 2. Quy trình Git
-- **Nhánh:** `main` (ổn định, đã test) · `dev` (tích hợp) · `feature/<task>` (tính năng).
+- **Nhánh:** `main` (ổn định, đã test) · `dev` (tích hợp) · `feature/<màn-hình>` (mỗi người tự đặt tên theo màn mình làm).
+- **TUYỆT ĐỐI không commit thẳng lên `main`** — mọi thay đổi đi qua `feature/*` → PR → review → merge `dev` → merge `main`.
 - **Workflow:** Task → Branch → Code → Commit → Push → PR → Review → Merge `dev` → Test → Merge `main`.
-- **Conventional Commit:** `feat:` `fix:` `style:` `refactor:` `docs:` (KHÔNG dùng commit chung chung như *update/done/final*).
-  - Ví dụ: `feat(teacher): add problem CRUD with validation`, `fix(editor): sync gutter scroll`.
+- **Conventional Commit:** `feat:` `fix:` `style:` `refactor:` `docs:` `chore:` `test:` (KHÔNG dùng commit chung chung như *update/done/final/fix code*).
+  - Ví dụ: `feat(teacher): add problem CRUD with validation`, `fix(api): revalidate cached db against db.json on load`.
+- **Một commit = một bước logic.** Đừng dồn nhiều màn vào một commit.
 
 ## 3. Bảng Trello/Jira/Notion
 **Cột:** TỒN ĐỌNG · CẦN LÀM · ĐANG LÀM · CHỜ DUYỆT · HOÀN THÀNH.
 
 **Mỗi task gồm:** Mã task · File · Người phụ trách · Deadline · Branch · Link PR/commit · Link OBS.
 
-| Mã | Task | File | SV | Branch | Trạng thái |
-|---|---|---|---|---|---|
-| CS-01 | Design System + app shell | `css/style.css`, `js/main.js` | SV3 | `feature/design-system` | Cần làm |
-| CS-02 | Mock API + db.json | `js/api.js`, `db.json` | SV2 | `feature/mock-api` | Cần làm |
-| CS-03 | Code editor + highlight | `student-code-editor.html`, `editor.js` | SV1 | `feature/code-editor` | Cần làm |
-| CS-04 | Kết quả test từng ca | `student-test-result.html`, `testrunner.js` | SV1 | `feature/test-result` | Cần làm |
-| CS-05 | Giải thích + trace | `student-code-explain.html`, `explain.js` | SV2 | `feature/explain-trace` | Cần làm |
-| CS-06 | Quản lý bài tập | `teacher-problem-manage.html` | SV3 | `feature/problem-manage` | Cần làm |
-| CS-07 | Bộ test | `teacher-test-case-build.html` | SV3 | `feature/test-case` | Cần làm |
-| CS-08 | Chấm bài | `teacher-grading.html` | SV3 | `feature/grading` | Cần làm |
-| CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/user-mgmt` | Cần làm |
-| CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/config` | Cần làm |
+| Mã | Task | File | SV | Branch | PR | Trạng thái |
+|---|---|---|---|---|---|---|
+| CS-01 | Design System + app shell | `css/style.css`, `js/main.js` | SV3 | `feature/design-system` | — | Cần làm |
+| CS-02 | Mock API + db.json + đồng bộ seed | `js/api.js`, `db.json`, `js/db-seed.js` | SV2 | `feature/du-lieu-mock-api` | [#2](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/2) | ✅ Đã merge `dev` |
+| CS-03 | Code editor + highlight | `student-code-editor.html`, `editor.js` | SV1 | `feature/code-editor` | — | Cần làm |
+| CS-04 | Kết quả test từng ca | `student-test-result.html`, `testrunner.js` | SV1 | `feature/test-result` | — | Cần làm |
+| CS-05 | Giải thích + trace | `student-code-explain.html`, `explain.js` | SV2 | `feature/giai-thich-trace` | — | Cần làm |
+| CS-06 | Quản lý bài tập | `teacher-problem-manage.html` | SV3 | `feature/problem-manage` | — | Cần làm |
+| CS-07 | Bộ test | `teacher-test-case-build.html` | SV3 | `feature/test-case` | — | Cần làm |
+| CS-08 | Chấm bài | `teacher-grading.html` | SV3 | `feature/grading` | — | Cần làm |
+| CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/quan-ly-tai-khoan` | [#4](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/4) | ✅ Đã merge `dev` — 10 commit, đủ C/R/U/D + 2 trạng thái §7 |
+| CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/cau-hinh-he-thong` | đang mở | 🔄 Chờ duyệt — 7 commit: chặn xóa đang tham chiếu · modal xác nhận (kèm *Vô hiệu hóa*) thay `confirm()` · state lỗi nạp/ghi · a11y · sửa hiển thị cảnh báo · docs |
+| CS-11 | Quiz lưu kết quả + tiến độ | `quiz.js`, `student-program-quiz.html` | SV2 | `feature/quiz-tien-do` | — | Cần làm |
 
-## 4. Việc cần hoàn thiện tiếp (ghi trung thực – CHƯA làm)
-- Khởi tạo repo GitHub, tạo nhánh `dev`, mở các PR theo bảng task, merge theo workflow.
-- Dựng bảng Trello/Jira/Notion thật với 5 cột.
-- Quay video OBS cho từng màn hình đã duyệt.
-- Hoàn thiện mockup Figma/Canva (xem `design/figma-link.txt`).
+> Tên nhánh dùng theo **màn hình/vai trò** (học cách đặt tên từ repo nhóm bạn, nhưng mỗi nhánh mang nhiều commit thật thay vì một cục upload).
+> PR nền: [#1 `dev` → `main`](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/1) đã merge 13 commit nhập dự án theo tầng.
+
+## 4. Việc cần hoàn thiện tiếp (ghi trung thực)
+- ✅ **ĐÃ xong:** repo GitHub, nhánh `dev`, nhập toàn bộ 26 màn theo 13 commit có tầng lớp, PR #1 merge `main`, PR #2 merge `dev`, cấu trúc thư mục theo §20 (`db.json` ở root, `assets/`, `design/mockups/`).
+- ✅ **24/12 — CS-09 (`feature/quan-ly-tai-khoan`):** chặn tự hạ quyền ở cả 2 đường (nút *Phân quyền* + form *Sửa*), bỏ `prompt()`/`confirm()` chuyển sang modal (chọn vai trò · xác nhận xóa), escape + Việt hoá badge vai trò ở 2 bảng admin, thêm lọc "Khách", ẩn mật khẩu demo bằng `type="password"` + nút 👁, a11y cho màn (`label for`, `scope`, `aria-live`, `aria-invalid`, `role="dialog"`).
+- ✅ **25/12 — CS-10 (`feature/cau-hinh-he-thong`):** chặn xóa bản ghi đang bị tham chiếu (đếm và nêu tên bảng: chủ đề · ngôn ngữ · độ khó), modal xác nhận xóa thay `confirm()` kèm lựa chọn *Vô hiệu hóa thay vì xóa* dùng cờ `enabled` có sẵn, state lỗi + nút *Thử lại* khi nạp bảng thất bại (trước đó spinner treo vĩnh viễn), báo lỗi khi lưu/xóa không thành công, a11y cho màn (`label for`, `th scope`, `aria-label` theo từng dòng, `aria-live`, `aria-invalid`, `role="dialog"`).
+- 🔎 **Cần đối chiếu lại đề cho CS-10:** bảng §7 ghi màn `admin-problem-config.html` phải có trạng thái **"Đã hủy / Lưu trữ"**, nhưng 3 bảng trên màn (chủ đề · ngôn ngữ · độ khó) chỉ có cờ `enabled` (Bật/Tắt) và `db.json` không có trường nào mang giá trị *đã hủy / lưu trữ* cho 3 entity này. Chưa tự suy diễn thêm trạng thái mới — cần xem lại đúng chữ trong đề trước khi sửa, vì §7 là bảng bị chấm trực tiếp.
+- ⏳ **SV2 còn lại:** CS-05, CS-11 (mỗi cái một nhánh + một PR), mockup Canva cho 5 màn, video OBS.
+- ⏳ **Cả nhóm:** dựng bảng Trello/Jira/Notion thật với 5 cột (§17), điền 4 ô nộp bài trên LMS, quay video OBS theo mẫu tên §18.
+- ⏳ **Chưa ai làm:** mockup Figma/Canva (`design/figma-link.txt` còn trống), `assets/videos/`.

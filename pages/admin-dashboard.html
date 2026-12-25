@@ -51,29 +51,35 @@
         stat('📥', subs.length, 'Tổng bài nộp') +
         stat('🚫', disabled, 'Tài khoản vô hiệu hóa');
 
-      var byRole = { admin: 0, teacher: 0, student: 0 };
-      users.forEach(function (u) { byRole[u.role] = (byRole[u.role] || 0) + 1; });
-      var rc = document.getElementById('roleChart'); rc.innerHTML = '';
-      CSCharts.columns(rc, [
-        { label: 'Quản trị', value: byRole.admin, color: 'var(--role-admin)' },
-        { label: 'Giảng viên', value: byRole.teacher, color: 'var(--role-teacher)' },
-        { label: 'Sinh viên', value: byRole.student, color: 'var(--role-student)' }
-      ], { height: 170 });
+      var ROLE_LABEL = { admin: 'Quản trị', teacher: 'Giảng viên', student: 'Sinh viên', visitor: 'Khách' };
+      var STATUS_LABEL = { published: 'Đã phát hành', draft: 'Bản nháp', archived: 'Lưu trữ' };
 
-      var byStatus = { published: 0, draft: 0, archived: 0 };
-      problems.forEach(function (p) { byStatus[p.status] = (byStatus[p.status] || 0) + 1; });
+      // Băm theo chính dữ liệu, giá trị lạ không bị rơi khỏi biểu đồ nữa
+      function bucketBy(rows, key, known) {
+        var counts = {};
+        rows.forEach(function (r) { var v = r[key] || 'khác'; counts[v] = (counts[v] || 0) + 1; });
+        var keys = known.slice();
+        Object.keys(counts).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+        return keys.map(function (k) { return { key: k, value: counts[k] || 0 }; });
+      }
+
+      var byRole = bucketBy(users, 'role', ['admin', 'teacher', 'student']);
+      var rc = document.getElementById('roleChart'); rc.innerHTML = '';
+      CSCharts.columns(rc, byRole.map(function (b) {
+        return { label: ROLE_LABEL[b.key] || b.key, value: b.value, color: 'var(--role-' + b.key + ')' };
+      }), { height: 170 });
+
+      var byStatus = bucketBy(problems, 'status', ['published', 'draft', 'archived']);
       var pc = document.getElementById('probChart'); pc.innerHTML = '';
-      CSCharts.bars(pc, [
-        { label: 'Đã phát hành', value: byStatus.published, color: 'var(--success)' },
-        { label: 'Bản nháp', value: byStatus.draft, color: 'var(--warning)' },
-        { label: 'Lưu trữ', value: byStatus.archived, color: 'var(--muted)' }
-      ]);
+      CSCharts.bars(pc, byStatus.map(function (b) {
+        return { label: STATUS_LABEL[b.key] || b.key, value: b.value, color: b.key === 'published' ? 'var(--success)' : (b.key === 'draft' ? 'var(--warning)' : 'var(--muted)') };
+      }));
 
       var recent = users.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 5);
       document.getElementById('recentBox').innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Ngày tạo</th></tr></thead><tbody>' +
         recent.map(function (u) {
           return '<tr><td><div class="flex gap-2" style="align-items:center"><div class="avatar" style="width:28px;height:28px;font-size:11px">' + CSUI.esc(u.avatar) + '</div>' + CSUI.esc(u.name) + '</div></td>' +
-            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + u.role + '</span></td>' +
+            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + (ROLE_LABEL[u.role] || CSUI.esc(u.role)) + '</span></td>' +
             '<td>' + CSUI.statusBadge(u.status) + '</td><td>' + CSUI.fmtDate(u.createdAt) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
 

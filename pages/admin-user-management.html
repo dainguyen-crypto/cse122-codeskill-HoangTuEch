@@ -19,30 +19,51 @@
           <div class="page-head__actions"><button class="btn" id="addBtn" type="button">+ Thêm tài khoản</button></div></div>
 
         <div class="toolbar">
-          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên hoặc email..." />
-          <select class="select" id="roleFilter"><option value="">Mọi vai trò</option><option value="admin">Quản trị</option><option value="teacher">Giảng viên</option><option value="student">Sinh viên</option></select>
-          <select class="select" id="statusFilter"><option value="">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select>
+          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên hoặc email..." aria-label="Tìm theo tên hoặc email" />
+          <select class="select" id="roleFilter" aria-label="Lọc theo vai trò"><option value="">Mọi vai trò</option><option value="admin">Quản trị</option><option value="teacher">Giảng viên</option><option value="student">Sinh viên</option><option value="visitor">Khách</option></select>
+          <select class="select" id="statusFilter" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select>
         </div>
 
-        <div class="card"><div class="card__body" id="tableBox"><div class="spinner"></div></div></div>
+        <div class="card"><div class="card__body" id="tableBox" aria-live="polite"><div class="spinner"></div></div></div>
       </main>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="editModal"><div class="modal">
-    <div class="modal__head"><h3 id="modalTitle">Thêm tài khoản</h3><button class="icon-btn" data-close type="button">×</button></div>
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="modalTitle">Thêm tài khoản</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body"><form id="uForm" novalidate>
       <input type="hidden" id="uId" />
-      <div class="field" id="f-name"><label>Họ tên <span class="req">*</span></label><input class="input" id="name" /><div class="error-msg">Tên tối thiểu 3 ký tự.</div></div>
-      <div class="field" id="f-email"><label>Email <span class="req">*</span></label><input class="input" id="email" type="email" /><div class="error-msg">Email không hợp lệ hoặc đã tồn tại.</div></div>
-      <div class="field" id="f-pass"><label>Mật khẩu <span class="req">*</span></label><input class="input" id="password" type="text" /><div class="error-msg">Mật khẩu tối thiểu 6 ký tự.</div></div>
+      <div class="field" id="f-name"><label for="name">Họ tên <span class="req">*</span></label><input class="input" id="name" aria-describedby="e-name" aria-required="true" /><div class="error-msg" id="e-name">Tên tối thiểu 3 ký tự.</div></div>
+      <div class="field" id="f-email"><label for="email">Email <span class="req">*</span></label><input class="input" id="email" type="email" aria-describedby="e-email" aria-required="true" /><div class="error-msg" id="e-email">Email không hợp lệ hoặc đã tồn tại.</div></div>
+      <div class="field" id="f-pass"><label for="password">Mật khẩu <span class="req">*</span></label><div class="flex gap-2" style="align-items:center"><input class="input" id="password" type="password" autocomplete="new-password" style="flex:1;min-width:0" aria-describedby="e-pass" aria-required="true" /><button class="icon-btn" id="passToggle" type="button" aria-label="Hiện mật khẩu" aria-pressed="false">👁</button></div><div class="error-msg" id="e-pass">Mật khẩu tối thiểu 6 ký tự.</div></div>
       <div class="form-row">
-        <div class="field"><label>Vai trò</label><select class="select" id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select></div>
-        <div class="field"><label>Trạng thái</label><select class="select" id="status"><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select></div>
+        <div class="field"><label for="role">Vai trò</label><select class="select" id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select><div class="hint" id="roleHint"></div></div>
+        <div class="field"><label for="status">Trạng thái</label><select class="select" id="status"><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select><div class="hint" id="statusHint"></div></div>
       </div>
-      <div class="field"><label>Số điện thoại</label><input class="input" id="phone" /></div>
+      <div class="field"><label for="phone">Số điện thoại</label><input class="input" id="phone" /></div>
     </form></div>
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu</button></div>
+  </div></div>
+
+  <div class="modal-backdrop" id="roleModal" role="dialog" aria-modal="true" aria-labelledby="roleModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="roleModalTitle">Phân quyền</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
+    <div class="modal__body">
+      <p class="text-soft mb-2">Chọn vai trò mới cho <strong id="roleTargetName"></strong>. Hiện tại: <span id="roleCurrent"></span></p>
+      <div class="field"><label for="rolePick">Vai trò mới</label>
+        <select class="select" id="rolePick"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select>
+      </div>
+      <div class="hint">Thay đổi có hiệu lực ngay với lần đăng nhập kế tiếp của tài khoản đó.</div>
+    </div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="roleApplyBtn" type="button">Phân quyền</button></div>
+  </div></div>
+
+  <div class="modal-backdrop" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="delModalTitle">Xóa tài khoản</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
+    <div class="modal__body">
+      <p class="mb-2">Bạn sắp XÓA vĩnh viễn <strong id="delTargetName"></strong> (<span id="delTargetEmail"></span>). Lịch sử bài nộp của tài khoản này sẽ mất theo.</p>
+      <p class="hint">Nếu chỉ muốn ngừng truy cập, hãy dùng <em>Vô hiệu hóa</em> — vẫn giữ được hồ sơ.</p>
+    </div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn btn--danger" id="delConfirmBtn" type="button">Xóa vĩnh viễn</button></div>
   </div></div>
 
   <div class="toast-host" id="toastHost"></div>
@@ -54,11 +75,25 @@
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Quản trị', href: 'admin-dashboard.html' }, { label: 'Quản lý tài khoản' }] });
 
     var users = [], me = CSAuth.current();
+    var ROLE_LABEL = { admin: 'Quản trị', teacher: 'Giảng viên', student: 'Sinh viên', visitor: 'Khách' };
+    function roleLabel(r) { return ROLE_LABEL[r] || CSUI.esc(r); }
+    var ASSIGNABLE = ['admin', 'teacher', 'student'];
+    var roleTargetId = null;
+    var delTargetId = null;
 
     async function init() {
       ['search', 'roleFilter', 'statusFilter'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
       document.getElementById('addBtn').onclick = function () { openEdit(null); };
       document.getElementById('saveBtn').onclick = save;
+      document.getElementById('roleApplyBtn').onclick = applyRole;
+      document.getElementById('delConfirmBtn').onclick = confirmDel;
+      document.getElementById('passToggle').onclick = function () {
+        var inp = document.getElementById('password'), show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        this.textContent = show ? '🙈' : '👁';
+        this.setAttribute('aria-pressed', String(show));
+        this.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+      };
       await reload();
     }
     async function reload() { users = await CSApi.list('users'); render(); }
@@ -71,16 +106,17 @@
       });
       var box = document.getElementById('tableBox');
       if (!list.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không tìm thấy tài khoản</h4></div>'; return; }
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Người dùng</th><th>Email</th><th>Vai trò</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Người dùng</th><th scope="col">Email</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Hành động</th></tr></thead><tbody>' +
         list.map(function (u) {
           var isMe = u.id === me.id;
+          var who = CSUI.esc(u.name), act = u.status === 'active' ? 'Vô hiệu hóa' : 'Kích hoạt';
           return '<tr><td><div class="flex gap-2" style="align-items:center"><div class="avatar" style="width:30px;height:30px;font-size:12px">' + CSUI.esc(u.avatar) + '</div><div><strong>' + CSUI.esc(u.name) + '</strong>' + (isMe ? ' <span class="badge badge--muted">bạn</span>' : '') + '</div></div></td>' +
-            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + u.role + '</span></td><td>' + CSUI.statusBadge(u.status) + '</td>' +
+            '<td>' + CSUI.esc(u.email) + '</td><td><span class="badge badge--brand">' + roleLabel(u.role) + '</span></td><td>' + CSUI.statusBadge(u.status) + '</td>' +
             '<td><div class="row-actions">' +
-              '<button class="btn btn--ghost btn--sm" data-edit="' + u.id + '">Sửa</button>' +
-              '<button class="btn btn--ghost btn--sm" data-role="' + u.id + '">Phân quyền</button>' +
-              '<button class="btn btn--ghost btn--sm" data-toggle="' + u.id + '"' + (isMe ? ' disabled' : '') + '>' + (u.status === 'active' ? 'Vô hiệu hóa' : 'Kích hoạt') + '</button>' +
-              '<button class="btn btn--danger btn--sm" data-del="' + u.id + '"' + (isMe ? ' disabled' : '') + '>Xóa</button>' +
+              '<button class="btn btn--ghost btn--sm" data-edit="' + u.id + '" aria-label="Sửa ' + who + '">Sửa</button>' +
+              '<button class="btn btn--ghost btn--sm" data-role="' + u.id + '" aria-label="Phân quyền cho ' + who + '">Phân quyền</button>' +
+              '<button class="btn btn--ghost btn--sm" data-toggle="' + u.id + '" aria-label="' + act + ' ' + who + '"' + (isMe ? ' disabled' : '') + '>' + act + '</button>' +
+              '<button class="btn btn--danger btn--sm" data-del="' + u.id + '" aria-label="Xóa ' + who + '"' + (isMe ? ' disabled' : '') + '>Xóa</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
       CSUI.$$('[data-edit]').forEach(function (b) { b.onclick = function () { openEdit(Number(b.dataset.edit)); }; });
@@ -91,14 +127,26 @@
 
     function openEdit(id) {
       var u = id ? users.find(function (x) { return x.id === id; }) : null;
+      var isMe = !!u && u.id === me.id;
       document.getElementById('modalTitle').textContent = u ? 'Sửa tài khoản' : 'Thêm tài khoản';
       document.getElementById('uId').value = u ? u.id : '';
       document.getElementById('name').value = u ? u.name : '';
       document.getElementById('email').value = u ? u.email : '';
       document.getElementById('password').value = u ? u.password : '';
+      // Mở lại form là quay về chế độ ẩn mật khẩu
+      document.getElementById('password').type = 'password';
+      var pwBtn = document.getElementById('passToggle');
+      pwBtn.textContent = '👁';
+      pwBtn.setAttribute('aria-pressed', 'false');
+      pwBtn.setAttribute('aria-label', 'Hiện mật khẩu');
       document.getElementById('role').value = u ? u.role : 'student';
       document.getElementById('status').value = u ? u.status : 'active';
       document.getElementById('phone').value = u ? (u.phone || '') : '';
+      // Đang sửa chính mình thì khóa hai trường nhạy cảm, không để tự hạ quyền
+      document.getElementById('role').disabled = isMe;
+      document.getElementById('status').disabled = isMe;
+      document.getElementById('roleHint').textContent = isMe ? 'Không đổi được vai trò của chính mình.' : '';
+      document.getElementById('statusHint').textContent = isMe ? 'Không tự vô hiệu hóa được tài khoản của chính mình.' : '';
       ['f-name', 'f-email', 'f-pass'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
       CSUI.openModal('editModal');
     }
@@ -110,21 +158,43 @@
       var id = document.getElementById('uId').value;
       var dup = users.some(function (u) { return u.email.toLowerCase() === email.toLowerCase() && String(u.id) !== id; });
       var ok = true;
-      function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); if (bad) ok = false; }
+      var FIELD_INPUT = { 'f-name': 'name', 'f-email': 'email', 'f-pass': 'password' };
+      function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); document.getElementById(FIELD_INPUT[f]).setAttribute('aria-invalid', bad ? 'true' : 'false'); if (bad) ok = false; }
       inv('f-name', name.length < 3); inv('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || dup); inv('f-pass', pass.length < 6);
       if (!ok) return;
       var data = { name: name, email: email, password: pass, role: document.getElementById('role').value, status: document.getElementById('status').value, phone: document.getElementById('phone').value,
         avatar: name.split(/\s+/).slice(-2).map(function (w) { return w[0]; }).join('').toUpperCase() };
+      // Khóa HTML bị bỏ qua được bằng DevTools -> chặn lại ở tầng dữ liệu
+      var self = id && Number(id) === me.id ? users.find(function (u) { return u.id === me.id; }) : null;
+      if (self && (data.role !== self.role || data.status !== self.status)) {
+        CSUI.toast('Không thể tự đổi vai trò hoặc trạng thái của chính mình', 'error');
+        return;
+      }
       if (id) { await CSApi.update('users', Number(id), data); CSUI.toast('Đã cập nhật tài khoản', 'success'); }
       else { await CSApi.create('users', data); CSUI.toast('Đã thêm tài khoản', 'success'); }
       CSUI.closeModal('editModal'); await reload();
     }
 
     function changeRole(id) {
+      if (id === me.id) { CSUI.toast('Không thể tự đổi vai trò của chính mình', 'error'); return; }
       var u = users.find(function (x) { return x.id === id; });
-      var r = prompt('Phân quyền cho ' + u.name + ' (admin / teacher / student):', u.role);
-      if (r && ['admin', 'teacher', 'student'].indexOf(r) !== -1) { CSApi.update('users', id, { role: r }).then(function () { CSUI.toast('Đã phân quyền: ' + r, 'success'); reload(); }); }
-      else if (r) CSUI.toast('Vai trò không hợp lệ', 'error');
+      if (!u) return;
+      roleTargetId = id;
+      document.getElementById('roleTargetName').textContent = u.name;
+      document.getElementById('roleCurrent').textContent = roleLabel(u.role);
+      document.getElementById('rolePick').value = ASSIGNABLE.indexOf(u.role) >= 0 ? u.role : 'student';
+      CSUI.openModal('roleModal');
+    }
+
+    async function applyRole() {
+      if (!roleTargetId || roleTargetId === me.id) return;
+      var r = document.getElementById('rolePick').value;
+      if (ASSIGNABLE.indexOf(r) < 0) { CSUI.toast('Vai trò không hợp lệ', 'error'); return; }
+      await CSApi.update('users', roleTargetId, { role: r });
+      roleTargetId = null;
+      CSUI.closeModal('roleModal');
+      CSUI.toast('Đã phân quyền: ' + roleLabel(r), 'success');
+      await reload();
     }
 
     async function toggle(id) {
@@ -134,10 +204,23 @@
       CSUI.toast(u.status === 'active' ? 'Đã vô hiệu hóa tài khoản' : 'Đã kích hoạt tài khoản', 'info'); await reload();
     }
 
-    async function del(id) {
+    function del(id) {
       if (id === me.id) { CSUI.toast('Không thể tự xóa tài khoản của mình', 'error'); return; }
-      if (!confirm('Khuyến nghị "Vô hiệu hóa" thay vì xóa. Bạn chắc chắn muốn XÓA tài khoản này?')) return;
-      await CSApi.remove('users', id); CSUI.toast('Đã xóa tài khoản', 'warning'); await reload();
+      var u = users.find(function (x) { return x.id === id; });
+      if (!u) return;
+      delTargetId = id;
+      document.getElementById('delTargetName').textContent = u.name;
+      document.getElementById('delTargetEmail').textContent = u.email;
+      CSUI.openModal('delModal');
+    }
+
+    async function confirmDel() {
+      if (!delTargetId || delTargetId === me.id) return;
+      await CSApi.remove('users', delTargetId);
+      delTargetId = null;
+      CSUI.closeModal('delModal');
+      CSUI.toast('Đã xóa tài khoản', 'warning');
+      await reload();
     }
     if (shell) init();
   </script>
