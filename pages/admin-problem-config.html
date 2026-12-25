@@ -127,7 +127,8 @@
       var m = pendingDel.m, id = pendingDel.id;
       var hits = await countRefs(m, id);
       if (hits.length) { openDelDialog(m, id, hits); CSUI.toast('Vẫn còn ' + refText(hits) + ' tham chiếu mục này', 'error'); return; }
-      await m.del(id);
+      try { await m.del(id); }
+      catch (e) { CSUI.toast('Không xóa được: ' + ((e && e.message) || 'lỗi không xác định'), 'error'); return; }
       pendingDel = null;
       CSUI.closeModal('delModal');
       CSUI.toast('Đã xóa', 'warning');
@@ -159,7 +160,20 @@
     }
 
     async function loadManager(m) {
-      var data = await m.list(); cache[m.key] = data;
+      var data;
+      try {
+        data = await m.list();
+      } catch (e) {
+        cache[m.key] = [];
+        var errBox = document.getElementById('box-' + m.key);
+        errBox.innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Không nạp được ' + CSUI.esc(m.title.toLowerCase()) + '</h4>' +
+          '<p class="text-soft">' + CSUI.esc((e && e.message) || 'Lỗi không xác định') + '</p>' +
+          '<button class="btn btn--sm" data-retry type="button">Thử lại</button></div>';
+        var again = CSUI.$('#box-' + m.key + ' [data-retry]');
+        if (again) again.onclick = function () { errBox.innerHTML = '<div class="spinner"></div>'; loadManager(m); };
+        return;
+      }
+      cache[m.key] = data;
       var box = document.getElementById('box-' + m.key);
       if (!data.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có dữ liệu</h4></div>'; return; }
       var head = m.cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '<th>Hành động</th>';
@@ -213,7 +227,8 @@
       if (!ok) return;
       var id = editingId;
       if (id != null && m.stringId) id = String(id); else if (id != null) id = Number(id);
-      await m.save(rec, id);
+      try { await m.save(rec, id); }
+      catch (e) { CSUI.toast('Không lưu được: ' + ((e && e.message) || 'lỗi không xác định'), 'error'); return; }
       CSUI.toast(id == null ? 'Đã thêm mới' : 'Đã cập nhật', 'success');
       CSUI.closeModal('cfgModal'); loadManager(m);
     }
