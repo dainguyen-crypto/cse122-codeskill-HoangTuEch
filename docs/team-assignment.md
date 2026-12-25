@@ -56,8 +56,8 @@
 | CS-06 | Quản lý bài tập | `teacher-problem-manage.html` | SV3 | `feature/problem-manage` | — | Cần làm |
 | CS-07 | Bộ test | `teacher-test-case-build.html` | SV3 | `feature/test-case` | — | Cần làm |
 | CS-08 | Chấm bài | `teacher-grading.html` | SV3 | `feature/grading` | — | Cần làm |
-| CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/quan-ly-tai-khoan` | đang mở | 🔄 Chờ duyệt — 5 commit, đủ C/R/U/D + 2 trạng thái §7 |
-| CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/cau-hinh-he-thong` | — | Cần làm |
+| CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/quan-ly-tai-khoan` | [#4](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/4) | ✅ Đã merge `dev` — 10 commit, đủ C/R/U/D + 2 trạng thái §7 |
+| CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/cau-hinh-he-thong` | đang mở | 🔄 Chờ duyệt — 7 commit: chặn xóa đang tham chiếu · modal xác nhận (kèm *Vô hiệu hóa*) thay `confirm()` · state lỗi nạp/ghi · a11y · sửa hiển thị cảnh báo · docs |
 | CS-11 | Quiz lưu kết quả + tiến độ | `quiz.js`, `student-program-quiz.html` | SV2 | `feature/quiz-tien-do` | — | Cần làm |
 
 > Tên nhánh dùng theo **màn hình/vai trò** (học cách đặt tên từ repo nhóm bạn, nhưng mỗi nhánh mang nhiều commit thật thay vì một cục upload).
@@ -66,6 +66,8 @@
 ## 4. Việc cần hoàn thiện tiếp (ghi trung thực)
 - ✅ **ĐÃ xong:** repo GitHub, nhánh `dev`, nhập toàn bộ 26 màn theo 13 commit có tầng lớp, PR #1 merge `main`, PR #2 merge `dev`, cấu trúc thư mục theo §20 (`db.json` ở root, `assets/`, `design/mockups/`).
 - ✅ **24/12 — CS-09 (`feature/quan-ly-tai-khoan`):** chặn tự hạ quyền ở cả 2 đường (nút *Phân quyền* + form *Sửa*), bỏ `prompt()`/`confirm()` chuyển sang modal (chọn vai trò · xác nhận xóa), escape + Việt hoá badge vai trò ở 2 bảng admin, thêm lọc "Khách", ẩn mật khẩu demo bằng `type="password"` + nút 👁, a11y cho màn (`label for`, `scope`, `aria-live`, `aria-invalid`, `role="dialog"`).
-- ⏳ **SV2 còn lại:** CS-05, CS-10, CS-11 (mỗi cái một nhánh + một PR), mockup Canva cho 5 màn, video OBS.
+- ✅ **25/12 — CS-10 (`feature/cau-hinh-he-thong`):** chặn xóa bản ghi đang bị tham chiếu (đếm và nêu tên bảng: chủ đề · ngôn ngữ · độ khó), modal xác nhận xóa thay `confirm()` kèm lựa chọn *Vô hiệu hóa thay vì xóa* dùng cờ `enabled` có sẵn, state lỗi + nút *Thử lại* khi nạp bảng thất bại (trước đó spinner treo vĩnh viễn), báo lỗi khi lưu/xóa không thành công, a11y cho màn (`label for`, `th scope`, `aria-label` theo từng dòng, `aria-live`, `aria-invalid`, `role="dialog"`).
+- 🔎 **Cần đối chiếu lại đề cho CS-10:** bảng §7 ghi màn `admin-problem-config.html` phải có trạng thái **"Đã hủy / Lưu trữ"**, nhưng 3 bảng trên màn (chủ đề · ngôn ngữ · độ khó) chỉ có cờ `enabled` (Bật/Tắt) và `db.json` không có trường nào mang giá trị *đã hủy / lưu trữ* cho 3 entity này. Chưa tự suy diễn thêm trạng thái mới — cần xem lại đúng chữ trong đề trước khi sửa, vì §7 là bảng bị chấm trực tiếp.
+- ⏳ **SV2 còn lại:** CS-05, CS-11 (mỗi cái một nhánh + một PR), mockup Canva cho 5 màn, video OBS.
 - ⏳ **Cả nhóm:** dựng bảng Trello/Jira/Notion thật với 5 cột (§17), điền 4 ô nộp bài trên LMS, quay video OBS theo mẫu tên §18.
 - ⏳ **Chưa ai làm:** mockup Figma/Canva (`design/figma-link.txt` còn trống), `assets/videos/`.
