@@ -27,6 +27,16 @@
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="cfgSave" type="button">Lưu</button></div>
   </div></div>
 
+  <div class="modal-backdrop" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="delModalTitle">Xóa mục cấu hình</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
+    <div class="modal__body">
+      <p class="mb-2">Bạn sắp xóa <strong id="delTargetLabel"></strong> khỏi bảng <em id="delTargetKind"></em>.</p>
+      <p class="error-msg" id="delRefMsg"></p>
+      <p class="hint" id="delRefHint"></p>
+    </div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="delDisableBtn" type="button">Vô hiệu hóa</button><button class="btn btn--danger" id="delOkBtn" type="button">Xóa</button></div>
+  </div></div>
+
   <div class="toast-host" id="toastHost"></div>
   <script src="../js/api.js"></script>
   <script src="../js/modules/auth.js"></script>
@@ -48,7 +58,7 @@
     }
 
     var MANAGERS = [
-      { key: 'id', title: 'Chủ đề', add: '+ Thêm chủ đề', idField: 'id',
+      { key: 'id', title: 'Chủ đề', add: '+ Thêm chủ đề', idField: 'id', nameField: 'name',
         cols: [['name', 'Tên'], ['slug', 'Slug'], ['order', 'Thứ tự'], ['enabled', 'Trạng thái', 'bool']],
         fields: [{ k: 'name', l: 'Tên chủ đề', req: true }, { k: 'slug', l: 'Slug' }, { k: 'description', l: 'Mô tả', ta: true }, { k: 'order', l: 'Thứ tự', num: true }, { k: 'enabled', l: 'Kích hoạt', cb: true, def: true }],
         list: function () { return CSApi.list('topics'); },
@@ -56,7 +66,7 @@
         del: function (id) { return CSApi.remove('topics', id); },
         refs: [['problems', 'topicId', 'bài tập'], ['quizQuestions', 'topicId', 'câu hỏi trắc nghiệm']],
         toggle: function (id, cur) { return CSApi.update('topics', id, { enabled: !cur }); } },
-      { key: 'lang', title: 'Ngôn ngữ lập trình', add: '+ Thêm ngôn ngữ', idField: 'id',
+      { key: 'lang', title: 'Ngôn ngữ lập trình', add: '+ Thêm ngôn ngữ', idField: 'id', nameField: 'name',
         cols: [['name', 'Tên'], ['slug', 'Slug'], ['extension', 'Đuôi file'], ['order', 'Thứ tự'], ['enabled', 'Trạng thái', 'bool']],
         fields: [{ k: 'name', l: 'Tên ngôn ngữ', req: true }, { k: 'slug', l: 'Slug' }, { k: 'extension', l: 'Đuôi file' }, { k: 'order', l: 'Thứ tự', num: true }, { k: 'enabled', l: 'Kích hoạt', cb: true, def: true }],
         list: function () { return CSApi.list('languages'); },
@@ -64,7 +74,7 @@
         del: function (id) { return CSApi.remove('languages', id); },
         refs: [['problems', 'referenceLanguageId', 'lời giải mẫu'], ['submissions', 'languageId', 'bài nộp']],
         toggle: function (id, cur) { return CSApi.update('languages', id, { enabled: !cur }); } },
-      { key: 'diff', title: 'Độ khó', add: '+ Thêm mức độ khó', idField: 'id', stringId: true,
+      { key: 'diff', title: 'Độ khó', add: '+ Thêm mức độ khó', idField: 'id', stringId: true, nameField: 'label',
         cols: [['id', 'Mã'], ['label', 'Nhãn'], ['color', 'Màu', 'color'], ['order', 'Thứ tự']],
         fields: [{ k: 'id', l: 'Mã (vd: easy)', req: true }, { k: 'label', l: 'Nhãn hiển thị', req: true }, { k: 'color', l: 'Màu', color: true, def: '#3b6ef5' }, { k: 'order', l: 'Thứ tự', num: true }],
         list: async function () { var s = await CSApi.getSettings(); return s.difficulties || []; },
@@ -89,6 +99,52 @@
       return hits.map(function (h) { return h.count + ' ' + h.label; }).join(' và ');
     }
 
+    // Modal xác nhận xóa: hiện đúng bao nhiêu bản ghi đang trỏ vào, và đề xuất vô hiệu hóa
+    var pendingDel = null;
+    function openDelDialog(m, id, hits) {
+      var rec = (cache[m.key] || []).find(function (x) { return String(x[m.idField]) === String(id); });
+      var label = rec ? String(rec[m.nameField] != null ? rec[m.nameField] : rec[m.idField]) : String(id);
+      pendingDel = { m: m, id: id, hits: hits };
+      document.getElementById('delTargetLabel').textContent = label;
+      document.getElementById('delTargetKind').textContent = m.title;
+      var blocked = hits.length > 0;
+      var msg = document.getElementById('delRefMsg');
+      msg.textContent = blocked ? 'Đang được tham chiếu bởi ' + refText(hits) + '.' : '';
+      msg.classList.toggle('invalid', false);
+      document.getElementById('delRefHint').textContent = blocked
+        ? (m.toggle ? 'Xóa sẽ làm mồ côi các bản ghi trên. Hãy vô hiệu hóa để ẩn khỏi nơi chọn, hoặc dọn các bản ghi đó trước.' : 'Xóa sẽ làm mồ côi các bản ghi trên. Hãy dọn các bản ghi đó trước rồi quay lại xóa.')
+        : 'Không có bản ghi nào đang trỏ vào mục này.';
+      var delBtn = document.getElementById('delOkBtn');
+      delBtn.disabled = blocked;
+      var disableBtn = document.getElementById('delDisableBtn');
+      disableBtn.hidden = !m.toggle;
+      disableBtn.disabled = !blocked;
+      CSUI.openModal('delModal');
+    }
+
+    async function confirmDel() {
+      if (!pendingDel) return;
+      var m = pendingDel.m, id = pendingDel.id;
+      var hits = await countRefs(m, id);
+      if (hits.length) { openDelDialog(m, id, hits); CSUI.toast('Vẫn còn ' + refText(hits) + ' tham chiếu mục này', 'error'); return; }
+      await m.del(id);
+      pendingDel = null;
+      CSUI.closeModal('delModal');
+      CSUI.toast('Đã xóa', 'warning');
+      loadManager(m);
+    }
+
+    async function disableInstead() {
+      if (!pendingDel) return;
+      var m = pendingDel.m, id = pendingDel.id;
+      if (!m.toggle) return;
+      await m.toggle(id, true);
+      pendingDel = null;
+      CSUI.closeModal('delModal');
+      CSUI.toast('Đã vô hiệu hóa thay vì xóa', 'success');
+      loadManager(m);
+    }
+
     async function init() {
       document.getElementById('managers').innerHTML = MANAGERS.map(function (m) {
         return '<div class="card"><div class="card__head"><h3>' + m.title + '</h3><div class="spacer"></div>' +
@@ -97,6 +153,8 @@
       }).join('');
       MANAGERS.forEach(function (m) { CSUI.$('[data-add="' + m.key + '"]').onclick = function () { openForm(m, null); }; });
       document.getElementById('cfgSave').onclick = saveForm;
+      document.getElementById('delOkBtn').onclick = confirmDel;
+      document.getElementById('delDisableBtn').onclick = disableInstead;
       for (var i = 0; i < MANAGERS.length; i++) await loadManager(MANAGERS[i]);
     }
 
@@ -123,9 +181,7 @@
       CSUI.$$('#box-' + m.key + ' [data-toggle]').forEach(function (b) { b.onclick = function () { var p = b.dataset.toggle.split('|'); m.toggle(m.stringId ? p[1] : Number(p[1]), p[2] === '1').then(function () { CSUI.toast('Đã cập nhật', 'success'); loadManager(m); }); }; });
       CSUI.$$('#box-' + m.key + ' [data-del]').forEach(function (b) { b.onclick = async function () {
         var raw = b.dataset.del.split('|')[1]; var id = m.stringId ? raw : Number(raw);
-        var hits = await countRefs(m, id);
-        if (hits.length) { CSUI.toast('Không thể xóa: còn ' + refText(hits) + ' đang tham chiếu mục này', 'error'); return; }
-        if (confirm('Xóa mục này?')) m.del(id).then(function () { CSUI.toast('Đã xóa', 'warning'); loadManager(m); });
+        openDelDialog(m, id, await countRefs(m, id));
       }; });
     }
 
