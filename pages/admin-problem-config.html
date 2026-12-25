@@ -31,7 +31,7 @@
     <div class="modal__head"><h3 id="delModalTitle">Xóa mục cấu hình</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body">
       <p class="mb-2">Bạn sắp xóa <strong id="delTargetLabel"></strong> khỏi bảng <em id="delTargetKind"></em>.</p>
-      <p class="error-msg" id="delRefMsg"></p>
+      <p class="alert alert--danger" id="delRefMsg" style="display:none"></p>
       <p class="hint" id="delRefHint"></p>
     </div>
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="delDisableBtn" type="button">Vô hiệu hóa</button><button class="btn btn--danger" id="delOkBtn" type="button">Xóa</button></div>
@@ -110,7 +110,7 @@
       var blocked = hits.length > 0;
       var msg = document.getElementById('delRefMsg');
       msg.textContent = blocked ? 'Đang được tham chiếu bởi ' + refText(hits) + '.' : '';
-      msg.classList.toggle('invalid', false);
+      msg.style.display = blocked ? 'flex' : 'none';
       document.getElementById('delRefHint').textContent = blocked
         ? (m.toggle ? 'Xóa sẽ làm mồ côi các bản ghi trên. Hãy vô hiệu hóa để ẩn khỏi nơi chọn, hoặc dọn các bản ghi đó trước.' : 'Xóa sẽ làm mồ côi các bản ghi trên. Hãy dọn các bản ghi đó trước rồi quay lại xóa.')
         : 'Không có bản ghi nào đang trỏ vào mục này.';
