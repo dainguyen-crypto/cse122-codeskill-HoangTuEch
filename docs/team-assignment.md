@@ -57,7 +57,7 @@
 | CS-07 | Bộ test | `teacher-test-case-build.html` | SV3 | `feature/test-case` | — | Cần làm |
 | CS-08 | Chấm bài | `teacher-grading.html` | SV3 | `feature/grading` | — | Cần làm |
 | CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/quan-ly-tai-khoan` | [#4](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/4) | ✅ Đã merge `dev` — 10 commit, đủ C/R/U/D + 2 trạng thái §7 |
-| CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/cau-hinh-he-thong` | sắp mở | 🔄 Chờ duyệt — 5 commit: chặn xóa đang tham chiếu · modal thay `confirm()` · state lỗi nạp/ghi · a11y · docs |
+| CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/cau-hinh-he-thong` | đang mở | 🔄 Chờ duyệt — 7 commit: chặn xóa đang tham chiếu · modal xác nhận (kèm *Vô hiệu hóa*) thay `confirm()` · state lỗi nạp/ghi · a11y · sửa hiển thị cảnh báo · docs |
 | CS-11 | Quiz lưu kết quả + tiến độ | `quiz.js`, `student-program-quiz.html` | SV2 | `feature/quiz-tien-do` | — | Cần làm |
 
 > Tên nhánh dùng theo **màn hình/vai trò** (học cách đặt tên từ repo nhóm bạn, nhưng mỗi nhánh mang nhiều commit thật thay vì một cục upload).
