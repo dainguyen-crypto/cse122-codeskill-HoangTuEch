@@ -30,9 +30,9 @@
                 <select class="select" id="problemSelect"></select></div>
               <div><label class="text-sm text-mute">Input để trace</label>
                 <input class="input" id="traceInput" style="width:180px" value="5" /></div>
-              <div class="flex gap-2" style="align-self:flex-end">
-                <button class="btn btn--ghost tab-btn active" data-tab="explain" type="button">📖 Giải thích dòng</button>
-                <button class="btn btn--ghost tab-btn" data-tab="trace" type="button">🐾 Mô phỏng</button>
+              <div class="flex gap-2" style="align-self:flex-end" role="tablist" aria-label="Chế độ xem code">
+                <button class="btn btn--ghost tab-btn active" data-tab="explain" type="button" id="tabbtn-explain" role="tab" aria-selected="true" aria-controls="tab-explain" tabindex="0">📖 Giải thích dòng</button>
+                <button class="btn btn--ghost tab-btn" data-tab="trace" type="button" id="tabbtn-trace" role="tab" aria-selected="false" aria-controls="tab-trace" tabindex="-1">🐾 Mô phỏng</button>
               </div>
             </div>
             <div id="meta"></div>
@@ -40,7 +40,7 @@
         </div>
 
         <!-- Phương pháp 3 -->
-        <section id="tab-explain">
+        <section id="tab-explain" role="tabpanel" aria-labelledby="tabbtn-explain">
           <div class="grid cols-2" style="grid-template-columns:1fr 320px;align-items:start">
             <div class="card">
               <div class="card__head"><h3>Code mẫu &amp; giải thích từng dòng</h3></div>
@@ -54,7 +54,7 @@
         </section>
 
         <!-- Phương pháp 4 -->
-        <section id="tab-trace" class="hidden">
+        <section id="tab-trace" class="hidden" role="tabpanel" aria-labelledby="tabbtn-trace">
           <div class="grid cols-2" style="grid-template-columns:1fr 340px;align-items:start">
             <div class="card">
               <div class="card__head">
@@ -97,15 +97,31 @@
     var currentProblem = null;
     var traceData = null, traceIdx = 0, playTimer = null;
 
-    // Chuyển tab
-    CSUI.$$('.tab-btn').forEach(function (b) {
-      b.onclick = function () {
-        CSUI.$$('.tab-btn').forEach(function (x) { x.classList.remove('active'); x.classList.add('btn--ghost'); });
-        b.classList.add('active');
-        var tab = b.dataset.tab;
-        document.getElementById('tab-explain').classList.toggle('hidden', tab !== 'explain');
-        document.getElementById('tab-trace').classList.toggle('hidden', tab !== 'trace');
-        if (tab === 'trace') runTrace();
+    // Chuyển tab (role=tab + roving tabindex + phím mũi tên)
+    var tabBtns = CSUI.$$('.tab-btn');
+    function selectTab(b) {
+      tabBtns.forEach(function (x) {
+        var on = x === b;
+        x.classList.toggle('active', on);
+        x.classList.toggle('btn--ghost', !on);
+        x.setAttribute('aria-selected', on ? 'true' : 'false');
+        x.setAttribute('tabindex', on ? '0' : '-1');
+      });
+      var tab = b.dataset.tab;
+      document.getElementById('tab-explain').classList.toggle('hidden', tab !== 'explain');
+      document.getElementById('tab-trace').classList.toggle('hidden', tab !== 'trace');
+      b.focus();
+      if (tab === 'trace') runTrace();
+    }
+    tabBtns.forEach(function (b) {
+      b.onclick = function () { selectTab(b); };
+      b.onkeydown = function (e) {
+        var i = tabBtns.indexOf(b), n = tabBtns.length, to = null;
+        if (e.key === 'ArrowRight') to = tabBtns[(i + 1) % n];
+        else if (e.key === 'ArrowLeft') to = tabBtns[(i - 1 + n) % n];
+        else if (e.key === 'Home') to = tabBtns[0];
+        else if (e.key === 'End') to = tabBtns[n - 1];
+        if (to) { e.preventDefault(); selectTab(to); }
       };
     });
 
