@@ -63,6 +63,7 @@
                   <button class="btn" id="runBtn" type="button">▶ Chạy test</button>
                   <button class="btn btn--success" id="submitBtn" type="button">📤 Nộp bài</button>
                   <span class="text-mute text-sm" id="runMode" style="align-self:center"></span>
+                  <span id="submissionResultLink" aria-live="polite"></span>
                 </div>
               </div>
             </div>
@@ -274,32 +275,42 @@
     async function submit() {
       if (!currentProblem) return;
       var session = CSAuth.current();
+      var problem = currentProblem;
+      var language = currentLang;
       var code = editor.getValue();
       if (code.trim().length < 5) { CSUI.toast('Code trống, không thể nộp.', 'error'); return; }
       var btn = document.getElementById('submitBtn');
       btn.disabled = true; btn.textContent = 'Đang nộp...';
 
-      // Chạy toàn bộ test (kể cả ẩn) để lưu kết quả
-      var results = CSTestRunner.runTests(allCases, code, currentLang);
-      var passed = results.filter(function (r) { return r.passed; }).length;
-      var provisional = Math.round(currentProblem.points * (passed / Math.max(1, allCases.length)));
-
-      var sub = await CSApi.create('submissions', {
-        problemId: currentProblem.id, studentId: session.id,
-        languageId: (await CSApi.query('languages', function (l) { return l.slug === currentLang; }))[0].id,
-        code: code, status: 'pending', score: provisional, maxScore: currentProblem.points,
-        gradedBy: null, feedback: '', submittedAt: new Date().toISOString()
-      });
-      for (var i = 0; i < results.length; i++) {
-        await CSApi.create('submissionResults', {
-          submissionId: sub.id, testCaseId: results[i].testCase.id,
-          actualOutput: results[i].actual, passed: results[i].passed,
-          message: results[i].message, runtimeMs: results[i].runtimeMs
+      try {
+        var results = CSTestRunner.runTests(allCases, code, language);
+        var passed = results.filter(function (r) { return r.passed; }).length;
+        var provisional = Math.round(problem.points * (passed / Math.max(1, results.length)));
+        var languages = await CSApi.query('languages', function (l) { return l.slug === language; });
+        var sub = await CSApi.create('submissions', {
+          problemId: problem.id, studentId: session.id, languageId: languages[0].id,
+          code: code, status: 'pending', score: provisional, maxScore: problem.points,
+          gradedBy: null, feedback: '', submittedAt: new Date().toISOString()
         });
+        for (var i = 0; i < results.length; i++) {
+          await CSApi.create('submissionResults', {
+            submissionId: sub.id, testCaseId: results[i].testCase.id,
+            actualOutput: results[i].actual, passed: results[i].passed,
+            message: results[i].message, runtimeMs: results[i].runtimeMs
+          });
+        }
+        var link = document.createElement('a');
+        link.className = 'btn btn--ghost btn--sm';
+        link.href = 'student-test-result.html?sid=' + sub.id;
+        link.textContent = 'Xem kết quả bài #' + sub.id;
+        document.getElementById('submissionResultLink').replaceChildren(link);
+        CSUI.toast('Nộp bài thành công! Điểm sơ bộ (test): ' + provisional + '/' + problem.points, 'success');
+        if (Number(document.getElementById('problemSelect').value) === problem.id) await loadSubmissions(problem.id);
+      } catch (err) {
+        CSUI.toast('Không hoàn tất nộp bài. Vui lòng kiểm tra danh sách bài nộp.', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = '📤 Nộp bài';
       }
-      btn.disabled = false; btn.textContent = '📤 Nộp bài';
-      CSUI.toast('Nộp bài thành công! Điểm sơ bộ (test): ' + provisional + '/' + currentProblem.points, 'success');
-      setTimeout(function () { location.href = 'student-test-result.html?sid=' + sub.id; }, 700);
     }
 
     init();
