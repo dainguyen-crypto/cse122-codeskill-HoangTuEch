@@ -66,10 +66,12 @@
           passed = false; actual = ''; message = 'Lỗi thực thi: ' + err.message;
         }
       } else {
-        // Mô phỏng: không biên dịch được ngôn ngữ ngoài JS trong trình duyệt
-        passed = hasCode;
-        actual = hasCode ? expected : '';
-        message = 'Kết quả mô phỏng (trình duyệt không biên dịch ' + langSlug + ').';
+        // Không thể chấm đúng ngôn ngữ ngoài JS nếu chưa biên dịch thực tế.
+        passed = false;
+        actual = '';
+        message = hasCode
+          ? 'Không thể chấm tự động ' + langSlug + ' trong trình duyệt.'
+          : 'Chưa có code để chạy.';
       }
 
       return {
