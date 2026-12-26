@@ -110,7 +110,7 @@
     });
 
     async function init() {
-      var problems = await CSApi.query('problems', function (p) { return p.referenceSolution; });
+      var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && p.referenceSolution; });
       var ps = document.getElementById('problemSelect');
       ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
       ps.onchange = function () { load(Number(ps.value)); };
