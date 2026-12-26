@@ -44,11 +44,11 @@
           <div class="grid cols-2" style="grid-template-columns:1fr 320px;align-items:start">
             <div class="card">
               <div class="card__head"><h3>Code mẫu &amp; giải thích từng dòng</h3></div>
-              <div class="card__body" id="explainBody"></div>
+              <div class="card__body" id="explainBody"><div class="spinner"></div></div>
             </div>
             <div>
-              <div class="card mb-4"><div class="card__head"><h3>Thuật toán</h3></div><div class="card__body" id="algoBox"></div></div>
-              <div class="card"><div class="card__head"><h3>Mẹo cải thiện</h3></div><div class="card__body" id="tipsBox"></div></div>
+              <div class="card mb-4"><div class="card__head"><h3>Thuật toán</h3></div><div class="card__body" id="algoBox"><div class="spinner"></div></div></div>
+              <div class="card"><div class="card__head"><h3>Mẹo cải thiện</h3></div><div class="card__body" id="tipsBox"><div class="spinner"></div></div></div>
             </div>
           </div>
         </section>
@@ -110,16 +110,52 @@
     });
 
     async function init() {
-      var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && p.referenceSolution; });
+      setBoxes('<div class="spinner"></div>');
+      try {
+        var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && p.referenceSolution; });
+        var ps = document.getElementById('problemSelect');
+        ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
+        ps.onchange = function () { load(Number(ps.value)).catch(renderLoadError); };
+        document.getElementById('traceInput').onchange = runTrace;
+        document.getElementById('restartBtn').onclick = function () { traceIdx = 0; renderTrace(); };
+        document.getElementById('prevBtn').onclick = function () { if (traceIdx > 0) { traceIdx--; renderTrace(); } };
+        document.getElementById('nextBtn').onclick = function () { if (traceData && traceIdx < traceData.steps.length) { traceIdx++; renderTrace(); } };
+        document.getElementById('playBtn').onclick = togglePlay;
+        if (!problems.length) { renderNoProblem(); return; }
+        await load(problems[0].id);
+      } catch (err) {
+        renderLoadError(err);
+      }
+    }
+
+    function setBoxes(html) {
+      document.getElementById('explainBody').innerHTML = html;
+      document.getElementById('algoBox').innerHTML = html;
+      document.getElementById('tipsBox').innerHTML = html;
+    }
+
+    function renderNoProblem() {
       var ps = document.getElementById('problemSelect');
-      ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
-      ps.onchange = function () { load(Number(ps.value)); };
-      document.getElementById('traceInput').onchange = runTrace;
-      document.getElementById('restartBtn').onclick = function () { traceIdx = 0; renderTrace(); };
-      document.getElementById('prevBtn').onclick = function () { if (traceIdx > 0) { traceIdx--; renderTrace(); } };
-      document.getElementById('nextBtn').onclick = function () { if (traceData && traceIdx < traceData.steps.length) { traceIdx++; renderTrace(); } };
-      document.getElementById('playBtn').onclick = togglePlay;
-      if (problems.length) load(problems[0].id);
+      ps.innerHTML = '<option value="">— Chưa có bài tập —</option>';
+      ps.disabled = true;
+      document.getElementById('meta').innerHTML = '';
+      document.getElementById('explainBody').innerHTML =
+        '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài tập nào để giải thích</h4>' +
+        '<p>Cần bài tập ở trạng thái "Đã phát hành" và có code tham khảo.</p>' +
+        '<a class="btn mt-4" href="student-problem-list.html">Xem danh sách bài tập</a></div>';
+      document.getElementById('algoBox').innerHTML = '<p class="text-mute text-sm">Chọn một bài tập đã phát hành để xem mô tả thuật toán.</p>';
+      document.getElementById('tipsBox').innerHTML = '<p class="text-mute text-sm">Chưa có dữ liệu để gợi ý.</p>';
+    }
+
+    function renderLoadError(err) {
+      document.getElementById('explainBody').innerHTML =
+        '<div class="state"><div class="state__icon">⛔</div><h4>Không nạp được dữ liệu</h4>' +
+        '<p>' + CSUI.esc((err && err.message) || 'Lỗi không xác định') + '</p>' +
+        '<button class="btn mt-4" data-retry type="button">Thử lại</button></div>';
+      document.getElementById('algoBox').innerHTML = '<p class="text-mute text-sm">Không có dữ liệu.</p>';
+      document.getElementById('tipsBox').innerHTML = '<p class="text-mute text-sm">Không có dữ liệu.</p>';
+      var again = CSUI.$('#explainBody [data-retry]');
+      if (again) again.onclick = init;
     }
 
     async function load(id) {
