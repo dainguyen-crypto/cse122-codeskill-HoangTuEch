@@ -198,6 +198,11 @@
         document.getElementById('stepBox').innerHTML = '<p class="text-mute text-sm">Sẵn sàng chạy với input: <code class="inline">' + CSUI.esc(document.getElementById('traceInput').value) + '</code></p>';
       }
       if (traceData.error) document.getElementById('stepBox').innerHTML += '<div class="alert alert--danger mt-2">⛔ ' + CSUI.esc(traceData.error) + '</div>';
+      if (traceData.timedOut) {
+        document.getElementById('stepBox').innerHTML += '<div class="alert alert--warning mt-2">⏱ Đã dừng mô phỏng sau ' + traceData.ms + ' ms vì vòng lặp quá dài — trình duyệt sẽ bị treo nếu chạy tiếp.</div>';
+      } else if (traceData.truncated) {
+        document.getElementById('stepBox').innerHTML += '<div class="alert alert--warning mt-2">✂️ Chỉ ghi lại ' + traceData.steps.length + ' bước đầu tiên, các vòng lặp về sau không được mô phỏng.</div>';
+      }
       if (traceIdx >= traceData.steps.length && traceData.finalResult !== undefined) {
         document.getElementById('stepBox').innerHTML += '<div class="alert alert--success mt-2">✅ Kết quả cuối: <strong>' + CSUI.esc(CSTestRunner.normalize(traceData.finalResult)) + '</strong></div>';
       }
