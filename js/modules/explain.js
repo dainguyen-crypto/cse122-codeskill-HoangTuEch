@@ -27,6 +27,9 @@
       else if (/\.push\(/.test(t)) text = 'Thêm một phần tử vào cuối mảng.';
       else if (/[+\-*/]?=[^=]/.test(t)) text = 'Phép gán / cập nhật giá trị của biến.';
       else if (/[+\-*/%]=|\+\+|--/.test(t)) text = 'Cập nhật biến (tăng/giảm) trong vòng lặp.';
+      else if (/^[)\]]+;?$/.test(t)) text = 'Đóng lời gọi hàm hoặc câu lệnh viết nhiều dòng - dòng này không tính toán gì.';
+      else if (/^\}[)\]]+;?$/.test(t)) text = 'Đóng khối lệnh và lời gọi hàm mở phía trên - dòng này không tính toán gì.';
+      else if (/^\}/.test(t)) text = 'Đóng khối lệnh: dấu } kết thúc thân hàm, vòng lặp hoặc nhánh if mở ở dòng trên.';
       else text = 'Câu lệnh được thực thi tại bước này.';
       return { no: idx + 1, code: line, text };
     });
