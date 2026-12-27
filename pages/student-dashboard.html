@@ -46,8 +46,8 @@
       var me = CSAuth.current();
       var topics = await CSApi.query('topics', function (t) { return t.enabled; });
       var langs = await CSApi.list('languages');
-      // Chu de bi quan tri tat thi sinh vien khong con truy cap duoc bai cua no,
-      // nen dem va ve tien do phai dung cung tap nay.
+      // Chủ đề quản trị viên tắt thì sinh viên không còn truy xuất được bài của nó,
+      // nên đếm và vẽ tiến độ phải dùng cùng tập này.
       var openTopics = {};
       topics.forEach(function (t) { openTopics[t.id] = true; });
       var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && openTopics[p.topicId]; });
@@ -59,7 +59,7 @@
 
       // 4 thẻ thống kê
       document.getElementById('stats').innerHTML =
-        stat('📚', problems.length, 'Bài tập khả dụng') +
+        stat('📚', problems.length, 'Bài tập khả dụng · đã phát hành') +
         stat('📤', subs.length, 'Bài đã nộp') +
         stat('🏅', avg.toFixed(1), 'Điểm trung bình /10') +
         stat('⏳', pending, 'Đang chờ chấm');
