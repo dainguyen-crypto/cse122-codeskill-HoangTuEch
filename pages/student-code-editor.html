@@ -6,6 +6,9 @@
   <title>Viết &amp; nộp code · CodeSkill</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    #submissionDetail[hidden], #saveSubmission[hidden] { display: none; }
+  </style>
 </head>
 <body data-role="student">
   <div class="backdrop" id="backdrop"></div>
@@ -60,6 +63,22 @@
                   <button class="btn" id="runBtn" type="button">▶ Chạy test</button>
                   <button class="btn btn--success" id="submitBtn" type="button">📤 Nộp bài</button>
                   <span class="text-mute text-sm" id="runMode" style="align-self:center"></span>
+                  <span id="submissionResultLink" aria-live="polite"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mb-4">
+              <div class="card__head"><h3>Bài nộp của tôi</h3></div>
+              <div class="card__body">
+                <div id="mySubmissions" aria-live="polite">Chọn bài tập để xem bài nộp.</div>
+                <div id="submissionDetail" hidden>
+                  <p id="submissionInfo" class="text-sm mb-2"></p>
+                  <div class="field">
+                    <label for="submittedCode">Code đã nộp</label>
+                    <textarea id="submittedCode" class="textarea" rows="10" wrap="off" spellcheck="false" style="font-family:var(--mono)" readonly></textarea>
+                  </div>
+                  <button id="saveSubmission" class="btn" type="button" hidden>Lưu thay đổi</button>
                 </div>
               </div>
             </div>
@@ -99,8 +118,73 @@
 
     var editor = CSEditor.mount(document.getElementById('editor'), { value: STARTER.javascript });
     var currentProblem = null, currentLang = 'javascript', visibleCases = [], allCases = [];
+    var submissionList = document.getElementById('mySubmissions');
+    var submissionDetail = document.getElementById('submissionDetail');
+    var submittedCode = document.getElementById('submittedCode');
+    var saveSubmission = document.getElementById('saveSubmission');
+    var submissionView = 0;
+
+    async function loadSubmissions(problemId, selectedId) {
+      var view = ++submissionView;
+      submissionDetail.hidden = true;
+      submissionList.textContent = 'Đang tải bài nộp…';
+      var session = CSAuth.current();
+      if (!session) return;
+      var submissions = await CSApi.query('submissions', function (sub) {
+        return sub.studentId === session.id && sub.problemId === problemId;
+      });
+      var languages = await CSApi.list('languages');
+      if (view !== submissionView) return;
+      submissionList.textContent = submissions.length ? '' : 'Bạn chưa nộp bài tập này.';
+      submissions.sort(function (a, b) { return b.id - a.id; }).forEach(function (sub) {
+        var lang = languages.find(function (item) { return item.id === sub.languageId; });
+        var row = document.createElement('p');
+        row.className = 'mb-2';
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn--ghost btn--sm';
+        button.textContent = 'Xem bài #' + sub.id;
+        row.append(button, ' ' + (lang ? lang.name : '—') + ' · ' + CSUI.fmtDate(sub.submittedAt) + ' ');
+        row.insertAdjacentHTML('beforeend', CSUI.statusBadge(sub.status));
+        submissionList.appendChild(row);
+        button.onclick = function () { showSubmission(sub, problemId); };
+        if (sub.id === selectedId) showSubmission(sub, problemId);
+      });
+    }
+
+    function showSubmission(sub, problemId) {
+      var pending = sub.status === 'pending';
+      var info = document.getElementById('submissionInfo');
+      submissionDetail.hidden = false;
+      info.textContent = 'Bài nộp #' + sub.id + (pending ? ' · Bạn có thể sửa khi bài đang chờ.' : ' · Chỉ xem.');
+      submittedCode.value = sub.code;
+      submittedCode.readOnly = !pending;
+      saveSubmission.hidden = !pending;
+      saveSubmission.disabled = false;
+      saveSubmission.onclick = async function () {
+        var code = submittedCode.value;
+        if (!code.trim()) { CSUI.toast('Vui lòng nhập code trước khi lưu.', 'error'); return; }
+        var session = CSAuth.current();
+        if (!session) return;
+        var view = submissionView;
+        var handler = saveSubmission.onclick;
+        saveSubmission.disabled = true;
+        try {
+          var saved = await CSApi.updatePendingSubmissionCode(sub.id, session.id, problemId, code);
+          if (view !== submissionView || saveSubmission.onclick !== handler) return;
+          CSUI.toast(saved ? 'Đã lưu thay đổi bài nộp.' : 'Bài nộp không còn được phép chỉnh sửa.', saved ? 'success' : 'error');
+          await loadSubmissions(problemId, sub.id);
+        } catch (err) {
+          if (view === submissionView && saveSubmission.onclick === handler) {
+            CSUI.toast('Không lưu được bài nộp. Vui lòng thử lại.', 'error');
+            saveSubmission.disabled = false;
+          }
+        }
+      };
+    }
 
     async function init() {
+      if (!shell) return;
       var problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
       var langs = await CSApi.list('languages');
       var ps = document.getElementById('problemSelect');
@@ -132,6 +216,7 @@
     }
 
     async function loadProblem(id) {
+      loadSubmissions(id);
       document.getElementById('problemInfo').innerHTML = '<div class="spinner"></div>';
       currentProblem = await CSApi.get('problems', id);
       allCases = await CSApi.query('testCases', function (t) { return t.problemId === id; });
@@ -190,32 +275,42 @@
     async function submit() {
       if (!currentProblem) return;
       var session = CSAuth.current();
+      var problem = currentProblem;
+      var language = currentLang;
       var code = editor.getValue();
       if (code.trim().length < 5) { CSUI.toast('Code trống, không thể nộp.', 'error'); return; }
       var btn = document.getElementById('submitBtn');
       btn.disabled = true; btn.textContent = 'Đang nộp...';
 
-      // Chạy toàn bộ test (kể cả ẩn) để lưu kết quả
-      var results = CSTestRunner.runTests(allCases, code, currentLang);
-      var passed = results.filter(function (r) { return r.passed; }).length;
-      var provisional = Math.round(currentProblem.points * (passed / Math.max(1, allCases.length)));
-
-      var sub = await CSApi.create('submissions', {
-        problemId: currentProblem.id, studentId: session.id,
-        languageId: (await CSApi.query('languages', function (l) { return l.slug === currentLang; }))[0].id,
-        code: code, status: 'pending', score: provisional, maxScore: currentProblem.points,
-        gradedBy: null, feedback: '', submittedAt: new Date().toISOString()
-      });
-      for (var i = 0; i < results.length; i++) {
-        await CSApi.create('submissionResults', {
-          submissionId: sub.id, testCaseId: results[i].testCase.id,
-          actualOutput: results[i].actual, passed: results[i].passed,
-          message: results[i].message, runtimeMs: results[i].runtimeMs
+      try {
+        var results = CSTestRunner.runTests(allCases, code, language);
+        var passed = results.filter(function (r) { return r.passed; }).length;
+        var provisional = Math.round(problem.points * (passed / Math.max(1, results.length)));
+        var languages = await CSApi.query('languages', function (l) { return l.slug === language; });
+        var sub = await CSApi.create('submissions', {
+          problemId: problem.id, studentId: session.id, languageId: languages[0].id,
+          code: code, status: 'pending', score: provisional, maxScore: problem.points,
+          gradedBy: null, feedback: '', submittedAt: new Date().toISOString()
         });
+        for (var i = 0; i < results.length; i++) {
+          await CSApi.create('submissionResults', {
+            submissionId: sub.id, testCaseId: results[i].testCase.id,
+            actualOutput: results[i].actual, passed: results[i].passed,
+            message: results[i].message, runtimeMs: results[i].runtimeMs
+          });
+        }
+        var link = document.createElement('a');
+        link.className = 'btn btn--ghost btn--sm';
+        link.href = 'student-test-result.html?sid=' + sub.id;
+        link.textContent = 'Xem kết quả bài #' + sub.id;
+        document.getElementById('submissionResultLink').replaceChildren(link);
+        CSUI.toast('Nộp bài thành công! Điểm sơ bộ (test): ' + provisional + '/' + problem.points, 'success');
+        if (Number(document.getElementById('problemSelect').value) === problem.id) await loadSubmissions(problem.id);
+      } catch (err) {
+        CSUI.toast('Không hoàn tất nộp bài. Vui lòng kiểm tra danh sách bài nộp.', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = '📤 Nộp bài';
       }
-      btn.disabled = false; btn.textContent = '📤 Nộp bài';
-      CSUI.toast('Nộp bài thành công! Điểm sơ bộ (test): ' + provisional + '/' + currentProblem.points, 'success');
-      setTimeout(function () { location.href = 'student-test-result.html?sid=' + sub.id; }, 700);
     }
 
     init();

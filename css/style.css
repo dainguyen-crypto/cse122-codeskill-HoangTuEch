@@ -837,7 +837,8 @@ pre.code-block code { font-family: inherit; }
   min-width: 52px;
   border-right: 1px solid var(--code-line);
   font-variant-numeric: tabular-nums;
-  overflow: hidden;
+  white-space: pre;
+  overflow: hidden auto;
 }
 .editor__area { position: relative; flex: 1; min-width: 0; }
 .editor__highlight, .editor__input {

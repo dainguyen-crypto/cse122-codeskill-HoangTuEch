@@ -59,7 +59,8 @@
 
     function render() {
       const code = ta.value;
-      hi.innerHTML = highlight(code) + '\n';
+      // Giữ đúng số dòng khi code kết thúc bằng newline mà không tạo dòng ảo.
+      hi.innerHTML = highlight(code) + (code.endsWith('\n') ? ' ' : '');
       const lines = code.split('\n').length;
       let g = '';
       for (let i = 1; i <= lines; i++) g += i + '\n';

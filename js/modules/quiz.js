@@ -6,6 +6,50 @@
 (function (global) {
   'use strict';
 
+  /* ---------- Lịch sử làm quiz (LocalStorage) ----------
+     Đề bài §13 chỉ liệt kê 8 entity nên không mở thêm entity thứ 9 trong
+     db.json; kết quả quiz là dữ liệu phụ của phiên học tập nên tách sang
+     khóa riêng, đọc được từ dashboard mà không đụng tầng dữ liệu chính. */
+  const STORE_KEY = 'codeskill_quiz_attempts_v1';
+
+  function readAll() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) { return []; }
+  }
+
+  function saveAttempt(attempt) {
+    const all = readAll();
+    const rows = all.concat([Object.assign({ id: (all.length ? Math.max.apply(null, all.map((a) => a.id)) : 0) + 1 }, attempt)]);
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(rows));
+    } catch (e) { return null; }
+    return rows[rows.length - 1];
+  }
+
+  function listAttempts(studentId) {
+    return readAll()
+      .filter((a) => a.studentId === studentId)
+      .sort((x, y) => (x.finishedAt < y.finishedAt ? 1 : -1));
+  }
+
+  // Gom theo chủ đề: số lần làm + điểm tốt nhất, dùng cho thẻ tiến độ.
+  function topicStats(studentId) {
+    const byTopic = {};
+    listAttempts(studentId).forEach((a) => {
+      const cur = byTopic[a.topicId] || (byTopic[a.topicId] = { topicId: a.topicId, attempts: 0, best: 0 });
+      cur.attempts += 1;
+      if (a.score > cur.best) cur.best = a.score;
+    });
+    return byTopic;
+  }
+
+  function clearAttempts(studentId) {
+    const keep = readAll().filter((a) => a.studentId !== studentId);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(keep)); } catch (e) { /* storage đầy: bỏ qua */ }
+  }
+
   // opts: { el, questions, topics, onFinish }
   function start(opts) {
     const el = opts.el;
@@ -18,6 +62,20 @@
       return;
     }
 
+    function answeredCount() {
+      return answers.filter((a) => a !== null).length;
+    }
+
+    // Thanh tiến độ đếm câu ĐÃ TRẢ LỜI, không đếm vị trí đang đứng:
+    // đứng ở câu cuối mà bỏ trống thì vẫn phải thấy chưa xong.
+    function renderProgress() {
+      const bar = CSUI.$('#quizProgressBar', el);
+      const label = CSUI.$('#quizProgressLabel', el);
+      const pct = (answeredCount() / questions.length) * 100;
+      if (bar) bar.style.width = pct + '%';
+      if (label) label.textContent = 'Đã trả lời ' + answeredCount() + '/' + questions.length;
+    }
+
     function render() {
       const q = questions[idx];
       const topicName = (opts.topics || []).find((t) => t.id === q.topicId);
@@ -26,7 +84,8 @@
           '<span class="badge badge--brand">Câu ' + (idx + 1) + '/' + questions.length + '</span>' +
           '<span class="text-mute text-sm">' + CSUI.esc(topicName ? topicName.name : '') + ' · ' + CSUI.statusBadge(q.difficulty) + '</span>' +
         '</div>' +
-        '<div class="progress mb-4"><div class="progress__bar" style="width:' + (((idx) / questions.length) * 100) + '%"></div></div>' +
+        '<div class="progress mb-2"><div class="progress__bar" id="quizProgressBar" style="width:0%"></div></div>' +
+        '<p class="text-mute text-sm mb-4" id="quizProgressLabel"></p>' +
         '<h3 class="mb-4">' + CSUI.esc(q.question) + '</h3>' +
         '<div class="grid gap-2" id="quizOpts">' +
           q.options.map((op, i) =>
@@ -46,12 +105,39 @@
           answers[idx] = Number(b.dataset.i);
           CSUI.$$('#quizOpts .quiz-opt', el).forEach((x) => x.classList.remove('btn--outline'));
           b.classList.add('btn--outline');
+          renderProgress();
         };
         if (answers[idx] === Number(b.dataset.i)) b.classList.add('btn--outline');
       });
       const prev = CSUI.$('#quizPrev', el); if (prev) prev.onclick = () => { idx--; render(); };
       const next = CSUI.$('#quizNext', el); if (next) next.onclick = () => { idx++; render(); };
-      const sub = CSUI.$('#quizSubmit', el); if (sub) sub.onclick = finish;
+      const sub = CSUI.$('#quizSubmit', el); if (sub) sub.onclick = askAboutBlanks;
+      renderProgress();
+    }
+
+    /* Câu bỏ trống bị tính là sai khi chấm, nên bấm "Nộp bài" lúc còn trống
+       phải hiện cảnh báo + đường quay về, thay vì nộp ngay. Dùng khối nội tuyến
+       vì dự án không dùng confirm()/prompt(). */
+    function askAboutBlanks() {
+      const left = questions.length - answeredCount();
+      if (!left) { finish(); return; }
+      const firstBlank = questions.findIndex((q, i) => answers[i] === null);
+      let warn = CSUI.$('#quizWarn', el);
+      if (!warn) {
+        warn = document.createElement('div');
+        warn.id = 'quizWarn';
+        el.appendChild(warn);
+      }
+      warn.innerHTML = '<div class="alert alert--warning mt-4" role="alert">⚠️ Còn <strong>' + left + '/' + questions.length +
+        '</strong> câu chưa chọn đáp án. Nộp ngay bây giờ thì những câu đó bị tính là sai.' +
+        '<div class="flex gap-2 mt-2">' +
+          '<button class="btn btn--sm" id="quizBackToBlank" type="button">← Về câu ' + (firstBlank + 1) + ' chưa làm</button>' +
+          '<button class="btn btn--ghost btn--sm" id="quizSubmitAnyway" type="button">Vẫn nộp bài</button>' +
+        '</div></div>';
+      CSUI.$('#quizBackToBlank', warn).onclick = () => { idx = firstBlank; render(); };
+      CSUI.$('#quizSubmitAnyway', warn).onclick = () => finish();
+      warn.scrollIntoView({ block: 'nearest' });
+      CSUI.$('#quizBackToBlank', warn).focus();
     }
 
     function finish() {
@@ -82,5 +168,5 @@
     render();
   }
 
-  global.CSQuiz = { start };
+  global.CSQuiz = { start, saveAttempt, listAttempts, topicStats, clearAttempts, STORE_KEY };
 })(window);

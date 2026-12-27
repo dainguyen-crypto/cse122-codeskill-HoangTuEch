@@ -137,6 +137,25 @@
       return delay(rec);
     },
 
+    async updatePendingSubmissionCode(id, studentId, problemId, code) {
+      await ensure();
+      db = readCache() || db;
+      const submission = findRaw('submissions', id);
+      if (!submission || submission.studentId !== studentId || submission.problemId !== problemId || submission.status !== 'pending') {
+        return delay(null);
+      }
+      if (submission.code !== code) {
+        const next = Object.assign({}, db, {
+          submissions: db.submissions.map((row) => row.id === submission.id
+            ? Object.assign({}, row, { code, score: null, updatedAt: nowISO() }) : row),
+          submissionResults: db.submissionResults.filter((row) => row.submissionId !== submission.id)
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        db = next;
+      }
+      return delay(db.submissions.find((row) => row.id === submission.id));
+    },
+
     async remove(entity, id) {
       await ensure();
       const i = all(entity).findIndex((x) => x.id === Number(id));
