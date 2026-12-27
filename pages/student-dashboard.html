@@ -44,10 +44,14 @@
 
     async function init() {
       var me = CSAuth.current();
-      var problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
-      var subs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
-      var topics = await CSApi.list('topics');
+      var topics = await CSApi.query('topics', function (t) { return t.enabled; });
       var langs = await CSApi.list('languages');
+      // Chu de bi quan tri tat thi sinh vien khong con truy cap duoc bai cua no,
+      // nen dem va ve tien do phai dung cung tap nay.
+      var openTopics = {};
+      topics.forEach(function (t) { openTopics[t.id] = true; });
+      var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && openTopics[p.topicId]; });
+      var subs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
 
       var graded = subs.filter(function (s) { return s.status === 'graded'; });
       var avg = graded.length ? (graded.reduce(function (a, s) { return a + (s.score / s.maxScore) * 10; }, 0) / graded.length) : 0;
