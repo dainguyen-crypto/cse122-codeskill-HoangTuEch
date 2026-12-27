@@ -111,8 +111,33 @@
       });
       const prev = CSUI.$('#quizPrev', el); if (prev) prev.onclick = () => { idx--; render(); };
       const next = CSUI.$('#quizNext', el); if (next) next.onclick = () => { idx++; render(); };
-      const sub = CSUI.$('#quizSubmit', el); if (sub) sub.onclick = finish;
+      const sub = CSUI.$('#quizSubmit', el); if (sub) sub.onclick = askAboutBlanks;
       renderProgress();
+    }
+
+    /* Câu bỏ trống bị tính là sai khi chấm, nên bấm "Nộp bài" lúc còn trống
+       phải hiện cảnh báo + đường quay về, thay vì nộp ngay. Dùng khối nội tuyến
+       vì dự án không dùng confirm()/prompt(). */
+    function askAboutBlanks() {
+      const left = questions.length - answeredCount();
+      if (!left) { finish(); return; }
+      const firstBlank = questions.findIndex((q, i) => answers[i] === null);
+      let warn = CSUI.$('#quizWarn', el);
+      if (!warn) {
+        warn = document.createElement('div');
+        warn.id = 'quizWarn';
+        el.appendChild(warn);
+      }
+      warn.innerHTML = '<div class="alert alert--warning mt-4" role="alert">⚠️ Còn <strong>' + left + '/' + questions.length +
+        '</strong> câu chưa chọn đáp án. Nộp ngay bây giờ thì những câu đó bị tính là sai.' +
+        '<div class="flex gap-2 mt-2">' +
+          '<button class="btn btn--sm" id="quizBackToBlank" type="button">← Về câu ' + (firstBlank + 1) + ' chưa làm</button>' +
+          '<button class="btn btn--ghost btn--sm" id="quizSubmitAnyway" type="button">Vẫn nộp bài</button>' +
+        '</div></div>';
+      CSUI.$('#quizBackToBlank', warn).onclick = () => { idx = firstBlank; render(); };
+      CSUI.$('#quizSubmitAnyway', warn).onclick = () => finish();
+      warn.scrollIntoView({ block: 'nearest' });
+      CSUI.$('#quizBackToBlank', warn).focus();
     }
 
     function finish() {
