@@ -18,6 +18,20 @@
       return;
     }
 
+    function answeredCount() {
+      return answers.filter((a) => a !== null).length;
+    }
+
+    // Thanh tiến độ đếm câu ĐÃ TRẢ LỜI, không đếm vị trí đang đứng:
+    // đứng ở câu cuối mà bỏ trống thì vẫn phải thấy chưa xong.
+    function renderProgress() {
+      const bar = CSUI.$('#quizProgressBar', el);
+      const label = CSUI.$('#quizProgressLabel', el);
+      const pct = (answeredCount() / questions.length) * 100;
+      if (bar) bar.style.width = pct + '%';
+      if (label) label.textContent = 'Đã trả lời ' + answeredCount() + '/' + questions.length;
+    }
+
     function render() {
       const q = questions[idx];
       const topicName = (opts.topics || []).find((t) => t.id === q.topicId);
@@ -26,7 +40,8 @@
           '<span class="badge badge--brand">Câu ' + (idx + 1) + '/' + questions.length + '</span>' +
           '<span class="text-mute text-sm">' + CSUI.esc(topicName ? topicName.name : '') + ' · ' + CSUI.statusBadge(q.difficulty) + '</span>' +
         '</div>' +
-        '<div class="progress mb-4"><div class="progress__bar" style="width:' + (((idx) / questions.length) * 100) + '%"></div></div>' +
+        '<div class="progress mb-2"><div class="progress__bar" id="quizProgressBar" style="width:0%"></div></div>' +
+        '<p class="text-mute text-sm mb-4" id="quizProgressLabel"></p>' +
         '<h3 class="mb-4">' + CSUI.esc(q.question) + '</h3>' +
         '<div class="grid gap-2" id="quizOpts">' +
           q.options.map((op, i) =>
@@ -46,12 +61,14 @@
           answers[idx] = Number(b.dataset.i);
           CSUI.$$('#quizOpts .quiz-opt', el).forEach((x) => x.classList.remove('btn--outline'));
           b.classList.add('btn--outline');
+          renderProgress();
         };
         if (answers[idx] === Number(b.dataset.i)) b.classList.add('btn--outline');
       });
       const prev = CSUI.$('#quizPrev', el); if (prev) prev.onclick = () => { idx--; render(); };
       const next = CSUI.$('#quizNext', el); if (next) next.onclick = () => { idx++; render(); };
       const sub = CSUI.$('#quizSubmit', el); if (sub) sub.onclick = finish;
+      renderProgress();
     }
 
     function finish() {
