@@ -6,6 +6,50 @@
 (function (global) {
   'use strict';
 
+  /* ---------- Lịch sử làm quiz (LocalStorage) ----------
+     Đề bài §13 chỉ liệt kê 8 entity nên không mở thêm entity thứ 9 trong
+     db.json; kết quả quiz là dữ liệu phụ của phiên học tập nên tách sang
+     khóa riêng, đọc được từ dashboard mà không đụng tầng dữ liệu chính. */
+  const STORE_KEY = 'codeskill_quiz_attempts_v1';
+
+  function readAll() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) { return []; }
+  }
+
+  function saveAttempt(attempt) {
+    const all = readAll();
+    const rows = all.concat([Object.assign({ id: (all.length ? Math.max.apply(null, all.map((a) => a.id)) : 0) + 1 }, attempt)]);
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(rows));
+    } catch (e) { return null; }
+    return rows[rows.length - 1];
+  }
+
+  function listAttempts(studentId) {
+    return readAll()
+      .filter((a) => a.studentId === studentId)
+      .sort((x, y) => (x.finishedAt < y.finishedAt ? 1 : -1));
+  }
+
+  // Gom theo chủ đề: số lần làm + điểm tốt nhất, dùng cho thẻ tiến độ.
+  function topicStats(studentId) {
+    const byTopic = {};
+    listAttempts(studentId).forEach((a) => {
+      const cur = byTopic[a.topicId] || (byTopic[a.topicId] = { topicId: a.topicId, attempts: 0, best: 0 });
+      cur.attempts += 1;
+      if (a.score > cur.best) cur.best = a.score;
+    });
+    return byTopic;
+  }
+
+  function clearAttempts(studentId) {
+    const keep = readAll().filter((a) => a.studentId !== studentId);
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(keep)); } catch (e) { /* storage đầy: bỏ qua */ }
+  }
+
   // opts: { el, questions, topics, onFinish }
   function start(opts) {
     const el = opts.el;
@@ -99,5 +143,5 @@
     render();
   }
 
-  global.CSQuiz = { start };
+  global.CSQuiz = { start, saveAttempt, listAttempts, topicStats, clearAttempts, STORE_KEY };
 })(window);

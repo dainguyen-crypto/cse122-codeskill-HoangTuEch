@@ -55,10 +55,31 @@
       var host = document.getElementById('quizHost');
       host.innerHTML = '<div class="spinner"></div>';
       var questions = await CSApi.query('quizQuestions', function (q) { return q.topicId === topicId; });
+      var topic = topics.find(function (t) { return t.id === topicId; });
       document.getElementById('qCount').textContent = questions.length + ' câu hỏi';
       CSQuiz.start({
         el: host, questions: questions, topics: topics,
-        onFinish: function (res) { CSUI.toast('Hoàn thành! ' + res.correct + '/' + res.total + ' đúng (' + res.score + '/10)', res.correct === res.total ? 'success' : 'info'); }
+        onFinish: function (res) {
+          var me = CSAuth.current();
+          var saved = CSQuiz.saveAttempt({
+            studentId: me ? me.id : null,
+            topicId: topicId,
+            topicName: topic ? topic.name : '',
+            correct: res.correct, total: res.total, score: res.score,
+            finishedAt: new Date().toISOString()
+          });
+          if (saved) {
+            CSUI.toast('Đã lưu kết quả ' + res.correct + '/' + res.total + ' vào lịch sử học tập', 'success');
+            var done = CSUI.$('.text-center', host);
+            if (done) done.insertAdjacentHTML('beforeend',
+              '<p class="text-sm text-mute mt-2">✅ Đã lưu lúc ' + CSUI.fmtDate(saved.finishedAt) +
+              ' · <a href="student-dashboard.html">Xem tiến độ</a></p>');
+          } else {
+            CSUI.toast('Không lưu được kết quả: bộ nhớ trình duyệt đang đầy', 'warning');
+            var head = CSUI.$('.text-center', host);
+            if (head) head.insertAdjacentHTML('beforeend', '<div class="alert alert--warning mt-4">⚠️ Kết quả chỉ hiển thị trên màn hình, chưa ghi lại được vào lịch sử.</div>');
+          }
+        }
       });
     }
     if (shell) init();
