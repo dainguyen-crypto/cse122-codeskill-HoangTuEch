@@ -23,6 +23,11 @@
           <div class="card"><div class="card__head"><h3>Tiến độ theo chủ đề</h3></div><div class="card__body" id="progressBox"><div class="spinner"></div></div></div>
           <div class="card"><div class="card__head"><h3>Bài nộp gần đây</h3></div><div class="card__body" id="recentBox"><div class="spinner"></div></div></div>
         </div>
+
+        <div class="card mt-4">
+          <div class="card__head"><h3>Tiến độ ôn trắc nghiệm</h3><div class="spacer"></div><span class="text-mute text-sm" id="quizSummary"></span></div>
+          <div class="card__body" id="quizBox"><div class="spinner"></div></div>
+        </div>
       </main>
     </div>
   </div>
@@ -32,6 +37,7 @@
   <script src="../js/modules/auth.js"></script>
   <script src="../js/main.js"></script>
   <script src="../js/modules/charts.js"></script>
+  <script src="../js/modules/quiz.js"></script>
   <script>
     var shell = CSUI.initShell({ role: 'student', active: 'dashboard', title: 'Dashboard', requireRoles: ['student'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Dashboard' }] });
@@ -82,6 +88,29 @@
             '<td><a class="btn btn--ghost btn--sm" href="student-test-result.html?sid=' + s.id + '">Xem</a></td></tr>';
         }
         box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Bài tập</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Điểm</th><th>Thời gian</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      }
+
+      // Tiến độ ôn trắc nghiệm - đọc từ lịch sử máy, xem ghi chú trong quiz.js
+      var attempts = CSQuiz.listAttempts(me.id);
+      var qbox = document.getElementById('quizBox');
+      var qsum = document.getElementById('quizSummary');
+      if (!attempts.length) {
+        qsum.textContent = '';
+        qbox.innerHTML = '<div class="state"><div class="state__icon">🎯</div><h4>Chưa làm bài trắc nghiệm nào</h4>' +
+          '<p>Làm một bài ôn lý thuyết để tiến độ xuất hiện ở đây.</p>' +
+          '<a class="btn mt-4" href="student-program-quiz.html">Làm trắc nghiệm</a></div>';
+      } else {
+        var stats = CSQuiz.topicStats(me.id);
+        qsum.textContent = attempts.length + ' lần làm · ' + Object.keys(stats).length + '/' + topics.length + ' chủ đề đã ôn';
+        qbox.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
+          '<th scope="col">Chủ đề</th><th scope="col">Số câu đúng</th><th scope="col">Điểm</th><th scope="col">Thời gian</th><th scope="col"></th>' +
+          '</tr></thead><tbody>' +
+          attempts.slice(0, 5).map(function (a) {
+            return '<tr><td>' + CSUI.esc(a.topicName || '—') + '</td><td>' + a.correct + '/' + a.total + '</td>' +
+              '<td>' + a.score + '/10</td><td>' + CSUI.fmtDate(a.finishedAt) + '</td>' +
+              '<td><a class="btn btn--ghost btn--sm" href="student-program-quiz.html?topic=' + a.topicId + '">Làm lại</a></td></tr>';
+          }).join('') + '</tbody></table></div>' +
+          '<p class="text-mute text-sm mt-2">ℹ️ Kết quả quiz lưu ngay trên trình duyệt đang dùng, chưa đồng bộ giữa các máy.</p>';
       }
 
       function stat(icon, value, label) {
