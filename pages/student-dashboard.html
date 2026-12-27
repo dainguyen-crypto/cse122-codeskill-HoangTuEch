@@ -51,8 +51,8 @@
       var openTopics = {};
       topics.forEach(function (t) { openTopics[t.id] = true; });
       var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && openTopics[p.topicId]; });
-      // Bai nop co the tro toi ban nhap/luu tru nen can tim ten trong toan bo,
-      // lay mot lan truoc vong lap thay vi goi API o tung dong.
+      // Bài nộp có thể trỏ tới bản nhập/lưu trữ nên cần tìm tên trong toàn bộ,
+      // lấy một lần trước vòng lặp thay vì gọi API ở từng dòng.
       var allProblems = await CSApi.list('problems');
       var subs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
 
