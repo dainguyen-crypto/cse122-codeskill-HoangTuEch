@@ -21,22 +21,22 @@
           <div class="card">
             <div class="card__head"><h3>Bài nộp</h3></div>
             <div class="card__body">
-              <input class="input mb-2" id="subSearch" placeholder="🔍 Tìm SV hoặc bài tập..." />
-              <select class="select mb-4" id="statusFilter">
+              <input class="input mb-2" id="subSearch" placeholder="🔍 Tìm SV hoặc bài tập..." aria-label="Tìm bài nộp theo tên sinh viên hoặc bài tập" />
+              <select class="select mb-4" id="statusFilter" aria-label="Lọc bài nộp theo trạng thái">
                 <option value="pending">Chờ chấm</option><option value="graded">Đã chấm</option>
                 <option value="rejected">Bị từ chối</option><option value="">Tất cả</option>
               </select>
-              <div id="subList"><div class="spinner"></div></div>
+              <div id="subList" aria-live="polite"><div class="spinner"></div></div>
             </div>
           </div>
-          <div id="detail"><div class="state"><div class="state__icon">👈</div><h4>Chọn một bài nộp để chấm</h4></div></div>
+          <div id="detail" aria-live="polite"><div class="state"><div class="state__icon">👈</div><h4>Chọn một bài nộp để chấm</h4></div></div>
         </div>
       </main>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="rejectModal"><div class="modal">
-    <div class="modal__head"><h3 id="rejectModalTitle">Xác nhận từ chối bài nộp</h3><button class="icon-btn" data-close type="button">×</button></div>
+  <div class="modal-backdrop" id="rejectModal" role="dialog" aria-modal="true" aria-labelledby="rejectModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="rejectModalTitle">Xác nhận từ chối bài nộp</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body">
       <p class="mb-2">Bạn sắp chuyển bài nộp của <strong id="rejStudent"></strong> (bài <strong id="rejProblem"></strong>) sang trạng thái <span class="badge badge--danger">Bị từ chối</span> và đặt điểm về <strong>0</strong>.</p>
       <div class="alert alert--danger" id="rejReasonPreview"></div>
@@ -191,11 +191,11 @@
         '<div class="card__body"><p class="text-sm text-soft mb-2">Sinh viên: <strong>' + CSUI.esc(u ? u.name : '') + '</strong> · Ngôn ngữ: ' + CSUI.esc(l ? l.name : '') + ' · Nộp: ' + CSUI.fmtDate(current.submittedAt) + '</p>' +
         statusBanner +
         '<div class="text-mute text-sm mb-2">Code đã nộp:</div><pre class="code-block">' + CSEditor.highlight(current.code) + '</pre></div></div>' +
-        '<div class="card mb-4"><div class="card__head"><h3>Kết quả test</h3></div><div class="card__body"><div class="table-wrap"><table class="data"><thead><tr><th>Ca</th><th>Input</th><th>Expected</th><th>Actual</th><th>Kết quả</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="text-center text-mute">Chưa có dữ liệu test</td></tr>') + '</tbody></table></div></div></div>' +
+        '<div class="card mb-4"><div class="card__head"><h3>Kết quả test</h3></div><div class="card__body"><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Ca</th><th scope="col">Input</th><th scope="col">Expected</th><th scope="col">Actual</th><th scope="col">Kết quả</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="text-center text-mute">Chưa có dữ liệu test</td></tr>') + '</tbody></table></div></div></div>' +
         '<div class="card"><div class="card__head"><h3>Cho điểm</h3><div class="spacer"></div><span class="badge badge--brand">Tối đa ' + current.maxScore + '</span></div>' +
         '<div class="card__body"><form id="gradeForm" novalidate>' +
-          '<div class="field" id="f-score"><label>Điểm <span class="req">*</span></label><input class="input" id="score" type="number" min="0" max="' + current.maxScore + '" step="0.5" value="' + (current.score == null ? '' : current.score) + '" placeholder="Nhập điểm từ 0 đến ' + current.maxScore + '" /><div class="error-msg">Điểm bắt buộc nhập và phải từ 0 đến ' + current.maxScore + '.</div></div>' +
-          '<div class="field" id="f-feedback"><label>Nhận xét / Lý do từ chối</label><textarea class="textarea" id="feedback" placeholder="Ghi nhận xét về thuật toán, phong cách code hoặc lý do từ chối...">' + CSUI.esc(current.feedback || '') + '</textarea><div class="error-msg">Bắt buộc nhập lý do rõ ràng khi từ chối bài nộp.</div></div>' +
+          '<div class="field" id="f-score"><label for="score">Điểm <span class="req">*</span></label><input class="input" id="score" type="number" min="0" max="' + current.maxScore + '" step="0.5" value="' + (current.score == null ? '' : current.score) + '" placeholder="Nhập điểm từ 0 đến ' + current.maxScore + '" aria-required="true" aria-describedby="err-score" aria-invalid="false" /><div class="error-msg" id="err-score">Điểm bắt buộc nhập và phải từ 0 đến ' + current.maxScore + '.</div></div>' +
+          '<div class="field" id="f-feedback"><label for="feedback">Nhận xét / Lý do từ chối</label><textarea class="textarea" id="feedback" placeholder="Ghi nhận xét về thuật toán, phong cách code hoặc lý do từ chối..." aria-describedby="err-feedback" aria-invalid="false">' + CSUI.esc(current.feedback || '') + '</textarea><div class="error-msg" id="err-feedback">Bắt buộc nhập lý do rõ ràng khi từ chối bài nộp.</div></div>' +
           '<div class="flex gap-2" style="flex-wrap:wrap"><button class="btn btn--success" type="button" id="saveGrade">💾 Lưu điểm</button>' +
           '<button class="btn btn--ghost" type="button" id="adjust">✎ Điều chỉnh điểm</button>' +
           '<button class="btn btn--danger" type="button" id="reject">⛔ Từ chối bài</button></div>' +
@@ -210,6 +210,7 @@
       var feedback = document.getElementById('feedback').value.trim();
       var fbWrap = document.getElementById('f-feedback');
       fbWrap.classList.toggle('invalid', !feedback);
+      document.getElementById('feedback').setAttribute('aria-invalid', !feedback ? 'true' : 'false');
       if (!feedback) {
         document.getElementById('feedback').focus();
         CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error');
@@ -231,12 +232,16 @@
 
       if (status === 'rejected') {
         fbWrap.classList.toggle('invalid', !feedback);
+        document.getElementById('feedback').setAttribute('aria-invalid', !feedback ? 'true' : 'false');
         if (!feedback) { document.getElementById('feedback').focus(); CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error'); return; }
         scWrap.classList.remove('invalid');
+        document.getElementById('score').setAttribute('aria-invalid', 'false');
       } else {
         fbWrap.classList.remove('invalid');
+        document.getElementById('feedback').setAttribute('aria-invalid', 'false');
         var badScore = !scoreRaw || !Number.isFinite(score) || score < 0 || score > max;
         scWrap.classList.toggle('invalid', badScore);
+        document.getElementById('score').setAttribute('aria-invalid', badScore ? 'true' : 'false');
         if (badScore) { document.getElementById('score').focus(); return; }
       }
 
