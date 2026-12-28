@@ -26,12 +26,21 @@
 
 ### SV3 – Giảng viên, tích hợp bố cục & phát hành
 - Vai trò **Giảng viên**; quản lý bài tập; bộ test; chấm bài; phân tích lớp; **tích hợp bố cục**; **điều hướng**; dashboard; **đảm bảo nhất quán và phát hành**.
-- **File phụ trách:** `teacher-dashboard.html`, `teacher-problem-manage.html`, `teacher-test-case-build.html`, `teacher-grading.html`, `teacher-analysis.html`, `js/main.js` (app shell/điều hướng), các trang dùng chung `index/login/register/forgot-password/profile/settings/notifications/403/404`, `css/style.css`.
-- **Luồng end-to-end:** Giảng viên đăng nhập → tạo bài tập → thêm bộ test → xem bài nộp → chấm/điều chỉnh/từ chối → phân tích năng lực lớp.
+- **4 màn hình BẮT BUỘC theo bảng kiểm kê §7** — mỗi màn kèm đúng trạng thái §7 yêu cầu:
+
+| # | Màn hình | Nghiệp vụ | CRUD | Trạng thái §7 bắt buộc |
+|---|---|---|---|---|
+| 1 | `teacher-problem-manage.html` | Thêm/sửa bài tập, đáp án, độ khó | C/R/U/**D (Lưu trữ)** | Lưu trữ / Rỗng / Lỗi |
+| 2 | `teacher-test-case-build.html` | So khớp đầu vào/đầu ra test | C/R/U | **Đang chờ** |
+| 3 | `teacher-grading.html` | Xem bài nộp, chấm/điều chỉnh điểm | C/R/U | **Bị từ chối** |
+| 4 | `teacher-analysis.html` | Báo cáo năng lực theo chủ đề | R | Đang tải / Rỗng / Lỗi |
+
+- **Ngoài §7, nhóm giao thêm cho SV3:** `teacher-dashboard.html` (màn §8 tổng quan lớp học), `js/main.js` (app shell/điều hướng), các trang dùng chung `index/login/register/forgot-password/profile/settings/notifications/403/404`, `css/style.css`.
+- **Luồng end-to-end:** Giảng viên đăng nhập → tạo bài tập + đáp án mẫu → thêm bộ test + chạy thử đối chiếu → xem bài nộp → chấm/điều chỉnh/từ chối → phân tích năng lực lớp.
 
 > Mỗi thành viên đều có **ít nhất một luồng end-to-end** tự làm và giải thích được.
 
-> 🔎 **Cần SV1 và SV3 tự đối chiếu:** bảng §7 của đề bài liệt kê màn hình theo **từng vai trò** kèm trạng thái bắt buộc. Danh sách của SV2 ở trên đã dò theo §7; danh sách SV1/SV3 dưới đây mới là **tự nhóm phân công**, chưa ai ghi lại cột "trạng thái bắt buộc" từ §7. Mỗi bạn mở lại đề, bổ sung bảng như của SV2 rồi xác nhận ở đây, vì §7 là bảng bị chấm trực tiếp.
+> 🔎 **Cần SV1 tự đối chiếu:** SV2 và SV3 đã bổ sung bảng kiểm kê kèm trạng thái §7 ở trên; phần SV1 còn cần tự dò lại cột "trạng thái bắt buộc" từ §7 và xác nhận tại đây.
 
 ## 2. Quy trình Git
 - **Nhánh:** `main` (ổn định, đã test) · `dev` (tích hợp) · `feature/<màn-hình>` (mỗi người tự đặt tên theo màn mình làm).
@@ -53,9 +62,11 @@
 | CS-03 | Code editor + highlight | `student-code-editor.html`, `editor.js` | SV1 | `feature/code-editor` | — | Cần làm |
 | CS-04 | Kết quả test từng ca | `student-test-result.html`, `testrunner.js` | SV1 | `feature/test-result` | — | Cần làm |
 | CS-05 | Giải thích + trace | `student-code-explain.html`, `explain.js` | SV2 | `feature/giai-thich-trace` | [#9](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/9) | ✅ Đã merge `dev` (`795083e`) rồi `main` (`dd8ba75`) 26/12 — 6 commit: chống treo tab khi trace (trần 400 bước + ngân sách 400 ms) · sửa giải thích dòng `}`/`});` · chỉ hiện bài `published` · state Đang tải/Rỗng/Lỗi · a11y tablist |
-| CS-06 | Quản lý bài tập | `teacher-problem-manage.html` | SV3 | `feature/problem-manage` | — | Cần làm |
-| CS-07 | Bộ test | `teacher-test-case-build.html` | SV3 | `feature/test-case` | — | Cần làm |
-| CS-08 | Chấm bài | `teacher-grading.html` | SV3 | `feature/grading` | — | Cần làm |
+| CS-06 | Quản lý bài tập | `teacher-problem-manage.html` | SV3 | `feature/teacher-problem-manage` | Chờ duyệt | 🔄 Đã push nhánh & mở PR chờ SV2 duyệt (4 commit: giữ đáp án mẫu · modal xóa/lưu trữ kiểm tra tham chiếu · state lỗi/lọc · a11y) |
+| CS-07 | Bộ test | `teacher-test-case-build.html` | SV3 | `feature/teacher-test-case-build` | Chờ duyệt | 🔄 Đã push nhánh & mở PR chờ SV2 duyệt (4 commit: trạng thái Đang chờ + chạy thử đối chiếu đáp án mẫu · modal xóa kiểm tra tham chiếu · validate/deep-link/state lỗi · a11y) |
+| CS-08 | Chấm bài | `teacher-grading.html` | SV3 | `feature/teacher-grading` | Chờ duyệt | 🔄 Đã push nhánh & mở PR chờ SV2 duyệt (4 commit: đồng bộ chọn bài + highlight · modal từ chối & banner Bị từ chối · tìm kiếm/state lỗi · a11y) |
+| CS-12 | Phân tích năng lực lớp | `teacher-analysis.html` | SV3 | `feature/teacher-analysis` | Chờ duyệt | 🔄 Đã push nhánh & mở PR chờ SV2 duyệt (3 commit: chuẩn hóa tiến độ/điểm TB · lọc lớp + tìm SV + KPI · state lỗi/a11y) |
+| CS-13 | Dashboard giảng viên | `teacher-dashboard.html` | SV3 | `feature/teacher-dashboard` | Chờ duyệt | 🔄 Đã push nhánh & mở PR chờ SV2 duyệt (4 commit: rõ phạm vi bộ đếm + ngôn ngữ hàng chờ · cảnh báo bài thiếu bộ test · state lỗi/a11y · docs §7 SV3) |
 | CS-09 | Quản lý tài khoản | `admin-user-management.html` | SV2 | `feature/quan-ly-tai-khoan` | [#4](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/4) | ✅ Đã merge `dev` — 10 commit, đủ C/R/U/D + 2 trạng thái §7 |
 | CS-10 | Cấu hình hệ thống | `admin-problem-config.html` | SV2 | `feature/cau-hinh-he-thong` | [#5](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/5) · [#6](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/6) | ✅ Đã merge `dev` (`d011d13`) rồi `main` (`6241d07`) ngày 25/12 — 7 commit: chặn xóa đang tham chiếu · modal xác nhận (kèm *Vô hiệu hóa*) thay `confirm()` · state lỗi nạp/ghi · a11y · sửa hiển thị cảnh báo · docs |
 | CS-11 | Quiz lưu kết quả + tiến độ | `quiz.js`, `student-program-quiz.html`, `student-dashboard.html` | SV2 | `feature/quiz-tien-do` | — | ✅ Hoàn thành 27/12 — 7 commit (A7 ×2 · A9 · A10 · A12 · A15 + A1 bổ sung) |
@@ -71,6 +82,7 @@
 - ✅ **26/12 — CS-05 (`feature/giai-thich-trace`):** `trace()` trước đây chỉ giới hạn số bước *được ghi lại* chứ không giới hạn thời gian chạy, nên vòng lặp dài treo cả tab (đo thực tế: 20 triệu vòng = 173 ms dù `limit = 5`, còn `while (true)` không bao giờ trả điều khiển) — nay có trần 400 bước + ngân sách 400 ms và màn hình báo rõ bị cắt ở đâu; dòng `}`/`});` được giải thích đúng thay vì "câu lệnh được thực thi"; danh sách chọn bài chỉ còn bài `published` (8 → 6, trước đó lộ 1 bản nháp + 1 bài đã lưu trữ); thêm state Đang tải/Rỗng/Lỗi mà §7–§9 yêu cầu cho đúng màn này; tab chuyển chế độ thành `tablist` thật (phím mũi tên + `aria-selected`).
 - ✅ **27/12 — CS-11 (`feature/quiz-tien-do`):** quiz lưu mỗi lần làm vào `localStorage` (khóa `codeskill_quiz_attempts_v1`) thay vì mở entity thứ 9 vì §13 chỉ liệt kê 8 entity; dashboard sinh viên thêm thẻ "Tiến độ ôn trắc nghiệm" (state rỗng + bảng 5 lần gần nhất + deep link `?topic=`); thanh tiến độ quiz đếm **số câu đã trả lời** thay vì vị trí đang đứng (trước: câu 1/N luôn 0%, câu cuối luôn thiếu 1 câu); nộp khi còn trống nay hiện cảnh báo "Còn x/N câu chưa chọn đáp án" kèm nút về đúng câu trống, không còn chấm thinh lị (đo: 2 câu bỏ trống vẫn cho ra "Kết quả 0/2" ngay); thẻ "Bài tập khả dụng" chỉ đếm bài ở chủ đề **còn bật** — tắt chủ đề "Mảng & Chuỗi" trong `admin-problem-config` thì số liệu tụt 6 → 4 và biểu đồ không còn hiển thị chủ đề đã tắt; nhãn hai bộ đếm nói rõ phạm vi ("· đã phát hành" / "· mọi trạng thái") vì màn sinh viên và màn admin từng ra 6 vs 8 cho cùng một icon 📚; bỏ lời gọi API trong vòng lặp bảng "Bài nộp gần đây" (số lời gọi cố định 5 thay vì 4 + số dòng).
 - ⚠️ **Phát hiện khi làm CS-11:** lỗi "topic không lọc `enabled`" (A1) tưởng đã xử lý ở đợt 24/12 nhưng thực tế `git log -S"enabled" -- pages/student-dashboard.html` chỉ trỏ về commit nhập màn `81cb78c` — nghĩa là màn dashboard **chưa từng** được lọc. Đã sửa trong commit `3aa4b14`.
+- ✅ **28/12 — SV3 hoàn thiện 5 nhánh Giảng viên (`feature/teacher-problem-manage`, `feature/teacher-test-case-build`, `feature/teacher-grading`, `feature/teacher-analysis`, `feature/teacher-dashboard`):** sửa lỗi mất đáp án mẫu khi cập nhật bài tập và thêm ô nhập đáp án mẫu, thay `confirm()` bằng modal kiểm tra tham chiếu + Lưu trữ thay xóa, thêm trạng thái Đang chờ + chạy thử đối chiếu đáp án mẫu bằng `CSTestRunner`, hoàn thiện luồng Bị từ chối + đồng bộ bộ lọc chấm bài, chuẩn hóa tiến độ theo bài phát hành + lọc lớp trên phân tích năng lực, và bổ sung bảng bài tập thiếu test-case + trạng thái lỗi/a11y cho đủ 5 màn Giảng viên. Đã gửi PR vào `dev` chờ `dainguyen-crypto` review.
 - ⏳ **SV2 còn lại:** mockup Canva cho 5 màn, video OBS.
 - ⏳ **Cả nhóm:** dựng bảng Trello/Jira/Notion thật với 5 cột (§17), điền 4 ô nộp bài trên LMS, quay video OBS theo mẫu tên §18.
 - ⏳ **Chưa ai làm:** ảnh mockup PNG trong `design/mockups/` và nội dung `assets/` (khung thư mục + danh sách frame cần vẽ trong `design/figma-link.txt` đã có từ commit `8a3f472`, vẫn thiếu link Canva/Figma thật và ảnh export), `assets/videos/`.

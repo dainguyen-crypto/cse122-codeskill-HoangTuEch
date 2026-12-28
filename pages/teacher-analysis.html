@@ -17,12 +17,22 @@
         <nav class="breadcrumb" id="breadcrumb"></nav>
         <div class="page-head"><div><h1>Phân tích năng lực lớp</h1><p>Thống kê điểm trung bình và mức độ hoàn thành theo chủ đề</p></div></div>
 
-        <div class="grid cols-2 mb-4">
-          <div class="card"><div class="card__head"><h3>Điểm trung bình theo chủ đề (%)</h3></div><div class="card__body" id="avgChart"><div class="spinner"></div></div></div>
-          <div class="card"><div class="card__head"><h3>Số bài nộp theo chủ đề</h3></div><div class="card__body" id="countChart"><div class="spinner"></div></div></div>
+        <div class="toolbar">
+          <input class="input grow" id="stuSearch" placeholder="🔍 Tìm theo tên hoặc mã SV..." aria-label="Tìm sinh viên theo tên hoặc mã sinh viên" />
+          <select class="select" id="classFilter" aria-label="Lọc theo lớp học"><option value="">Tất cả lớp</option></select>
         </div>
 
-        <div class="card"><div class="card__head"><h3>Năng lực từng sinh viên</h3></div><div class="card__body" id="stuBox"><div class="spinner"></div></div></div>
+        <div class="grid cols-4 mb-4" id="kpiStats" aria-live="polite">
+          <div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div>
+          <div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div>
+        </div>
+
+        <div class="grid cols-2 mb-4">
+          <div class="card"><div class="card__head"><h3>Điểm trung bình theo chủ đề (%)</h3></div><div class="card__body" id="avgChart" aria-live="polite"><div class="spinner"></div></div></div>
+          <div class="card"><div class="card__head"><h3>Số bài nộp theo chủ đề</h3></div><div class="card__body" id="countChart" aria-live="polite"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="card"><div class="card__head"><h3>Năng lực từng sinh viên</h3><div class="spacer"></div><span class="badge badge--muted" id="stuCount" aria-live="polite">0 SV</span></div><div class="card__body" id="stuBox" aria-live="polite"><div class="spinner"></div></div></div>
       </main>
     </div>
   </div>
@@ -36,18 +46,88 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'analysis', title: 'Phân tích năng lực', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Phân tích năng lực' }] });
 
-    async function init() {
-      var topics = await CSApi.list('topics');
-      var problems = await CSApi.list('problems');
-      var subs = await CSApi.list('submissions');
-      var students = await CSApi.query('users', function (u) { return u.role === 'student'; });
+    var allTopics = [], publishedProblems = [], allSubs = [], allStudents = [];
 
-      // Điểm TB (%) và số bài nộp theo chủ đề (chỉ tính bài đã chấm có điểm)
+    function statCard(icon, value, label) {
+      return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>';
+    }
+
+    function showError(msg) {
+      var errHtml = '<div class="state"><div class="state__icon">⚠️</div><h4>Không nạp được dữ liệu phân tích</h4>' +
+        '<p class="text-soft">' + CSUI.esc(msg || 'Lỗi không xác định') + '</p>' +
+        '<button class="btn btn--sm" id="retryBtn" type="button">Thử lại</button></div>';
+      document.getElementById('kpiStats').innerHTML = '';
+      document.getElementById('avgChart').innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Lỗi tải biểu đồ</h4></div>';
+      document.getElementById('countChart').innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Lỗi tải biểu đồ</h4></div>';
+      document.getElementById('stuBox').innerHTML = errHtml;
+      var btn = document.getElementById('retryBtn');
+      if (btn) btn.onclick = function () {
+        document.getElementById('avgChart').innerHTML = '<div class="spinner"></div>';
+        document.getElementById('countChart').innerHTML = '<div class="spinner"></div>';
+        document.getElementById('stuBox').innerHTML = '<div class="spinner"></div>';
+        init();
+      };
+    }
+
+    async function init() {
+      try {
+        var res = await Promise.all([CSApi.list('topics'), CSApi.list('problems'), CSApi.list('submissions'), CSApi.query('users', function (u) { return u.role === 'student'; })]);
+        allTopics = res[0].filter(function (t) { return t.enabled !== false; });
+        var activeTopicIds = {};
+        allTopics.forEach(function (t) { activeTopicIds[t.id] = true; });
+        publishedProblems = res[1].filter(function (p) { return p.status === 'published' && activeTopicIds[p.topicId]; });
+        allSubs = res[2];
+        allStudents = res[3];
+
+        var classes = Array.from(new Set(allStudents.map(function (u) { return u.classId; }).filter(Boolean))).sort();
+        document.getElementById('classFilter').innerHTML = '<option value="">Tất cả lớp</option>' +
+          classes.map(function (c) { return '<option value="' + CSUI.esc(c) + '">' + CSUI.esc(c) + '</option>'; }).join('');
+        document.getElementById('classFilter').onchange = render;
+        document.getElementById('stuSearch').oninput = render;
+        render();
+      } catch (e) {
+        showError(e && e.message);
+      }
+    }
+
+    function clearFilters() {
+      document.getElementById('classFilter').value = '';
+      document.getElementById('stuSearch').value = '';
+      render();
+    }
+
+    function render() {
+      var cls = document.getElementById('classFilter').value;
+      var q = document.getElementById('stuSearch').value.trim().toLowerCase();
+      var hasFilter = !!(cls || q);
+
+      var classStudents = allStudents.filter(function (u) { return !cls || u.classId === cls; });
+      var classStudentIds = {};
+      classStudents.forEach(function (u) { classStudentIds[u.id] = true; });
+      var scopedSubs = allSubs.filter(function (s) { return !!classStudentIds[s.studentId]; });
+
+      var publishedIds = {};
+      publishedProblems.forEach(function (p) { publishedIds[p.id] = true; });
+
+      // KPI tổng quan theo lớp đang chọn
+      var gradedSubs = scopedSubs.filter(function (s) { return s.status === 'graded' && s.score != null && s.maxScore; });
+      var rejectedSubs = scopedSubs.filter(function (s) { return s.status === 'rejected'; });
+      var classAvg = gradedSubs.length
+        ? (gradedSubs.reduce(function (a, s) { return a + s.score / s.maxScore * 10; }, 0) / gradedSubs.length).toFixed(1) + '/10'
+        : '—';
+      var activeStu = classStudents.filter(function (u) { return u.status !== 'disabled'; }).length;
+      document.getElementById('kpiStats').innerHTML =
+        statCard('🎓', classStudents.length + ' (' + activeStu + ' hoạt động)', cls ? 'Sinh viên lớp ' + CSUI.esc(cls) : 'Tổng sinh viên') +
+        statCard('⭐', classAvg, 'Điểm TB (bài đã chấm)') +
+        statCard('📝', gradedSubs.length + ' / ' + rejectedSubs.length, 'Đã chấm / Bị từ chối') +
+        statCard('📚', publishedProblems.length, 'Bài phát hành (chủ đề bật)');
+
+      // Biểu đồ theo chủ đề (theo lớp đang chọn)
       var avgData = [], countData = [];
-      topics.forEach(function (t) {
-        var pIds = problems.filter(function (p) { return p.topicId === t.id; }).map(function (p) { return p.id; });
-        var inTopic = subs.filter(function (s) { return pIds.indexOf(s.problemId) !== -1; });
-        var graded = inTopic.filter(function (s) { return s.score != null && s.maxScore; });
+      allTopics.forEach(function (t) {
+        var pIds = publishedProblems.filter(function (p) { return p.topicId === t.id; }).map(function (p) { return p.id; });
+        var inTopic = scopedSubs.filter(function (s) { return pIds.indexOf(s.problemId) !== -1; });
+        var graded = inTopic.filter(function (s) { return s.status === 'graded' && s.score != null && s.maxScore; });
         var avg = graded.length ? Math.round(graded.reduce(function (a, s) { return a + s.score / s.maxScore * 100; }, 0) / graded.length) : 0;
         avgData.push({ label: t.name, value: avg, suffix: '%', color: 'var(--role-teacher)' });
         countData.push({ label: t.name, value: inTopic.length, color: 'var(--brand-600)' });
@@ -56,19 +136,39 @@
       var c = document.getElementById('countChart'); c.innerHTML = ''; CSCharts.columns(c, countData, { height: 180 });
 
       // Bảng năng lực sinh viên
+      var visibleStudents = classStudents.filter(function (u) {
+        if (!q) return true;
+        return ((u.name || '') + ' ' + (u.studentCode || '')).toLowerCase().indexOf(q) !== -1;
+      });
+      document.getElementById('stuCount').textContent = visibleStudents.length + ' / ' + allStudents.length + ' SV';
       var box = document.getElementById('stuBox');
-      if (!students.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có sinh viên</h4></div>'; return; }
-      var rows = students.map(function (u) {
-        var mine = subs.filter(function (s) { return s.studentId === u.id; });
-        var graded = mine.filter(function (s) { return s.score != null && s.maxScore; });
+      if (!visibleStudents.length) {
+        box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>' + (hasFilter ? 'Không tìm thấy sinh viên phù hợp' : 'Chưa có sinh viên') + '</h4>' +
+          (hasFilter ? '<button class="btn btn--ghost btn--sm" id="resetFilterBtn" type="button">Xóa bộ lọc</button>' : '') + '</div>';
+        var rf = document.getElementById('resetFilterBtn');
+        if (rf) rf.onclick = clearFilters;
+        return;
+      }
+
+      var rows = visibleStudents.map(function (u) {
+        var mine = allSubs.filter(function (s) { return s.studentId === u.id; });
+        var graded = mine.filter(function (s) { return s.status === 'graded' && s.score != null && s.maxScore; });
+        var rejectedCount = mine.filter(function (s) { return s.status === 'rejected'; }).length;
         var avg = graded.length ? (graded.reduce(function (a, s) { return a + s.score / s.maxScore * 10; }, 0) / graded.length) : 0;
-        var solvedIds = {}; graded.forEach(function (s) { if (s.score / s.maxScore >= 0.5) solvedIds[s.problemId] = true; });
-        var progress = problems.length ? Math.round(Object.keys(solvedIds).length / problems.length * 100) : 0;
-        return '<tr><td>' + CSUI.esc(u.name) + '</td><td>' + CSUI.esc(u.classId || '—') + '</td><td>' + mine.length + '</td>' +
-          '<td>' + avg.toFixed(1) + '/10</td><td><div class="progress" style="width:120px"><div class="progress__bar progress--success" style="width:' + progress + '%"></div></div></td>' +
-          '<td>' + progress + '%</td></tr>';
+        var solvedIds = {};
+        graded.forEach(function (s) { if (publishedIds[s.problemId] && s.score / s.maxScore >= 0.5) solvedIds[s.problemId] = true; });
+        var solvedCount = Object.keys(solvedIds).length;
+        var progress = publishedProblems.length ? Math.round(solvedCount / publishedProblems.length * 100) : 0;
+        return '<tr><td><strong>' + CSUI.esc(u.name) + '</strong><div class="text-mute text-sm">' + CSUI.esc(u.studentCode || '—') + '</div></td>' +
+          '<td>' + CSUI.esc(u.classId || '—') + '</td>' +
+          '<td>' + CSUI.statusBadge(u.status || 'active') + '</td>' +
+          '<td>' + mine.length + '</td>' +
+          '<td>' + (rejectedCount ? '<span class="badge badge--danger">' + rejectedCount + '</span>' : '<span class="text-mute">0</span>') + '</td>' +
+          '<td>' + (graded.length ? avg.toFixed(1) + '/10' : '<span class="text-mute">—</span>') + '</td>' +
+          '<td><div class="progress" style="width:120px"><div class="progress__bar progress--success" style="width:' + progress + '%"></div></div></td>' +
+          '<td>' + solvedCount + '/' + publishedProblems.length + ' (' + progress + '%)</td></tr>';
       }).join('');
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Lớp</th><th>Đã nộp</th><th>Điểm TB</th><th>Tiến độ</th><th>%</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Sinh viên</th><th scope="col">Lớp</th><th scope="col">Trạng thái</th><th scope="col">Đã nộp</th><th scope="col">Bị từ chối</th><th scope="col">Điểm TB (đã chấm)</th><th scope="col">Tiến độ</th><th scope="col">Hoàn thành</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
     }
     if (shell) init();
   </script>

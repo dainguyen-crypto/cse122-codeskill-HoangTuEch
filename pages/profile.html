@@ -25,7 +25,7 @@
               <form id="infoForm" novalidate>
                 <div class="field" id="f-name"><label>Họ tên <span class="req">*</span></label><input class="input" id="name" /><div class="error-msg">Tên tối thiểu 3 ký tự.</div></div>
                 <div class="field" id="f-email"><label>Email <span class="req">*</span></label><input class="input" id="email" type="email" /><div class="error-msg">Email không hợp lệ.</div></div>
-                <div class="field"><label>Số điện thoại</label><input class="input" id="phone" /></div>
+                <div class="field" id="f-phone"><label for="phone">Số điện thoại <span class="req">*</span></label><input class="input" id="phone" type="tel" inputmode="numeric" autocomplete="tel" required pattern="0[0-9]{9}" aria-describedby="phone-error" /><div class="error-msg" id="phone-error">Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng số 0.</div></div>
                 <button class="btn" type="submit">Lưu thay đổi</button>
               </form>
             </div></div>
@@ -34,7 +34,7 @@
               <form id="passForm" novalidate>
                 <div class="field" id="f-cur"><label>Mật khẩu hiện tại <span class="req">*</span></label><input class="input" id="cur" type="password" /><div class="error-msg">Mật khẩu hiện tại không đúng.</div></div>
                 <div class="form-row">
-                  <div class="field" id="f-new"><label>Mật khẩu mới <span class="req">*</span></label><input class="input" id="new" type="password" /><div class="error-msg">Tối thiểu 6 ký tự.</div></div>
+                  <div class="field" id="f-new"><label for="new">Mật khẩu mới <span class="req">*</span></label><input class="input" id="new" type="password" aria-describedby="new-error" /><div class="error-msg" id="new-error">Tối thiểu 6 ký tự.</div></div>
                   <div class="field" id="f-cf"><label>Nhập lại <span class="req">*</span></label><input class="input" id="cf" type="password" /><div class="error-msg">Không khớp.</div></div>
                 </div>
                 <button class="btn btn--outline" type="submit">Đổi mật khẩu</button>
@@ -78,11 +78,14 @@
     document.getElementById('infoForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       var name = document.getElementById('name').value.trim(), email = document.getElementById('email').value.trim();
+      var phone = document.getElementById('phone');
+      document.getElementById('alert1').textContent = '';
       var ok = true;
       function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); if (bad) ok = false; }
       inv('f-name', name.length < 3); inv('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+      inv('f-phone', !phone.validity.valid);
       if (!ok) return;
-      var patch = { name: name, email: email, phone: document.getElementById('phone').value, avatar: name.split(/\s+/).slice(-2).map(function (w) { return w[0]; }).join('').toUpperCase() };
+      var patch = { name: name, email: email, phone: phone.value, avatar: name.split(/\s+/).slice(-2).map(function (w) { return w[0]; }).join('').toUpperCase() };
       await CSApi.update('users', me.id, patch);
       await CSAuth.updateProfile(patch);
       document.getElementById('alert1').innerHTML = '<div class="alert alert--success">✅ Đã lưu thông tin.</div>';
@@ -92,9 +95,12 @@
     document.getElementById('passForm').addEventListener('submit', async function (e) {
       e.preventDefault();
       var cur = document.getElementById('cur').value, nw = document.getElementById('new').value, cf = document.getElementById('cf').value;
+      document.getElementById('alert2').textContent = '';
+      var reused = nw === user.password;
+      document.getElementById('new-error').textContent = reused ? 'Mật khẩu mới không được trùng với mật khẩu hiện tại.' : 'Tối thiểu 6 ký tự.';
       var ok = true;
       function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); if (bad) ok = false; }
-      inv('f-cur', cur !== user.password); inv('f-new', nw.length < 6); inv('f-cf', nw !== cf);
+      inv('f-cur', cur !== user.password); inv('f-new', reused || nw.length < 6); inv('f-cf', nw !== cf);
       if (!ok) return;
       await CSApi.update('users', me.id, { password: nw });
       user.password = nw;
