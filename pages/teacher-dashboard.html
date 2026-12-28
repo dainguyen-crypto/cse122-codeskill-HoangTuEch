@@ -24,10 +24,15 @@
 
         <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
 
-        <div class="grid cols-2" style="grid-template-columns:340px 1fr;align-items:start">
+        <div class="grid cols-2 mb-4" style="grid-template-columns:340px 1fr;align-items:start">
           <div class="card"><div class="card__head"><h3>Bài nộp theo trạng thái</h3></div><div class="card__body" id="chart"><div class="spinner"></div></div></div>
           <div class="card"><div class="card__head"><h3>Chờ chấm</h3><div class="spacer"></div><a class="btn btn--ghost btn--sm" href="teacher-grading.html">Mở trang chấm</a></div>
             <div class="card__body" id="pendingBox"><div class="spinner"></div></div></div>
+        </div>
+
+        <div class="card">
+          <div class="card__head"><h3>Bài tập chưa có bộ test</h3><div class="spacer"></div><span class="badge badge--warning" id="missingTcBadge">0 bài</span></div>
+          <div class="card__body" id="missingTcBox"><div class="spinner"></div></div>
         </div>
       </main>
     </div>
@@ -47,12 +52,14 @@
         CSApi.list('problems'),
         CSApi.list('submissions'),
         CSApi.query('users', function (u) { return u.role === 'student'; }),
-        CSApi.list('languages')
+        CSApi.list('languages'),
+        CSApi.list('testCases')
       ]);
       var problems = res[0];
       var subs = res[1];
       var students = res[2];
       var langs = res[3];
+      var testCases = res[4];
       var pending = subs.filter(function (s) { return s.status === 'pending'; })
         .sort(function (a, b) { return new Date(a.submittedAt || 0) - new Date(b.submittedAt || 0); });
 
@@ -78,18 +85,40 @@
       ], { height: 170 });
 
       var box = document.getElementById('pendingBox');
-      if (!pending.length) { box.innerHTML = '<div class="state"><div class="state__icon">✅</div><h4>Không còn bài chờ chấm</h4></div>'; return; }
-      var rows = '';
-      for (var i = 0; i < pending.length; i++) {
-        var s = pending[i];
-        var st = students.find(function (u) { return u.id === s.studentId; });
-        var pr = problems.find(function (p) { return p.id === s.problemId; });
-        var lg = langs.find(function (l) { return l.id === s.languageId; });
-        rows += '<tr><td>' + CSUI.esc(st ? st.name : 'SV #' + s.studentId) + '</td><td>' + CSUI.esc(pr ? pr.title : 'Bài #' + s.problemId) + '</td>' +
-          '<td><span class="badge badge--muted">' + CSUI.esc(lg ? lg.name : '—') + '</span></td>' +
-          '<td>' + CSUI.fmtDate(s.submittedAt) + '</td><td><a class="btn btn--sm" href="teacher-grading.html?sid=' + s.id + '">Chấm</a></td></tr>';
+      if (!pending.length) {
+        box.innerHTML = '<div class="state"><div class="state__icon">✅</div><h4>Không còn bài chờ chấm</h4></div>';
+      } else {
+        var rows = '';
+        for (var i = 0; i < pending.length; i++) {
+          var s = pending[i];
+          var st = students.find(function (u) { return u.id === s.studentId; });
+          var pr = problems.find(function (p) { return p.id === s.problemId; });
+          var lg = langs.find(function (l) { return l.id === s.languageId; });
+          rows += '<tr><td>' + CSUI.esc(st ? st.name : 'SV #' + s.studentId) + '</td><td>' + CSUI.esc(pr ? pr.title : 'Bài #' + s.problemId) + '</td>' +
+            '<td><span class="badge badge--muted">' + CSUI.esc(lg ? lg.name : '—') + '</span></td>' +
+            '<td>' + CSUI.fmtDate(s.submittedAt) + '</td><td><a class="btn btn--sm" href="teacher-grading.html?sid=' + s.id + '">Chấm</a></td></tr>';
+        }
+        box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Bài tập</th><th>Ngôn ngữ</th><th>Nộp lúc</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       }
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Bài tập</th><th>Ngôn ngữ</th><th>Nộp lúc</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+
+      // Bài tập chưa có test-case (cần bổ sung để sinh viên chạy chấm)
+      var tcCountByProblem = {};
+      testCases.forEach(function (tc) { tcCountByProblem[tc.problemId] = (tcCountByProblem[tc.problemId] || 0) + 1; });
+      var missingTc = problems.filter(function (p) { return !tcCountByProblem[p.id]; });
+      var badge = document.getElementById('missingTcBadge');
+      badge.textContent = missingTc.length + ' bài';
+      badge.className = 'badge ' + (missingTc.length ? 'badge--warning' : 'badge--success');
+      var tcBox = document.getElementById('missingTcBox');
+      if (!missingTc.length) {
+        tcBox.innerHTML = '<div class="state"><div class="state__icon">🧪</div><h4>Tất cả bài tập đều đã có bộ test</h4></div>';
+      } else {
+        tcBox.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Bài tập</th><th>Độ khó</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
+          missingTc.map(function (p) {
+            return '<tr><td><strong>' + CSUI.esc(p.title) + '</strong></td><td>' + CSUI.statusBadge(p.difficulty) + '</td>' +
+              '<td>' + CSUI.statusBadge(p.status) + '</td>' +
+              '<td><a class="btn btn--ghost btn--sm" href="teacher-test-case-build.html?problemId=' + p.id + '">+ Thêm bộ test</a></td></tr>';
+          }).join('') + '</tbody></table></div>';
+      }
 
       function stat(icon, value, label) { return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>'; }
     }
