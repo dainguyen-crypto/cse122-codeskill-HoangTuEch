@@ -6,6 +6,11 @@
   <title>Cấu hình hệ thống · CodeSkill</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    /* Cột "Hành động" có nút đổi nhãn (Tắt/Bật) nên gom về mép phải để không đẩy nút Xóa lệch */
+    table.data td .row-actions { justify-content: flex-end; }
+    table.data th:last-child, table.data td:last-child { text-align: right; }
+  </style>
 </head>
 <body data-role="admin">
   <div class="backdrop" id="backdrop"></div>

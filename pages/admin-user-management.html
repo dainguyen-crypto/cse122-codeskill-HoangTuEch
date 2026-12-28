@@ -6,6 +6,11 @@
   <title>Quản lý tài khoản · CodeSkill</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    /* Nút "Vô hiệu hóa" dài hơn "Kích hoạt" nên gom cụm nút về mép phải để cột không bị dịch */
+    table.data td .row-actions { justify-content: flex-end; }
+    table.data th:last-child, table.data td:last-child { text-align: right; }
+  </style>
 </head>
 <body data-role="admin">
   <div class="backdrop" id="backdrop"></div>
