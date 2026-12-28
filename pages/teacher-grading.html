@@ -34,6 +34,16 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="rejectModal"><div class="modal">
+    <div class="modal__head"><h3 id="rejectModalTitle">Xác nhận từ chối bài nộp</h3><button class="icon-btn" data-close type="button">×</button></div>
+    <div class="modal__body">
+      <p class="mb-2">Bạn sắp chuyển bài nộp của <strong id="rejStudent"></strong> (bài <strong id="rejProblem"></strong>) sang trạng thái <span class="badge badge--danger">Bị từ chối</span> và đặt điểm về <strong>0</strong>.</p>
+      <div class="alert alert--danger" id="rejReasonPreview"></div>
+      <p class="hint">Sinh viên sẽ nhìn thấy trạng thái Bị từ chối cùng lý do này để làm lại.</p>
+    </div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn btn--danger" id="confirmRejectBtn" type="button">Xác nhận từ chối</button></div>
+  </div></div>
+
   <div class="toast-host" id="toastHost"></div>
   <script src="../js/api.js"></script>
   <script src="../js/modules/auth.js"></script>
@@ -72,6 +82,10 @@
         }
       }
       document.getElementById('statusFilter').onchange = function () { renderList(false); };
+      document.getElementById('confirmRejectBtn').onclick = function () {
+        CSUI.closeModal('rejectModal');
+        grade('rejected');
+      };
       await renderList(false);
       if (sid && subs.some(function (s) { return s.id === sid; })) await select(sid);
       else if (filtered.length) await select(filtered[0].id);
@@ -119,15 +133,23 @@
           '<td>' + (r ? (passed ? '<span class="badge badge--success">Đạt</span>' : '<span class="badge badge--danger">Trượt</span>') : '<span class="badge badge--muted">—</span>') + '</td></tr>';
       }).join('');
 
+      var grader = current.gradedBy ? users.find(function (x) { return x.id === current.gradedBy; }) : null;
+      var statusBanner = current.status === 'rejected'
+        ? '<div class="alert alert--danger mt-2 mb-4">⛔ <div><strong>Bài nộp đã bị từ chối</strong>' + (grader ? ' bởi ' + CSUI.esc(grader.name) : '') + '. Lý do: ' + CSUI.esc(current.feedback || 'Chưa ghi lý do') + '</div></div>'
+        : (current.status === 'graded'
+          ? '<div class="alert alert--info mt-2 mb-4">✅ <div>Đã chấm <strong>' + current.score + '/' + current.maxScore + ' điểm</strong>' + (grader ? ' bởi ' + CSUI.esc(grader.name) : '') + '.</div></div>'
+          : '');
+
       document.getElementById('detail').innerHTML =
         '<div class="card mb-4"><div class="card__head"><h3>' + CSUI.esc(p ? p.title : '') + '</h3><div class="spacer"></div>' + CSUI.statusBadge(current.status) + '</div>' +
         '<div class="card__body"><p class="text-sm text-soft mb-2">Sinh viên: <strong>' + CSUI.esc(u ? u.name : '') + '</strong> · Ngôn ngữ: ' + CSUI.esc(l ? l.name : '') + ' · Nộp: ' + CSUI.fmtDate(current.submittedAt) + '</p>' +
+        statusBanner +
         '<div class="text-mute text-sm mb-2">Code đã nộp:</div><pre class="code-block">' + CSEditor.highlight(current.code) + '</pre></div></div>' +
         '<div class="card mb-4"><div class="card__head"><h3>Kết quả test</h3></div><div class="card__body"><div class="table-wrap"><table class="data"><thead><tr><th>Ca</th><th>Input</th><th>Expected</th><th>Actual</th><th>Kết quả</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="text-center text-mute">Chưa có dữ liệu test</td></tr>') + '</tbody></table></div></div></div>' +
         '<div class="card"><div class="card__head"><h3>Cho điểm</h3><div class="spacer"></div><span class="badge badge--brand">Tối đa ' + current.maxScore + '</span></div>' +
-        '<div class="card__body"><form id="gradeForm">' +
-          '<div class="field" id="f-score"><label>Điểm <span class="req">*</span></label><input class="input" id="score" type="number" min="0" max="' + current.maxScore + '" value="' + (current.score == null ? 0 : current.score) + '" /><div class="error-msg">Điểm phải từ 0 đến ' + current.maxScore + '.</div></div>' +
-          '<div class="field"><label>Nhận xét</label><textarea class="textarea" id="feedback">' + CSUI.esc(current.feedback || '') + '</textarea></div>' +
+        '<div class="card__body"><form id="gradeForm" novalidate>' +
+          '<div class="field" id="f-score"><label>Điểm <span class="req">*</span></label><input class="input" id="score" type="number" min="0" max="' + current.maxScore + '" step="0.5" value="' + (current.score == null ? '' : current.score) + '" placeholder="Nhập điểm từ 0 đến ' + current.maxScore + '" /><div class="error-msg">Điểm bắt buộc nhập và phải từ 0 đến ' + current.maxScore + '.</div></div>' +
+          '<div class="field" id="f-feedback"><label>Nhận xét / Lý do từ chối</label><textarea class="textarea" id="feedback" placeholder="Ghi nhận xét về thuật toán, phong cách code hoặc lý do từ chối...">' + CSUI.esc(current.feedback || '') + '</textarea><div class="error-msg">Bắt buộc nhập lý do rõ ràng khi từ chối bài nộp.</div></div>' +
           '<div class="flex gap-2" style="flex-wrap:wrap"><button class="btn btn--success" type="button" id="saveGrade">💾 Lưu điểm</button>' +
           '<button class="btn btn--ghost" type="button" id="adjust">✎ Điều chỉnh điểm</button>' +
           '<button class="btn btn--danger" type="button" id="reject">⛔ Từ chối bài</button></div>' +
@@ -135,19 +157,46 @@
 
       document.getElementById('saveGrade').onclick = function () { grade('graded'); };
       document.getElementById('adjust').onclick = function () { document.getElementById('score').focus(); CSUI.toast('Sửa điểm rồi nhấn "Lưu điểm"', 'info'); };
-      document.getElementById('reject').onclick = function () { grade('rejected'); };
+      document.getElementById('reject').onclick = function () { openRejectConfirm(u, p); };
+    }
+
+    function openRejectConfirm(u, p) {
+      var feedback = document.getElementById('feedback').value.trim();
+      var fbWrap = document.getElementById('f-feedback');
+      fbWrap.classList.toggle('invalid', !feedback);
+      if (!feedback) {
+        document.getElementById('feedback').focus();
+        CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error');
+        return;
+      }
+      document.getElementById('rejStudent').textContent = u ? u.name : ('SV #' + current.studentId);
+      document.getElementById('rejProblem').textContent = p ? p.title : ('Bài #' + current.problemId);
+      document.getElementById('rejReasonPreview').textContent = 'Lý do: ' + feedback;
+      CSUI.openModal('rejectModal');
     }
 
     async function grade(status) {
       var max = current.maxScore;
-      var score = Number(document.getElementById('score').value);
+      var scoreRaw = document.getElementById('score').value.trim();
+      var score = Number(scoreRaw);
       var feedback = document.getElementById('feedback').value.trim();
-      if (status === 'rejected' && !feedback) { CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error'); return; }
-      if (!(score >= 0 && score <= max)) { document.getElementById('f-score').classList.add('invalid'); return; }
-      document.getElementById('f-score').classList.remove('invalid');
+      var fbWrap = document.getElementById('f-feedback');
+      var scWrap = document.getElementById('f-score');
+
+      if (status === 'rejected') {
+        fbWrap.classList.toggle('invalid', !feedback);
+        if (!feedback) { document.getElementById('feedback').focus(); CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error'); return; }
+        scWrap.classList.remove('invalid');
+      } else {
+        fbWrap.classList.remove('invalid');
+        var badScore = !scoreRaw || !Number.isFinite(score) || score < 0 || score > max;
+        scWrap.classList.toggle('invalid', badScore);
+        if (badScore) { document.getElementById('score').focus(); return; }
+      }
+
       await CSApi.update('submissions', current.id, { status: status, score: status === 'rejected' ? 0 : score, feedback: feedback, gradedBy: CSAuth.current().id });
-      CSUI.toast(status === 'rejected' ? 'Đã từ chối bài nộp' : 'Đã lưu điểm', 'success');
-      await renderList(); select(current.id);
+      CSUI.toast(status === 'rejected' ? 'Đã chuyển bài nộp sang trạng thái Bị từ chối' : 'Đã lưu điểm', status === 'rejected' ? 'warning' : 'success');
+      await renderList(true); select(current.id);
     }
     if (shell) init();
   </script>
