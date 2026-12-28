@@ -80,6 +80,21 @@
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Đóng</button></div>
   </div></div>
 
+  <!-- Modal xác nhận xóa / lưu trữ -->
+  <div class="modal-backdrop" id="delModal"><div class="modal">
+    <div class="modal__head"><h3 id="delModalTitle">Xóa bài tập</h3><button class="icon-btn" data-close type="button">×</button></div>
+    <div class="modal__body">
+      <p class="mb-2">Bạn sắp xóa bài tập <strong id="delTargetTitle"></strong>.</p>
+      <p class="alert alert--danger" id="delRefMsg" style="display:none"></p>
+      <p class="hint" id="delRefHint"></p>
+    </div>
+    <div class="modal__foot">
+      <button class="btn btn--ghost" data-close type="button">Hủy</button>
+      <button class="btn" id="delArchiveBtn" type="button">Lưu trữ thay vì xóa</button>
+      <button class="btn btn--danger" id="delOkBtn" type="button">Xóa vĩnh viễn</button>
+    </div>
+  </div></div>
+
   <div class="toast-host" id="toastHost"></div>
   <script src="../js/api.js"></script>
   <script src="../js/modules/auth.js"></script>
@@ -88,7 +103,7 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'problems', title: 'Quản lý bài tập', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Quản lý bài tập' }] });
 
-    var problems = [], topics = [], difficulties = [], languages = [];
+    var problems = [], topics = [], difficulties = [], languages = [], testCaseCounts = {}, pendingDelId = null;
 
     function toSlug(str) {
       return String(str || '').toLowerCase()
@@ -113,9 +128,17 @@
       ['search', 'topicFilter', 'diffFilter', 'statusFilter'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
       document.getElementById('addBtn').onclick = function () { openEdit(null); };
       document.getElementById('saveBtn').onclick = save;
+      document.getElementById('delOkBtn').onclick = confirmDel;
+      document.getElementById('delArchiveBtn').onclick = archiveInstead;
       await reload();
     }
-    async function reload() { problems = await CSApi.list('problems'); render(); }
+    async function reload() {
+      var res = await Promise.all([CSApi.list('problems'), CSApi.list('testCases')]);
+      problems = res[0];
+      testCaseCounts = {};
+      res[1].forEach(function (tc) { testCaseCounts[tc.problemId] = (testCaseCounts[tc.problemId] || 0) + 1; });
+      render();
+    }
 
     function render() {
       var q = document.getElementById('search').value.trim().toLowerCase();
@@ -125,23 +148,27 @@
       });
       var box = document.getElementById('tableBox');
       if (!list.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài tập</h4></div>'; return; }
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Chủ đề</th><th>Độ khó</th><th>Điểm</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Chủ đề</th><th>Độ khó</th><th>Điểm</th><th>Bộ test</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
         list.map(function (p) {
           var t = topics.find(function (x) { return x.id === p.topicId; });
+          var tcCount = testCaseCounts[p.id] || 0;
+          var tcBadge = tcCount
+            ? '<a class="badge badge--info" href="teacher-test-case-build.html?problemId=' + p.id + '">' + tcCount + ' ca</a>'
+            : '<a class="badge badge--warning" href="teacher-test-case-build.html?problemId=' + p.id + '">Chưa có</a>';
           return '<tr><td><strong>' + CSUI.esc(p.title) + '</strong></td><td>' + CSUI.esc(t ? t.name : '') + '</td>' +
-            '<td>' + CSUI.statusBadge(p.difficulty) + '</td><td>' + p.points + '</td><td>' + CSUI.statusBadge(p.status) + '</td>' +
+            '<td>' + CSUI.statusBadge(p.difficulty) + '</td><td>' + p.points + '</td><td>' + tcBadge + '</td><td>' + CSUI.statusBadge(p.status) + '</td>' +
             '<td><div class="row-actions">' +
-              '<button class="btn btn--ghost btn--sm" data-view="' + p.id + '">Xem</button>' +
-              '<button class="btn btn--ghost btn--sm" data-edit="' + p.id + '">Sửa</button>' +
-              '<button class="btn btn--ghost btn--sm" data-toggle="' + p.id + '">' + (p.status === 'archived' ? 'Phát hành' : 'Lưu trữ') + '</button>' +
-              '<button class="btn btn--danger btn--sm" data-del="' + p.id + '">Xóa</button>' +
+              '<button class="btn btn--ghost btn--sm" type="button" data-view="' + p.id + '">Xem</button>' +
+              '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + p.id + '">Sửa</button>' +
+              '<button class="btn btn--ghost btn--sm" type="button" data-toggle="' + p.id + '">' + (p.status === 'archived' ? 'Phát hành' : 'Lưu trữ') + '</button>' +
+              '<button class="btn btn--danger btn--sm" type="button" data-del="' + p.id + '">Xóa</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
 
       CSUI.$$('[data-view]').forEach(function (b) { b.onclick = function () { view(Number(b.dataset.view)); }; });
       CSUI.$$('[data-edit]').forEach(function (b) { b.onclick = function () { openEdit(Number(b.dataset.edit)); }; });
       CSUI.$$('[data-toggle]').forEach(function (b) { b.onclick = function () { toggle(Number(b.dataset.toggle)); }; });
-      CSUI.$$('[data-del]').forEach(function (b) { b.onclick = function () { del(Number(b.dataset.del)); }; });
+      CSUI.$$('[data-del]').forEach(function (b) { b.onclick = function () { openDelDialog(Number(b.dataset.del)); }; });
     }
 
     function openEdit(id) {
@@ -202,9 +229,58 @@
       CSUI.toast(next === 'archived' ? 'Đã lưu trữ bài tập' : 'Đã phát hành bài tập', 'info'); await reload();
     }
 
-    async function del(id) {
-      if (!confirm('Khuyến nghị dùng "Lưu trữ" thay vì xóa. Bạn chắc chắn muốn XÓA vĩnh viễn bài tập này?')) return;
-      await CSApi.remove('problems', id); CSUI.toast('Đã xóa bài tập', 'warning'); await reload();
+    async function countProblemRefs(id) {
+      var res = await Promise.all([CSApi.list('testCases'), CSApi.list('submissions')]);
+      var hits = [];
+      var tcCount = res[0].filter(function (x) { return x.problemId === id; }).length;
+      var subCount = res[1].filter(function (x) { return x.problemId === id; }).length;
+      if (tcCount) hits.push(tcCount + ' test-case');
+      if (subCount) hits.push(subCount + ' bài nộp');
+      return hits;
+    }
+
+    async function openDelDialog(id) {
+      var p = problems.find(function (x) { return x.id === id; });
+      if (!p) return;
+      pendingDelId = id;
+      var hits = await countProblemRefs(id);
+      var blocked = hits.length > 0;
+      document.getElementById('delTargetTitle').textContent = p.title;
+      var msg = document.getElementById('delRefMsg');
+      msg.textContent = blocked ? 'Đang được tham chiếu bởi ' + hits.join(' và ') + '.' : '';
+      msg.style.display = blocked ? 'flex' : 'none';
+      document.getElementById('delRefHint').textContent = blocked
+        ? 'Xóa vĩnh viễn sẽ làm mồ côi các dữ liệu trên. Hãy dùng "Lưu trữ thay vì xóa" để ẩn bài tập an toàn.'
+        : 'Bài tập chưa có test-case hoặc bài nộp tham chiếu. Bạn vẫn có thể lưu trữ thay vì xóa vĩnh viễn.';
+      document.getElementById('delOkBtn').disabled = blocked;
+      var archBtn = document.getElementById('delArchiveBtn');
+      archBtn.disabled = p.status === 'archived';
+      archBtn.textContent = p.status === 'archived' ? 'Đã ở trạng thái Lưu trữ' : 'Lưu trữ thay vì xóa';
+      CSUI.openModal('delModal');
+    }
+
+    async function confirmDel() {
+      if (pendingDelId == null) return;
+      var hits = await countProblemRefs(pendingDelId);
+      if (hits.length) {
+        await openDelDialog(pendingDelId);
+        CSUI.toast('Vẫn còn ' + hits.join(' và ') + ' tham chiếu bài tập này.', 'error');
+        return;
+      }
+      await CSApi.remove('problems', pendingDelId);
+      pendingDelId = null;
+      CSUI.closeModal('delModal');
+      CSUI.toast('Đã xóa bài tập', 'warning');
+      await reload();
+    }
+
+    async function archiveInstead() {
+      if (pendingDelId == null) return;
+      await CSApi.update('problems', pendingDelId, { status: 'archived' });
+      pendingDelId = null;
+      CSUI.closeModal('delModal');
+      CSUI.toast('Đã lưu trữ bài tập thay vì xóa', 'success');
+      await reload();
     }
 
     function view(id) {
