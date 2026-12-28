@@ -21,6 +21,7 @@
           <div class="card">
             <div class="card__head"><h3>Bài nộp</h3></div>
             <div class="card__body">
+              <input class="input mb-2" id="subSearch" placeholder="🔍 Tìm SV hoặc bài tập..." />
               <select class="select mb-4" id="statusFilter">
                 <option value="pending">Chờ chấm</option><option value="graded">Đã chấm</option>
                 <option value="rejected">Bị từ chối</option><option value="">Tất cả</option>
@@ -68,32 +69,55 @@
       sel.value = curVal;
     }
 
+    function showError(targetId, msg, retryFn) {
+      var el = document.getElementById(targetId);
+      el.innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Không nạp được dữ liệu bài nộp</h4>' +
+        '<p class="text-soft">' + CSUI.esc(msg || 'Lỗi không xác định') + '</p>' +
+        '<button class="btn btn--sm" data-retry type="button">Thử lại</button></div>';
+      var btn = el.querySelector('[data-retry]');
+      if (btn) btn.onclick = function () { el.innerHTML = '<div class="spinner"></div>'; retryFn(); };
+    }
+
     async function init() {
-      users = await CSApi.list('users');
-      students = users.filter(function (u) { return u.role === 'student'; });
-      problems = await CSApi.list('problems');
-      langs = await CSApi.list('languages');
-      subs = await CSApi.list('submissions');
-      var sid = Number(new URLSearchParams(location.search).get('sid'));
-      if (sid) {
-        var target = subs.find(function (s) { return s.id === sid; });
-        if (target && document.getElementById('statusFilter').value && document.getElementById('statusFilter').value !== target.status) {
-          document.getElementById('statusFilter').value = target.status;
+      try {
+        var res = await Promise.all([CSApi.list('users'), CSApi.list('problems'), CSApi.list('languages'), CSApi.list('submissions')]);
+        users = res[0];
+        students = users.filter(function (u) { return u.role === 'student'; });
+        problems = res[1];
+        langs = res[2];
+        subs = res[3];
+        var sid = Number(new URLSearchParams(location.search).get('sid'));
+        if (sid) {
+          var target = subs.find(function (s) { return s.id === sid; });
+          if (target && document.getElementById('statusFilter').value && document.getElementById('statusFilter').value !== target.status) {
+            document.getElementById('statusFilter').value = target.status;
+          }
         }
+        document.getElementById('statusFilter').onchange = function () { renderList(false); };
+        document.getElementById('subSearch').oninput = function () { renderList(false); };
+        document.getElementById('confirmRejectBtn').onclick = function () {
+          CSUI.closeModal('rejectModal');
+          grade('rejected');
+        };
+        await renderList(false);
+        if (sid && subs.some(function (s) { return s.id === sid; })) await select(sid);
+        else if (filtered.length) await select(filtered[0].id);
+      } catch (e) {
+        showError('subList', e && e.message, init);
       }
-      document.getElementById('statusFilter').onchange = function () { renderList(false); };
-      document.getElementById('confirmRejectBtn').onclick = function () {
-        CSUI.closeModal('rejectModal');
-        grade('rejected');
-      };
-      await renderList(false);
-      if (sid && subs.some(function (s) { return s.id === sid; })) await select(sid);
-      else if (filtered.length) await select(filtered[0].id);
     }
 
     function paintList() {
       var host = document.getElementById('subList');
-      if (!filtered.length) { host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp</h4></div>'; return; }
+      var q = document.getElementById('subSearch').value.trim();
+      var st = document.getElementById('statusFilter').value;
+      if (!filtered.length) {
+        host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp</h4>' +
+          ((q || st) ? '<button class="btn btn--ghost btn--sm" id="resetSubFilter" type="button">Xem tất cả bài nộp</button>' : '') + '</div>';
+        var rf = document.getElementById('resetSubFilter');
+        if (rf) rf.onclick = function () { document.getElementById('subSearch').value = ''; document.getElementById('statusFilter').value = ''; renderList(false); };
+        return;
+      }
       host.innerHTML = filtered.map(function (s) {
         var u = students.find(function (x) { return x.id === s.studentId; });
         var p = problems.find(function (x) { return x.id === s.problemId; });
@@ -107,11 +131,23 @@
     }
 
     async function renderList(refetch) {
-      if (refetch !== false) subs = await CSApi.list('submissions');
-      updateFilterCounts();
-      var st = document.getElementById('statusFilter').value;
-      filtered = subs.filter(function (s) { return !st || s.status === st; }).sort(function (a, b) { return b.id - a.id; });
-      paintList();
+      try {
+        if (refetch !== false) subs = await CSApi.list('submissions');
+        updateFilterCounts();
+        var st = document.getElementById('statusFilter').value;
+        var q = document.getElementById('subSearch').value.trim().toLowerCase();
+        filtered = subs.filter(function (s) {
+          if (st && s.status !== st) return false;
+          if (!q) return true;
+          var u = students.find(function (x) { return x.id === s.studentId; });
+          var p = problems.find(function (x) { return x.id === s.problemId; });
+          var hay = ((u ? u.name : '') + ' ' + (p ? p.title : '')).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        }).sort(function (a, b) { return b.id - a.id; });
+        paintList();
+      } catch (e) {
+        showError('subList', e && e.message, function () { renderList(true); });
+      }
     }
 
     async function select(sid) {
@@ -121,8 +157,18 @@
       var u = students.find(function (x) { return x.id === current.studentId; });
       var p = problems.find(function (x) { return x.id === current.problemId; });
       var l = langs.find(function (x) { return x.id === current.languageId; });
-      var cases = await CSApi.query('testCases', function (t) { return t.problemId === current.problemId; });
-      var results = await CSApi.query('submissionResults', function (r) { return r.submissionId === sid; });
+      var cases, results;
+      try {
+        var fetched = await Promise.all([
+          CSApi.query('testCases', function (t) { return t.problemId === current.problemId; }),
+          CSApi.query('submissionResults', function (r) { return r.submissionId === sid; })
+        ]);
+        cases = fetched[0];
+        results = fetched[1];
+      } catch (e) {
+        showError('detail', e && e.message, function () { select(sid); });
+        return;
+      }
 
       var rows = cases.map(function (tc, i) {
         var r = results.find(function (x) { return x.testCaseId === tc.id; });
@@ -194,9 +240,13 @@
         if (badScore) { document.getElementById('score').focus(); return; }
       }
 
-      await CSApi.update('submissions', current.id, { status: status, score: status === 'rejected' ? 0 : score, feedback: feedback, gradedBy: CSAuth.current().id });
-      CSUI.toast(status === 'rejected' ? 'Đã chuyển bài nộp sang trạng thái Bị từ chối' : 'Đã lưu điểm', status === 'rejected' ? 'warning' : 'success');
-      await renderList(true); select(current.id);
+      try {
+        await CSApi.update('submissions', current.id, { status: status, score: status === 'rejected' ? 0 : score, feedback: feedback, gradedBy: CSAuth.current().id });
+        CSUI.toast(status === 'rejected' ? 'Đã chuyển bài nộp sang trạng thái Bị từ chối' : 'Đã lưu điểm', status === 'rejected' ? 'warning' : 'success');
+        await renderList(true); select(current.id);
+      } catch (e) {
+        CSUI.toast('Không lưu được kết quả chấm: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
     if (shell) init();
   </script>
