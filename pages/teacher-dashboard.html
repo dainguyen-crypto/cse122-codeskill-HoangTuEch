@@ -22,17 +22,17 @@
             <a class="btn" href="teacher-problem-manage.html">+ Quản lý bài tập</a>
           </div></div>
 
-        <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
+        <div class="grid cols-4 mb-4" id="stats" aria-live="polite"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
 
         <div class="grid cols-2 mb-4" style="grid-template-columns:340px 1fr;align-items:start">
-          <div class="card"><div class="card__head"><h3>Bài nộp theo trạng thái</h3></div><div class="card__body" id="chart"><div class="spinner"></div></div></div>
+          <div class="card"><div class="card__head"><h3>Bài nộp theo trạng thái</h3></div><div class="card__body" id="chart" aria-live="polite"><div class="spinner"></div></div></div>
           <div class="card"><div class="card__head"><h3>Chờ chấm</h3><div class="spacer"></div><a class="btn btn--ghost btn--sm" href="teacher-grading.html">Mở trang chấm</a></div>
-            <div class="card__body" id="pendingBox"><div class="spinner"></div></div></div>
+            <div class="card__body" id="pendingBox" aria-live="polite"><div class="spinner"></div></div></div>
         </div>
 
         <div class="card">
-          <div class="card__head"><h3>Bài tập chưa có bộ test</h3><div class="spacer"></div><span class="badge badge--warning" id="missingTcBadge">0 bài</span></div>
-          <div class="card__body" id="missingTcBox"><div class="spinner"></div></div>
+          <div class="card__head"><h3>Bài tập chưa có bộ test</h3><div class="spacer"></div><span class="badge badge--warning" id="missingTcBadge" aria-live="polite">0 bài</span></div>
+          <div class="card__body" id="missingTcBox" aria-live="polite"><div class="spinner"></div></div>
         </div>
       </main>
     </div>
@@ -47,14 +47,36 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'dashboard', title: 'Dashboard lớp', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Dashboard' }] });
 
+    function showError(msg) {
+      document.getElementById('stats').innerHTML = '';
+      document.getElementById('chart').innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Lỗi tải biểu đồ</h4></div>';
+      document.getElementById('pendingBox').innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Không nạp được dữ liệu dashboard</h4>' +
+        '<p class="text-soft">' + CSUI.esc(msg || 'Lỗi không xác định') + '</p>' +
+        '<button class="btn btn--sm" id="retryBtn" type="button">Thử lại</button></div>';
+      document.getElementById('missingTcBox').innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Lỗi tải danh sách</h4></div>';
+      var btn = document.getElementById('retryBtn');
+      if (btn) btn.onclick = function () {
+        document.getElementById('chart').innerHTML = '<div class="spinner"></div>';
+        document.getElementById('pendingBox').innerHTML = '<div class="spinner"></div>';
+        document.getElementById('missingTcBox').innerHTML = '<div class="spinner"></div>';
+        init();
+      };
+    }
+
     async function init() {
-      var res = await Promise.all([
-        CSApi.list('problems'),
-        CSApi.list('submissions'),
-        CSApi.query('users', function (u) { return u.role === 'student'; }),
-        CSApi.list('languages'),
-        CSApi.list('testCases')
-      ]);
+      var res;
+      try {
+        res = await Promise.all([
+          CSApi.list('problems'),
+          CSApi.list('submissions'),
+          CSApi.query('users', function (u) { return u.role === 'student'; }),
+          CSApi.list('languages'),
+          CSApi.list('testCases')
+        ]);
+      } catch (e) {
+        showError(e && e.message);
+        return;
+      }
       var problems = res[0];
       var subs = res[1];
       var students = res[2];
@@ -96,9 +118,9 @@
           var lg = langs.find(function (l) { return l.id === s.languageId; });
           rows += '<tr><td>' + CSUI.esc(st ? st.name : 'SV #' + s.studentId) + '</td><td>' + CSUI.esc(pr ? pr.title : 'Bài #' + s.problemId) + '</td>' +
             '<td><span class="badge badge--muted">' + CSUI.esc(lg ? lg.name : '—') + '</span></td>' +
-            '<td>' + CSUI.fmtDate(s.submittedAt) + '</td><td><a class="btn btn--sm" href="teacher-grading.html?sid=' + s.id + '">Chấm</a></td></tr>';
+            '<td>' + CSUI.fmtDate(s.submittedAt) + '</td><td><a class="btn btn--sm" href="teacher-grading.html?sid=' + s.id + '" aria-label="Chấm bài của ' + CSUI.esc(st ? st.name : 'SV #' + s.studentId) + '">Chấm</a></td></tr>';
         }
-        box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Bài tập</th><th>Ngôn ngữ</th><th>Nộp lúc</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+        box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Sinh viên</th><th scope="col">Bài tập</th><th scope="col">Ngôn ngữ</th><th scope="col">Nộp lúc</th><th scope="col">Hành động</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
       }
 
       // Bài tập chưa có test-case (cần bổ sung để sinh viên chạy chấm)
@@ -112,11 +134,11 @@
       if (!missingTc.length) {
         tcBox.innerHTML = '<div class="state"><div class="state__icon">🧪</div><h4>Tất cả bài tập đều đã có bộ test</h4></div>';
       } else {
-        tcBox.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Bài tập</th><th>Độ khó</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
+        tcBox.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Bài tập</th><th scope="col">Độ khó</th><th scope="col">Trạng thái</th><th scope="col">Hành động</th></tr></thead><tbody>' +
           missingTc.map(function (p) {
             return '<tr><td><strong>' + CSUI.esc(p.title) + '</strong></td><td>' + CSUI.statusBadge(p.difficulty) + '</td>' +
               '<td>' + CSUI.statusBadge(p.status) + '</td>' +
-              '<td><a class="btn btn--ghost btn--sm" href="teacher-test-case-build.html?problemId=' + p.id + '">+ Thêm bộ test</a></td></tr>';
+              '<td><a class="btn btn--ghost btn--sm" href="teacher-test-case-build.html?problemId=' + p.id + '" aria-label="Thêm bộ test cho ' + CSUI.esc(p.title) + '">+ Thêm bộ test</a></td></tr>';
           }).join('') + '</tbody></table></div>';
       }
 
