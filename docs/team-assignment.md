@@ -51,7 +51,8 @@
 - **Một commit = một bước logic.** Đừng dồn nhiều màn vào một commit.
 
 ## 3. Bảng Trello/Jira/Notion
-**Cột:** TỒN ĐỌNG · CẦN LÀM · ĐANG LÀM · CHỜ DUYỆT · HOÀN THÀNH.
+- **Bảng Trello công khai (§17):** https://trello.com/b/qSFoBq6W/cse122btl-codeskill-hoangtuech
+- **5 cột:** `TỒN ĐỌNG` · `CẦN LÀM` · `ĐANG LÀM` · `CHỜ DUYỆT` · `HOÀN THÀNH`.
 
 **Mỗi task gồm:** Mã task · File · Người phụ trách · Deadline · Branch · Link PR/commit · Link OBS.
 
@@ -85,4 +86,5 @@
 - ⚠️ **Phát hiện khi làm CS-11:** lỗi "topic không lọc `enabled`" (A1) tưởng đã xử lý ở đợt 24/12 nhưng thực tế `git log -S"enabled" -- pages/student-dashboard.html` chỉ trỏ về commit nhập màn `81cb78c` — nghĩa là màn dashboard **chưa từng** được lọc. Đã sửa trong commit `3aa4b14`.
 - ✅ **28/12 — SV3 hoàn thiện 5 nhánh Giảng viên (PR #14–#18) & nút chuyển Sáng/Tối menu (PR #19):** toàn bộ đã được review, merge vào `dev`, kiểm thử trực tiếp trên trình duyệt (0 lỗi console) và gộp lên `main` qua PR #12 (`bbd8982`) và PR #20 (`35a673b`).
 - ✅ **29/12 — Mockup Figma công khai:** Đã dựng file [CodeSkill - CSE122 UI Mockups](https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups) gồm 3 trang (Design System & Sitemap, 20 khung Desktop đủ 4 vai trò + Dùng chung, 5 màn Mobile 390px + Dark Mode + 9 trạng thái §7), đã xác nhận quyền xem công khai (`Anyone with the link can view`) và cập nhật vào `design/figma-link.txt`, `README.md`, `docs/`.
-- ⏳ **Cả nhóm còn lại:** xuất ảnh PNG từ Figma bỏ vào `design/mockups/`, dựng bảng Trello/Jira/Notion thật với 5 cột (§17), điền 4 ô nộp bài trên LMS, quay video OBS theo mẫu tên §18 (`assets/videos/` hoặc gắn link Drive/YouTube).
+- ✅ **29/12 — Bảng Trello 5 cột công khai (§17):** Đã hoàn thiện bảng [CSE122_BTL – CodeSkill (HoangTuEch)](https://trello.com/b/qSFoBq6W/cse122btl-codeskill-hoangtuech) ở chế độ công khai với đủ 5 cột (`TỒN ĐỌNG` → `CẦN LÀM` → `ĐANG LÀM` → `CHỜ DUYỆT` → `HOÀN THÀNH`), 7 nhãn thành viên/hạng mục, 23 thẻ bám sát tiến độ GitHub/Figma (gắn link PR/commit, checklist nghiệm thu & ô gắn link Video OBS).
+- ⏳ **Cả nhóm còn lại:** xuất ảnh PNG từ Figma bỏ vào `design/mockups/`, cập nhật họ tên/MSSV thật của 3 thành viên, điền 4 ô nộp bài trên LMS, quay video OBS theo mẫu tên §18 (`assets/videos/` hoặc gắn link Drive/YouTube lên Trello & `README.md`).

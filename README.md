@@ -12,6 +12,8 @@ CodeSkill kết nối 4 vai trò: **Khách · Sinh viên · Giảng viên · Qu�
   - Trang 1: Design System (Variables, Typography, Component Library) & Sitemap 26 màn hình
   - Trang 2: Desktop Mockups (1440px) cho đủ 4 vai trò + Dùng chung
   - Trang 3: Responsive Mobile (390px), Dark Mode & 9 trạng thái bắt buộc (§7)
+- **Bảng Trello quản lý công việc (§17, Công khai):** https://trello.com/b/qSFoBq6W/cse122btl-codeskill-hoangtuech
+  - Đủ 5 cột: `TỒN ĐỌNG` → `CẦN LÀM` → `ĐANG LÀM` → `CHỜ DUYỆT` → `HOÀN THÀNH`, gắn nhãn theo thành viên/hạng mục, link PR/commit, link Figma và checklist nghiệm thu
 - **Chi tiết thiết kế:** [`design/figma-link.txt`](design/figma-link.txt)
 
 ---

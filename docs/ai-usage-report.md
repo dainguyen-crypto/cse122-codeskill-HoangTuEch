@@ -3,7 +3,7 @@
 Tài liệu này công bố việc sử dụng AI trong quá trình thực hiện bài tập lớn, theo mục 14 của đặc tả.
 
 ## 1. Công cụ AI đã dùng
-- Trợ lý AI lập trình (chat/code assistant, Antigravity kèm Figma MCP) hỗ trợ: phân tích đặc tả, thiết kế cấu trúc, sinh khung HTML/CSS/JS, rà soát lỗi logic trên các màn Giảng viên, bổ sung nút chuyển Sáng/Tối ở menu và dựng bản thiết kế Figma 3 trang ([CodeSkill - CSE122 UI Mockups](https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups)).
+- Trợ lý AI lập trình (chat/code assistant, Antigravity kèm Figma MCP và Trello MCP) hỗ trợ: phân tích đặc tả, thiết kế cấu trúc, sinh khung HTML/CSS/JS, rà soát lỗi logic trên các màn Giảng viên, bổ sung nút chuyển Sáng/Tối ở menu, dựng bản thiết kế Figma 3 trang ([CodeSkill - CSE122 UI Mockups](https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups)) và tổ chức bảng Trello 5 cột theo tiến độ thực tế (https://trello.com/b/qSFoBq6W/cse122btl-codeskill-hoangtuech).
 - Toàn bộ mã nguồn và mockup Figma đều do nhóm **đọc hiểu, kiểm thử trực tiếp trên trình duyệt, chỉnh sửa thủ công và xác nhận quyền chia sẻ công khai**; không sao chép mù quáng.
 
 ## 2. Prompt chính
@@ -57,8 +57,8 @@ Tài liệu này công bố việc sử dụng AI trong quá trình thực hiệ
 ## 8. Trạng thái hoàn thiện & việc chưa làm (ghi trung thực)
 - ✅ Đã có repo GitHub với đầy đủ nhánh `main` / `dev` / `feature/*`, 20 Pull Request và lịch sử review chéo của các thành viên.
 - ✅ Đã có file mockup Figma công khai 3 trang ([CodeSkill - CSE122 UI Mockups](https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups)), lưu chi tiết trong `design/figma-link.txt`.
+- ✅ Đã hoàn thiện bảng Trello 5 cột công khai (§17) gắn link PR/commit, Figma và checklist nghiệm thu: https://trello.com/b/qSFoBq6W/cse122btl-codeskill-hoangtuech.
 - ⏳ Chưa xuất ảnh PNG tĩnh từ Figma vào `design/mockups/`.
-- ⏳ Chưa dựng bảng Trello/Jira/Notion 5 cột gắn link PR và video OBS.
 - ⏳ Chưa quay video OBS giảng giải cho từng màn hình.
 
 > Nhóm cam kết chỉ báo cáo "đã chạy thử / đã tạo PR / đã quay OBS" khi thực sự hoàn thành.
