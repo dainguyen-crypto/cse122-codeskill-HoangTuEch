@@ -64,6 +64,7 @@
     }
     document.getElementById('lightBtn').onclick = function () { CSUI.applyTheme('light'); markTheme(); CSUI.toast('Đã chuyển sang giao diện sáng', 'info'); };
     document.getElementById('darkBtn').onclick = function () { CSUI.applyTheme('dark'); markTheme(); CSUI.toast('Đã chuyển sang giao diện tối', 'info'); };
+    document.addEventListener('codeskill:themechange', markTheme);
 
     var fontSel = document.getElementById('fontSelect');
     fontSel.value = localStorage.getItem('codeskill_fontsize') || '14px';
