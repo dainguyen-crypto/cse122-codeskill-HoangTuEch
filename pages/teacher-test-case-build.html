@@ -19,37 +19,37 @@
 
         <div class="card mb-4"><div class="card__body">
           <div class="toolbar">
-            <div class="grow"><label class="text-sm text-mute">Chọn bài tập</label><select class="select" id="problemSelect"></select></div>
+            <div class="grow"><label class="text-sm text-mute" for="problemSelect">Chọn bài tập</label><select class="select" id="problemSelect"></select></div>
             <div style="align-self:flex-end" class="flex gap-2">
               <button class="btn btn--ghost" id="verifyBtn" type="button">▶ Chạy thử với đáp án mẫu</button>
               <button class="btn" id="addBtn" type="button">+ Thêm test-case</button>
             </div>
           </div>
-          <div id="warn"></div>
+          <div id="warn" aria-live="polite"></div>
         </div></div>
 
-        <div class="card"><div class="card__head"><h3>Danh sách test-case</h3><div class="spacer"></div><span class="badge badge--warning" id="suiteStatus">Đang chờ</span><span class="badge badge--muted" id="count">0</span></div>
-          <div class="card__body" id="tableBox"><div class="spinner"></div></div></div>
+        <div class="card"><div class="card__head"><h3>Danh sách test-case</h3><div class="spacer"></div><span class="badge badge--warning" id="suiteStatus" aria-live="polite">Đang chờ</span><span class="badge badge--muted" id="count" aria-live="polite">0</span></div>
+          <div class="card__body" id="tableBox" aria-live="polite"><div class="spinner"></div></div></div>
       </main>
     </div>
   </div>
 
-  <div class="modal-backdrop" id="editModal"><div class="modal">
-    <div class="modal__head"><h3 id="modalTitle">Thêm test-case</h3><button class="icon-btn" data-close type="button">×</button></div>
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="modalTitle">Thêm test-case</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body"><form id="tcForm" novalidate>
       <input type="hidden" id="tcId" />
-      <div class="field" id="f-input"><label>Input <span class="req">*</span></label><textarea class="textarea" id="input" style="min-height:60px"></textarea><div class="error-msg">Bắt buộc nhập input.</div></div>
-      <div class="field" id="f-expected"><label>Expected Output <span class="req">*</span></label><textarea class="textarea" id="expectedOutput" style="min-height:60px"></textarea><div class="error-msg">Bắt buộc nhập kết quả mong muốn.</div></div>
+      <div class="field" id="f-input"><label for="input">Input <span class="req">*</span></label><textarea class="textarea" id="input" style="min-height:60px" aria-required="true" aria-describedby="err-input"></textarea><div class="error-msg" id="err-input">Bắt buộc nhập input.</div></div>
+      <div class="field" id="f-expected"><label for="expectedOutput">Expected Output <span class="req">*</span></label><textarea class="textarea" id="expectedOutput" style="min-height:60px" aria-required="true" aria-describedby="err-expected"></textarea><div class="error-msg" id="err-expected">Bắt buộc nhập kết quả mong muốn.</div></div>
       <div class="form-row">
-        <div class="field" id="f-order"><label>Thứ tự <span class="req">*</span></label><input class="input" id="order" type="number" min="1" step="1" value="1" /><div class="error-msg">Thứ tự phải là số nguyên dương (≥ 1).</div></div>
-        <div class="field"><label>&nbsp;</label><label class="checkbox"><input type="checkbox" id="isHidden" /> Test ẩn (không hiện với SV)</label></div>
+        <div class="field" id="f-order"><label for="order">Thứ tự <span class="req">*</span></label><input class="input" id="order" type="number" min="1" step="1" value="1" aria-required="true" aria-describedby="err-order" /><div class="error-msg" id="err-order">Thứ tự phải là số nguyên dương (≥ 1).</div></div>
+        <div class="field"><span class="text-sm text-mute" style="display:block;margin-bottom:6px">&nbsp;</span><label class="checkbox" for="isHidden"><input type="checkbox" id="isHidden" /> Test ẩn (không hiện với SV)</label></div>
       </div>
     </form></div>
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu</button></div>
   </div></div>
 
-  <div class="modal-backdrop" id="delModal"><div class="modal">
-    <div class="modal__head"><h3 id="delModalTitle">Xóa test-case</h3><button class="icon-btn" data-close type="button">×</button></div>
+  <div class="modal-backdrop" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="delModalTitle">Xóa test-case</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body">
       <p class="mb-2">Bạn sắp xóa <strong id="delTargetLabel"></strong>.</p>
       <p class="alert alert--danger" id="delRefMsg" style="display:none"></p>
@@ -126,7 +126,7 @@
         : '<div class="alert alert--warning mt-4">⚠️ Trạng thái Đang chờ: Bài tập này chưa có test-case nào. Hãy thêm ít nhất một ca để chấm điểm.</div>';
       var box = document.getElementById('tableBox');
       if (!cases.length) { box.innerHTML = '<div class="state"><div class="state__icon">🧪</div><h4>Chưa có test-case</h4><p class="text-soft">Bộ test đang chờ giảng viên thiết lập input và output mong muốn.</p></div>'; return; }
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>#</th><th>Input</th><th>Expected</th><th>Loại</th><th>Đối chiếu</th><th>Hành động</th></tr></thead><tbody>' +
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">#</th><th scope="col">Input</th><th scope="col">Expected</th><th scope="col">Loại</th><th scope="col">Đối chiếu</th><th scope="col">Hành động</th></tr></thead><tbody>' +
         cases.map(function (t) {
           var v = verifyMap[t.id];
           var matchCell = !v
@@ -140,8 +140,8 @@
             '<td><pre class="code-block" style="padding:4px 8px;margin:0">' + CSUI.esc(t.expectedOutput) + '</pre></td>' +
             '<td>' + (t.isHidden ? '<span class="badge badge--muted">🔒 Ẩn</span>' : '<span class="badge badge--info">Công khai</span>') + '</td>' +
             '<td>' + matchCell + '</td>' +
-            '<td><div class="row-actions"><button class="btn btn--ghost btn--sm" type="button" data-edit="' + t.id + '">Sửa</button>' +
-            '<button class="btn btn--danger btn--sm" type="button" data-del="' + t.id + '">Xóa</button></div></td></tr>';
+            '<td><div class="row-actions"><button class="btn btn--ghost btn--sm" type="button" data-edit="' + t.id + '" aria-label="Sửa test-case thứ tự ' + t.order + '">Sửa</button>' +
+            '<button class="btn btn--danger btn--sm" type="button" data-del="' + t.id + '" aria-label="Xóa test-case thứ tự ' + t.order + '">Xóa</button></div></td></tr>';
         }).join('') + '</tbody></table></div>';
       CSUI.$$('[data-edit]').forEach(function (b) { b.onclick = function () { openEdit(Number(b.dataset.edit)); }; });
       CSUI.$$('[data-del]').forEach(function (b) { b.onclick = function () { openDelDialog(Number(b.dataset.del)); }; });
@@ -193,6 +193,7 @@
       document.getElementById('order').value = t ? t.order : (cases.length + 1);
       document.getElementById('isHidden').checked = t ? !!t.isHidden : false;
       ['f-input', 'f-expected', 'f-order'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
+      ['input', 'expectedOutput', 'order'].forEach(function (f) { document.getElementById(f).setAttribute('aria-invalid', 'false'); });
       CSUI.openModal('editModal');
     }
 
@@ -202,10 +203,14 @@
       var orderRaw = document.getElementById('order').value.trim();
       var orderNum = Number(orderRaw);
       var ok = true;
-      function inv(id, bad) { document.getElementById(id).classList.toggle('invalid', bad); if (bad) ok = false; }
-      inv('f-input', !input.trim());
-      inv('f-expected', !expected.trim());
-      inv('f-order', !orderRaw || !Number.isInteger(orderNum) || orderNum < 1);
+      function inv(wrapId, inputId, bad) {
+        document.getElementById(wrapId).classList.toggle('invalid', bad);
+        document.getElementById(inputId).setAttribute('aria-invalid', bad ? 'true' : 'false');
+        if (bad) ok = false;
+      }
+      inv('f-input', 'input', !input.trim());
+      inv('f-expected', 'expectedOutput', !expected.trim());
+      inv('f-order', 'order', !orderRaw || !Number.isInteger(orderNum) || orderNum < 1);
       if (!ok) return;
       var id = document.getElementById('tcId').value;
       var data = { problemId: currentProblemId, input: input, expectedOutput: expected, order: orderNum, isHidden: document.getElementById('isHidden').checked };
