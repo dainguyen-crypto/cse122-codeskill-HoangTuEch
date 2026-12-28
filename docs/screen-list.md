@@ -56,5 +56,8 @@ Tổng: **26 trang HTML** trong `pages/`. Thành phần dùng chung: sidebar + h
 - **Độc lập (logic riêng mỗi trang):** dashboard, danh sách/lọc, editor, kết quả test, giải thích/trace, quiz, quản lý bài tập, bộ test, chấm bài, phân tích, quản lý tài khoản, cấu hình.
 
 ## Trạng thái triển khai
-- ✅ **Đã hoàn thành:** 26/26 trang HTML + `db.json` + CSS + JS modules, có CRUD/search/filter/validation/loading-empty-error, responsive, dark/light mode.
-- ⏳ **Cần hoàn thiện:** mockup Figma/Canva, video OBS, repo GitHub (branch/PR/commit), bảng Trello.
+- ✅ **Đã hoàn thành:**
+  - 26/26 trang HTML + `db.json` + CSS + JS modules, có CRUD/search/filter/validation/loading-empty-error, responsive, dark/light mode (gồm nút chuyển Sáng/Tối ở menu trang chủ & sidebar).
+  - Repo GitHub với đầy đủ nhánh `main` / `dev` / `feature/*`, Pull Request và review chéo (PR #1–#20).
+  - **Mockup Figma công khai (3 trang):** [CodeSkill - CSE122 UI Mockups](https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups) (xem thêm `design/figma-link.txt`).
+- ⏳ **Cần hoàn thiện:** xuất ảnh PNG vào `design/mockups/`, bảng Trello 5 cột và Video OBS cho từng màn hình.
