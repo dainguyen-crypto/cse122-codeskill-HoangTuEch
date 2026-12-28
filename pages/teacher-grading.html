@@ -21,18 +21,29 @@
           <div class="card">
             <div class="card__head"><h3>Bài nộp</h3></div>
             <div class="card__body">
-              <select class="select mb-4" id="statusFilter">
+              <input class="input mb-2" id="subSearch" placeholder="🔍 Tìm SV hoặc bài tập..." aria-label="Tìm bài nộp theo tên sinh viên hoặc bài tập" />
+              <select class="select mb-4" id="statusFilter" aria-label="Lọc bài nộp theo trạng thái">
                 <option value="pending">Chờ chấm</option><option value="graded">Đã chấm</option>
                 <option value="rejected">Bị từ chối</option><option value="">Tất cả</option>
               </select>
-              <div id="subList"><div class="spinner"></div></div>
+              <div id="subList" aria-live="polite"><div class="spinner"></div></div>
             </div>
           </div>
-          <div id="detail"><div class="state"><div class="state__icon">👈</div><h4>Chọn một bài nộp để chấm</h4></div></div>
+          <div id="detail" aria-live="polite"><div class="state"><div class="state__icon">👈</div><h4>Chọn một bài nộp để chấm</h4></div></div>
         </div>
       </main>
     </div>
   </div>
+
+  <div class="modal-backdrop" id="rejectModal" role="dialog" aria-modal="true" aria-labelledby="rejectModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="rejectModalTitle">Xác nhận từ chối bài nộp</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
+    <div class="modal__body">
+      <p class="mb-2">Bạn sắp chuyển bài nộp của <strong id="rejStudent"></strong> (bài <strong id="rejProblem"></strong>) sang trạng thái <span class="badge badge--danger">Bị từ chối</span> và đặt điểm về <strong>0</strong>.</p>
+      <div class="alert alert--danger" id="rejReasonPreview"></div>
+      <p class="hint">Sinh viên sẽ nhìn thấy trạng thái Bị từ chối cùng lý do này để làm lại.</p>
+    </div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn btn--danger" id="confirmRejectBtn" type="button">Xác nhận từ chối</button></div>
+  </div></div>
 
   <div class="toast-host" id="toastHost"></div>
   <script src="../js/api.js"></script>
@@ -43,44 +54,121 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'grading', title: 'Chấm bài', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Chấm bài' }] });
 
-    var subs = [], students = [], problems = [], langs = [], current = null;
+    var subs = [], users = [], students = [], problems = [], langs = [], filtered = [], current = null;
 
-    async function init() {
-      students = await CSApi.query('users', function (u) { return u.role === 'student'; });
-      problems = await CSApi.list('problems');
-      langs = await CSApi.list('languages');
-      document.getElementById('statusFilter').onchange = renderList;
-      await renderList();
-      var sid = new URLSearchParams(location.search).get('sid');
-      if (sid) select(Number(sid));
-      else if (subs.length) select(subs[0].id);
+    function updateFilterCounts() {
+      var counts = { pending: 0, graded: 0, rejected: 0 };
+      subs.forEach(function (s) { if (counts[s.status] != null) counts[s.status]++; });
+      var sel = document.getElementById('statusFilter');
+      var curVal = sel.value;
+      sel.innerHTML =
+        '<option value="pending">Chờ chấm (' + counts.pending + ')</option>' +
+        '<option value="graded">Đã chấm (' + counts.graded + ')</option>' +
+        '<option value="rejected">Bị từ chối (' + counts.rejected + ')</option>' +
+        '<option value="">Tất cả (' + subs.length + ')</option>';
+      sel.value = curVal;
     }
 
-    async function renderList() {
-      var st = document.getElementById('statusFilter').value;
-      subs = await CSApi.list('submissions');
-      var list = subs.filter(function (s) { return !st || s.status === st; }).sort(function (a, b) { return b.id - a.id; });
+    function showError(targetId, msg, retryFn) {
+      var el = document.getElementById(targetId);
+      el.innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Không nạp được dữ liệu bài nộp</h4>' +
+        '<p class="text-soft">' + CSUI.esc(msg || 'Lỗi không xác định') + '</p>' +
+        '<button class="btn btn--sm" data-retry type="button">Thử lại</button></div>';
+      var btn = el.querySelector('[data-retry]');
+      if (btn) btn.onclick = function () { el.innerHTML = '<div class="spinner"></div>'; retryFn(); };
+    }
+
+    async function init() {
+      try {
+        var res = await Promise.all([CSApi.list('users'), CSApi.list('problems'), CSApi.list('languages'), CSApi.list('submissions')]);
+        users = res[0];
+        students = users.filter(function (u) { return u.role === 'student'; });
+        problems = res[1];
+        langs = res[2];
+        subs = res[3];
+        var sid = Number(new URLSearchParams(location.search).get('sid'));
+        if (sid) {
+          var target = subs.find(function (s) { return s.id === sid; });
+          if (target && document.getElementById('statusFilter').value && document.getElementById('statusFilter').value !== target.status) {
+            document.getElementById('statusFilter').value = target.status;
+          }
+        }
+        document.getElementById('statusFilter').onchange = function () { renderList(false); };
+        document.getElementById('subSearch').oninput = function () { renderList(false); };
+        document.getElementById('confirmRejectBtn').onclick = function () {
+          CSUI.closeModal('rejectModal');
+          grade('rejected');
+        };
+        await renderList(false);
+        if (sid && subs.some(function (s) { return s.id === sid; })) await select(sid);
+        else if (filtered.length) await select(filtered[0].id);
+      } catch (e) {
+        showError('subList', e && e.message, init);
+      }
+    }
+
+    function paintList() {
       var host = document.getElementById('subList');
-      if (!list.length) { host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp</h4></div>'; return; }
-      host.innerHTML = list.map(function (s) {
+      var q = document.getElementById('subSearch').value.trim();
+      var st = document.getElementById('statusFilter').value;
+      if (!filtered.length) {
+        host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp</h4>' +
+          ((q || st) ? '<button class="btn btn--ghost btn--sm" id="resetSubFilter" type="button">Xem tất cả bài nộp</button>' : '') + '</div>';
+        var rf = document.getElementById('resetSubFilter');
+        if (rf) rf.onclick = function () { document.getElementById('subSearch').value = ''; document.getElementById('statusFilter').value = ''; renderList(false); };
+        return;
+      }
+      host.innerHTML = filtered.map(function (s) {
         var u = students.find(function (x) { return x.id === s.studentId; });
         var p = problems.find(function (x) { return x.id === s.problemId; });
-        return '<button class="nav-link w-full" data-sid="' + s.id + '" style="text-align:left;flex-direction:column;align-items:flex-start">' +
-          '<span><strong>' + CSUI.esc(u ? u.name : 'SV') + '</strong></span>' +
-          '<span class="text-mute text-sm">' + CSUI.esc(p ? p.title : '') + '</span>' +
+        var isCur = current && current.id === s.id;
+        return '<button class="nav-link w-full' + (isCur ? ' active' : '') + '" type="button" data-sid="' + s.id + '"' + (isCur ? ' aria-current="true"' : '') + ' style="text-align:left;flex-direction:column;align-items:flex-start">' +
+          '<span><strong>' + CSUI.esc(u ? u.name : 'SV #' + s.studentId) + '</strong></span>' +
+          '<span class="text-sm" style="' + (isCur ? 'opacity:.9' : 'color:var(--text-mute)') + '">' + CSUI.esc(p ? p.title : 'Bài #' + s.problemId) + '</span>' +
           '<span class="mt-2">' + CSUI.statusBadge(s.status) + '</span></button>';
       }).join('');
       CSUI.$$('#subList [data-sid]').forEach(function (b) { b.onclick = function () { select(Number(b.dataset.sid)); }; });
     }
 
+    async function renderList(refetch) {
+      try {
+        if (refetch !== false) subs = await CSApi.list('submissions');
+        updateFilterCounts();
+        var st = document.getElementById('statusFilter').value;
+        var q = document.getElementById('subSearch').value.trim().toLowerCase();
+        filtered = subs.filter(function (s) {
+          if (st && s.status !== st) return false;
+          if (!q) return true;
+          var u = students.find(function (x) { return x.id === s.studentId; });
+          var p = problems.find(function (x) { return x.id === s.problemId; });
+          var hay = ((u ? u.name : '') + ' ' + (p ? p.title : '')).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        }).sort(function (a, b) { return b.id - a.id; });
+        paintList();
+      } catch (e) {
+        showError('subList', e && e.message, function () { renderList(true); });
+      }
+    }
+
     async function select(sid) {
       current = subs.find(function (s) { return s.id === sid; });
       if (!current) return;
+      paintList();
       var u = students.find(function (x) { return x.id === current.studentId; });
       var p = problems.find(function (x) { return x.id === current.problemId; });
       var l = langs.find(function (x) { return x.id === current.languageId; });
-      var cases = await CSApi.query('testCases', function (t) { return t.problemId === current.problemId; });
-      var results = await CSApi.query('submissionResults', function (r) { return r.submissionId === sid; });
+      var cases, results;
+      try {
+        var fetched = await Promise.all([
+          CSApi.query('testCases', function (t) { return t.problemId === current.problemId; }),
+          CSApi.query('submissionResults', function (r) { return r.submissionId === sid; })
+        ]);
+        cases = fetched[0];
+        results = fetched[1];
+      } catch (e) {
+        showError('detail', e && e.message, function () { select(sid); });
+        return;
+      }
 
       var rows = cases.map(function (tc, i) {
         var r = results.find(function (x) { return x.testCaseId === tc.id; });
@@ -91,15 +179,23 @@
           '<td>' + (r ? (passed ? '<span class="badge badge--success">Đạt</span>' : '<span class="badge badge--danger">Trượt</span>') : '<span class="badge badge--muted">—</span>') + '</td></tr>';
       }).join('');
 
+      var grader = current.gradedBy ? users.find(function (x) { return x.id === current.gradedBy; }) : null;
+      var statusBanner = current.status === 'rejected'
+        ? '<div class="alert alert--danger mt-2 mb-4">⛔ <div><strong>Bài nộp đã bị từ chối</strong>' + (grader ? ' bởi ' + CSUI.esc(grader.name) : '') + '. Lý do: ' + CSUI.esc(current.feedback || 'Chưa ghi lý do') + '</div></div>'
+        : (current.status === 'graded'
+          ? '<div class="alert alert--info mt-2 mb-4">✅ <div>Đã chấm <strong>' + current.score + '/' + current.maxScore + ' điểm</strong>' + (grader ? ' bởi ' + CSUI.esc(grader.name) : '') + '.</div></div>'
+          : '');
+
       document.getElementById('detail').innerHTML =
         '<div class="card mb-4"><div class="card__head"><h3>' + CSUI.esc(p ? p.title : '') + '</h3><div class="spacer"></div>' + CSUI.statusBadge(current.status) + '</div>' +
         '<div class="card__body"><p class="text-sm text-soft mb-2">Sinh viên: <strong>' + CSUI.esc(u ? u.name : '') + '</strong> · Ngôn ngữ: ' + CSUI.esc(l ? l.name : '') + ' · Nộp: ' + CSUI.fmtDate(current.submittedAt) + '</p>' +
+        statusBanner +
         '<div class="text-mute text-sm mb-2">Code đã nộp:</div><pre class="code-block">' + CSEditor.highlight(current.code) + '</pre></div></div>' +
-        '<div class="card mb-4"><div class="card__head"><h3>Kết quả test</h3></div><div class="card__body"><div class="table-wrap"><table class="data"><thead><tr><th>Ca</th><th>Input</th><th>Expected</th><th>Actual</th><th>Kết quả</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="text-center text-mute">Chưa có dữ liệu test</td></tr>') + '</tbody></table></div></div></div>' +
+        '<div class="card mb-4"><div class="card__head"><h3>Kết quả test</h3></div><div class="card__body"><div class="table-wrap"><table class="data"><thead><tr><th scope="col">Ca</th><th scope="col">Input</th><th scope="col">Expected</th><th scope="col">Actual</th><th scope="col">Kết quả</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="text-center text-mute">Chưa có dữ liệu test</td></tr>') + '</tbody></table></div></div></div>' +
         '<div class="card"><div class="card__head"><h3>Cho điểm</h3><div class="spacer"></div><span class="badge badge--brand">Tối đa ' + current.maxScore + '</span></div>' +
-        '<div class="card__body"><form id="gradeForm">' +
-          '<div class="field" id="f-score"><label>Điểm <span class="req">*</span></label><input class="input" id="score" type="number" min="0" max="' + current.maxScore + '" value="' + (current.score == null ? 0 : current.score) + '" /><div class="error-msg">Điểm phải từ 0 đến ' + current.maxScore + '.</div></div>' +
-          '<div class="field"><label>Nhận xét</label><textarea class="textarea" id="feedback">' + CSUI.esc(current.feedback || '') + '</textarea></div>' +
+        '<div class="card__body"><form id="gradeForm" novalidate>' +
+          '<div class="field" id="f-score"><label for="score">Điểm <span class="req">*</span></label><input class="input" id="score" type="number" min="0" max="' + current.maxScore + '" step="0.5" value="' + (current.score == null ? '' : current.score) + '" placeholder="Nhập điểm từ 0 đến ' + current.maxScore + '" aria-required="true" aria-describedby="err-score" aria-invalid="false" /><div class="error-msg" id="err-score">Điểm bắt buộc nhập và phải từ 0 đến ' + current.maxScore + '.</div></div>' +
+          '<div class="field" id="f-feedback"><label for="feedback">Nhận xét / Lý do từ chối</label><textarea class="textarea" id="feedback" placeholder="Ghi nhận xét về thuật toán, phong cách code hoặc lý do từ chối..." aria-describedby="err-feedback" aria-invalid="false">' + CSUI.esc(current.feedback || '') + '</textarea><div class="error-msg" id="err-feedback">Bắt buộc nhập lý do rõ ràng khi từ chối bài nộp.</div></div>' +
           '<div class="flex gap-2" style="flex-wrap:wrap"><button class="btn btn--success" type="button" id="saveGrade">💾 Lưu điểm</button>' +
           '<button class="btn btn--ghost" type="button" id="adjust">✎ Điều chỉnh điểm</button>' +
           '<button class="btn btn--danger" type="button" id="reject">⛔ Từ chối bài</button></div>' +
@@ -107,19 +203,55 @@
 
       document.getElementById('saveGrade').onclick = function () { grade('graded'); };
       document.getElementById('adjust').onclick = function () { document.getElementById('score').focus(); CSUI.toast('Sửa điểm rồi nhấn "Lưu điểm"', 'info'); };
-      document.getElementById('reject').onclick = function () { grade('rejected'); };
+      document.getElementById('reject').onclick = function () { openRejectConfirm(u, p); };
+    }
+
+    function openRejectConfirm(u, p) {
+      var feedback = document.getElementById('feedback').value.trim();
+      var fbWrap = document.getElementById('f-feedback');
+      fbWrap.classList.toggle('invalid', !feedback);
+      document.getElementById('feedback').setAttribute('aria-invalid', !feedback ? 'true' : 'false');
+      if (!feedback) {
+        document.getElementById('feedback').focus();
+        CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error');
+        return;
+      }
+      document.getElementById('rejStudent').textContent = u ? u.name : ('SV #' + current.studentId);
+      document.getElementById('rejProblem').textContent = p ? p.title : ('Bài #' + current.problemId);
+      document.getElementById('rejReasonPreview').textContent = 'Lý do: ' + feedback;
+      CSUI.openModal('rejectModal');
     }
 
     async function grade(status) {
       var max = current.maxScore;
-      var score = Number(document.getElementById('score').value);
+      var scoreRaw = document.getElementById('score').value.trim();
+      var score = Number(scoreRaw);
       var feedback = document.getElementById('feedback').value.trim();
-      if (status === 'rejected' && !feedback) { CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error'); return; }
-      if (!(score >= 0 && score <= max)) { document.getElementById('f-score').classList.add('invalid'); return; }
-      document.getElementById('f-score').classList.remove('invalid');
-      await CSApi.update('submissions', current.id, { status: status, score: status === 'rejected' ? 0 : score, feedback: feedback, gradedBy: CSAuth.current().id });
-      CSUI.toast(status === 'rejected' ? 'Đã từ chối bài nộp' : 'Đã lưu điểm', 'success');
-      await renderList(); select(current.id);
+      var fbWrap = document.getElementById('f-feedback');
+      var scWrap = document.getElementById('f-score');
+
+      if (status === 'rejected') {
+        fbWrap.classList.toggle('invalid', !feedback);
+        document.getElementById('feedback').setAttribute('aria-invalid', !feedback ? 'true' : 'false');
+        if (!feedback) { document.getElementById('feedback').focus(); CSUI.toast('Cần nhập lý do khi từ chối bài.', 'error'); return; }
+        scWrap.classList.remove('invalid');
+        document.getElementById('score').setAttribute('aria-invalid', 'false');
+      } else {
+        fbWrap.classList.remove('invalid');
+        document.getElementById('feedback').setAttribute('aria-invalid', 'false');
+        var badScore = !scoreRaw || !Number.isFinite(score) || score < 0 || score > max;
+        scWrap.classList.toggle('invalid', badScore);
+        document.getElementById('score').setAttribute('aria-invalid', badScore ? 'true' : 'false');
+        if (badScore) { document.getElementById('score').focus(); return; }
+      }
+
+      try {
+        await CSApi.update('submissions', current.id, { status: status, score: status === 'rejected' ? 0 : score, feedback: feedback, gradedBy: CSAuth.current().id });
+        CSUI.toast(status === 'rejected' ? 'Đã chuyển bài nộp sang trạng thái Bị từ chối' : 'Đã lưu điểm', status === 'rejected' ? 'warning' : 'success');
+        await renderList(true); select(current.id);
+      } catch (e) {
+        CSUI.toast('Không lưu được kết quả chấm: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
     if (shell) init();
   </script>
