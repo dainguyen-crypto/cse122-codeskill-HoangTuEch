@@ -43,39 +43,67 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'grading', title: 'Chấm bài', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Chấm bài' }] });
 
-    var subs = [], students = [], problems = [], langs = [], current = null;
+    var subs = [], users = [], students = [], problems = [], langs = [], filtered = [], current = null;
 
-    async function init() {
-      students = await CSApi.query('users', function (u) { return u.role === 'student'; });
-      problems = await CSApi.list('problems');
-      langs = await CSApi.list('languages');
-      document.getElementById('statusFilter').onchange = renderList;
-      await renderList();
-      var sid = new URLSearchParams(location.search).get('sid');
-      if (sid) select(Number(sid));
-      else if (subs.length) select(subs[0].id);
+    function updateFilterCounts() {
+      var counts = { pending: 0, graded: 0, rejected: 0 };
+      subs.forEach(function (s) { if (counts[s.status] != null) counts[s.status]++; });
+      var sel = document.getElementById('statusFilter');
+      var curVal = sel.value;
+      sel.innerHTML =
+        '<option value="pending">Chờ chấm (' + counts.pending + ')</option>' +
+        '<option value="graded">Đã chấm (' + counts.graded + ')</option>' +
+        '<option value="rejected">Bị từ chối (' + counts.rejected + ')</option>' +
+        '<option value="">Tất cả (' + subs.length + ')</option>';
+      sel.value = curVal;
     }
 
-    async function renderList() {
-      var st = document.getElementById('statusFilter').value;
+    async function init() {
+      users = await CSApi.list('users');
+      students = users.filter(function (u) { return u.role === 'student'; });
+      problems = await CSApi.list('problems');
+      langs = await CSApi.list('languages');
       subs = await CSApi.list('submissions');
-      var list = subs.filter(function (s) { return !st || s.status === st; }).sort(function (a, b) { return b.id - a.id; });
+      var sid = Number(new URLSearchParams(location.search).get('sid'));
+      if (sid) {
+        var target = subs.find(function (s) { return s.id === sid; });
+        if (target && document.getElementById('statusFilter').value && document.getElementById('statusFilter').value !== target.status) {
+          document.getElementById('statusFilter').value = target.status;
+        }
+      }
+      document.getElementById('statusFilter').onchange = function () { renderList(false); };
+      await renderList(false);
+      if (sid && subs.some(function (s) { return s.id === sid; })) await select(sid);
+      else if (filtered.length) await select(filtered[0].id);
+    }
+
+    function paintList() {
       var host = document.getElementById('subList');
-      if (!list.length) { host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp</h4></div>'; return; }
-      host.innerHTML = list.map(function (s) {
+      if (!filtered.length) { host.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp</h4></div>'; return; }
+      host.innerHTML = filtered.map(function (s) {
         var u = students.find(function (x) { return x.id === s.studentId; });
         var p = problems.find(function (x) { return x.id === s.problemId; });
-        return '<button class="nav-link w-full" data-sid="' + s.id + '" style="text-align:left;flex-direction:column;align-items:flex-start">' +
-          '<span><strong>' + CSUI.esc(u ? u.name : 'SV') + '</strong></span>' +
-          '<span class="text-mute text-sm">' + CSUI.esc(p ? p.title : '') + '</span>' +
+        var isCur = current && current.id === s.id;
+        return '<button class="nav-link w-full' + (isCur ? ' active' : '') + '" type="button" data-sid="' + s.id + '"' + (isCur ? ' aria-current="true"' : '') + ' style="text-align:left;flex-direction:column;align-items:flex-start">' +
+          '<span><strong>' + CSUI.esc(u ? u.name : 'SV #' + s.studentId) + '</strong></span>' +
+          '<span class="text-sm" style="' + (isCur ? 'opacity:.9' : 'color:var(--text-mute)') + '">' + CSUI.esc(p ? p.title : 'Bài #' + s.problemId) + '</span>' +
           '<span class="mt-2">' + CSUI.statusBadge(s.status) + '</span></button>';
       }).join('');
       CSUI.$$('#subList [data-sid]').forEach(function (b) { b.onclick = function () { select(Number(b.dataset.sid)); }; });
     }
 
+    async function renderList(refetch) {
+      if (refetch !== false) subs = await CSApi.list('submissions');
+      updateFilterCounts();
+      var st = document.getElementById('statusFilter').value;
+      filtered = subs.filter(function (s) { return !st || s.status === st; }).sort(function (a, b) { return b.id - a.id; });
+      paintList();
+    }
+
     async function select(sid) {
       current = subs.find(function (s) { return s.id === sid; });
       if (!current) return;
+      paintList();
       var u = students.find(function (x) { return x.id === current.studentId; });
       var p = problems.find(function (x) { return x.id === current.problemId; });
       var l = langs.find(function (x) { return x.id === current.languageId; });
