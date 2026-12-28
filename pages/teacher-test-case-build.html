@@ -48,6 +48,16 @@
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu</button></div>
   </div></div>
 
+  <div class="modal-backdrop" id="delModal"><div class="modal">
+    <div class="modal__head"><h3 id="delModalTitle">Xóa test-case</h3><button class="icon-btn" data-close type="button">×</button></div>
+    <div class="modal__body">
+      <p class="mb-2">Bạn sắp xóa <strong id="delTargetLabel"></strong>.</p>
+      <p class="alert alert--danger" id="delRefMsg" style="display:none"></p>
+      <p class="hint" id="delRefHint"></p>
+    </div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn btn--danger" id="delOkBtn" type="button">Xóa</button></div>
+  </div></div>
+
   <div class="toast-host" id="toastHost"></div>
   <script src="../js/api.js"></script>
   <script src="../js/modules/auth.js"></script>
@@ -57,7 +67,7 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'testcases', title: 'Quản lý bộ test', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Quản lý bộ test' }] });
 
-    var currentProblemId = null, problems = [], languages = [], cases = [], verifyMap = {};
+    var currentProblemId = null, problems = [], languages = [], cases = [], verifyMap = {}, pendingDelId = null;
 
     async function init() {
       var res = await Promise.all([CSApi.list('problems'), CSApi.list('languages')]);
@@ -69,6 +79,7 @@
       document.getElementById('addBtn').onclick = function () { openEdit(null); };
       document.getElementById('verifyBtn').onclick = runVerify;
       document.getElementById('saveBtn').onclick = save;
+      document.getElementById('delOkBtn').onclick = confirmDel;
       if (problems.length) loadCases(problems[0].id);
       else document.getElementById('tableBox').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài tập</h4></div>';
     }
@@ -110,7 +121,7 @@
             '<button class="btn btn--danger btn--sm" type="button" data-del="' + t.id + '">Xóa</button></div></td></tr>';
         }).join('') + '</tbody></table></div>';
       CSUI.$$('[data-edit]').forEach(function (b) { b.onclick = function () { openEdit(Number(b.dataset.edit)); }; });
-      CSUI.$$('[data-del]').forEach(function (b) { b.onclick = function () { del(Number(b.dataset.del)); }; });
+      CSUI.$$('[data-del]').forEach(function (b) { b.onclick = function () { openDelDialog(Number(b.dataset.del)); }; });
     }
 
     function runVerify() {
@@ -171,9 +182,41 @@
       CSUI.closeModal('editModal'); loadCases(currentProblemId);
     }
 
-    async function del(id) {
-      if (!confirm('Xóa test-case này?')) return;
-      await CSApi.remove('testCases', id); CSUI.toast('Đã xóa test-case', 'warning'); loadCases(currentProblemId);
+    async function countTestCaseRefs(id) {
+      var rows = await CSApi.list('submissionResults');
+      return rows.filter(function (r) { return r.testCaseId === id; }).length;
+    }
+
+    async function openDelDialog(id) {
+      var tc = cases.find(function (x) { return x.id === id; });
+      if (!tc) return;
+      pendingDelId = id;
+      var refCount = await countTestCaseRefs(id);
+      var blocked = refCount > 0;
+      document.getElementById('delTargetLabel').textContent = 'Test-case #' + tc.order + ' (Input: ' + tc.input.slice(0, 40) + ')';
+      var msg = document.getElementById('delRefMsg');
+      msg.textContent = blocked ? 'Đang được tham chiếu bởi ' + refCount + ' kết quả chấm bài nộp.' : '';
+      msg.style.display = blocked ? 'flex' : 'none';
+      document.getElementById('delRefHint').textContent = blocked
+        ? 'Xóa test-case này sẽ làm mất đối chiếu lịch sử chấm điểm của sinh viên. Hãy sửa nội dung hoặc ẩn test thay vì xóa.'
+        : 'Chưa có kết quả bài nộp nào tham chiếu tới test-case này.';
+      document.getElementById('delOkBtn').disabled = blocked;
+      CSUI.openModal('delModal');
+    }
+
+    async function confirmDel() {
+      if (pendingDelId == null) return;
+      var refCount = await countTestCaseRefs(pendingDelId);
+      if (refCount > 0) {
+        await openDelDialog(pendingDelId);
+        CSUI.toast('Vẫn còn ' + refCount + ' kết quả bài nộp tham chiếu test-case này.', 'error');
+        return;
+      }
+      await CSApi.remove('testCases', pendingDelId);
+      pendingDelId = null;
+      CSUI.closeModal('delModal');
+      CSUI.toast('Đã xóa test-case', 'warning');
+      loadCases(currentProblemId);
     }
     if (shell) init();
   </script>
