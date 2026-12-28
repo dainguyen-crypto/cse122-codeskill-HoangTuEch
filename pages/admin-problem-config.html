@@ -6,6 +6,11 @@
   <title>Cấu hình hệ thống · CodeSkill</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    /* Cột "Hành động" có nút đổi nhãn (Tắt/Bật) nên gom về mép phải để không đẩy nút Xóa lệch */
+    table.data td .row-actions { justify-content: flex-end; }
+    table.data th:last-child, table.data td:last-child { text-align: right; }
+  </style>
 </head>
 <body data-role="admin">
   <div class="backdrop" id="backdrop"></div>
@@ -51,10 +56,64 @@
       if (origId == null) arr.push(rec);
       else { var i = arr.findIndex(function (x) { return x.id === origId; }); if (i >= 0) arr[i] = rec; else arr.push(rec); }
       await CSApi.updateSettings({ difficulties: arr });
+      return rec;
     }
     async function diffRemove(id) {
       var s = await CSApi.getSettings();
       await CSApi.updateSettings({ difficulties: (s.difficulties || []).filter(function (x) { return x.id !== id; }) });
+    }
+    async function diffSaveOrders(changes) {
+      var s = await CSApi.getSettings(); var arr = (s.difficulties || []).slice();
+      changes.forEach(function (c) {
+        var i = arr.findIndex(function (x) { return x.id === c.id; });
+        if (i >= 0) arr[i] = Object.assign({}, arr[i], { order: c.order });
+      });
+      await CSApi.updateSettings({ difficulties: arr });
+    }
+
+    // ----- Thứ tự -----
+    // "Thứ tự" nhập trong form được hiểu là VỊ TRÍ trong danh sách đang bật:
+    // sau mỗi thao tác ta đánh số lại 1..n cho bản đang bật, còn bản đang tắt
+    // thì bỏ số thứ tự (order = null) để bảng không còn số trùng hoặc số mồ côi.
+    function hasToggle(m) { return !!m.toggle; }
+    function isOn(m, rec) { return hasToggle(m) ? rec.enabled !== false : true; }
+    function orderAsc(m) {
+      return function (a, b) {
+        var oa = a.order == null ? Number.MAX_SAFE_INTEGER : Number(a.order);
+        var ob = b.order == null ? Number.MAX_SAFE_INTEGER : Number(b.order);
+        if (oa !== ob) return oa - ob;
+        return String(a[m.idField]).localeCompare(String(b[m.idField]), 'vi');
+      };
+    }
+    function entitySaveOrders(entity) {
+      return async function (changes) {
+        for (var i = 0; i < changes.length; i++) await CSApi.update(entity, changes[i].id, { order: changes[i].order });
+      };
+    }
+    // Bản đang bật xếp trước theo số thứ tự, bản đang tắt xuống cuối bảng
+    function sortRows(m, data) {
+      var on = data.filter(function (r) { return isOn(m, r); }).sort(orderAsc(m));
+      var off = data.filter(function (r) { return !isOn(m, r); }).sort(orderAsc(m));
+      return on.concat(off);
+    }
+    // Chỉ ghi lại những bản thực sự đổi số, gọi tuần tự cho khớp mock API async
+    async function resequence(m, moveId, wantPos) {
+      var data = await m.list();
+      var on = data.filter(function (r) { return isOn(m, r); }).sort(orderAsc(m));
+      var off = data.filter(function (r) { return !isOn(m, r); }).sort(orderAsc(m));
+      if (moveId != null) {
+        var at = on.findIndex(function (r) { return String(r[m.idField]) === String(moveId); });
+        if (at >= 0) {
+          var moved = on.splice(at, 1)[0];
+          var pos = Math.min(Math.max(Number(wantPos) || 1, 1), on.length + 1) - 1;
+          on.splice(pos, 0, moved);
+        }
+      }
+      var changes = [];
+      on.forEach(function (r, i) { if (Number(r.order) !== i + 1) changes.push({ id: r[m.idField], order: i + 1 }); });
+      off.forEach(function (r) { if (r.order != null) changes.push({ id: r[m.idField], order: null }); });
+      if (changes.length) await m.saveOrders(changes);
+      return changes.length;
     }
 
     var MANAGERS = [
@@ -65,7 +124,8 @@
         save: function (rec, id) { return id == null ? CSApi.create('topics', rec) : CSApi.update('topics', id, rec); },
         del: function (id) { return CSApi.remove('topics', id); },
         refs: [['problems', 'topicId', 'bài tập'], ['quizQuestions', 'topicId', 'câu hỏi trắc nghiệm']],
-        toggle: function (id, cur) { return CSApi.update('topics', id, { enabled: !cur }); } },
+        toggle: function (id, cur) { return CSApi.update('topics', id, { enabled: !cur }); },
+        saveOrders: entitySaveOrders('topics') },
       { key: 'lang', title: 'Ngôn ngữ lập trình', add: '+ Thêm ngôn ngữ', idField: 'id', nameField: 'name',
         cols: [['name', 'Tên'], ['slug', 'Slug'], ['extension', 'Đuôi file'], ['order', 'Thứ tự'], ['enabled', 'Trạng thái', 'bool']],
         fields: [{ k: 'name', l: 'Tên ngôn ngữ', req: true }, { k: 'slug', l: 'Slug' }, { k: 'extension', l: 'Đuôi file' }, { k: 'order', l: 'Thứ tự', num: true }, { k: 'enabled', l: 'Kích hoạt', cb: true, def: true }],
@@ -73,13 +133,14 @@
         save: function (rec, id) { return id == null ? CSApi.create('languages', rec) : CSApi.update('languages', id, rec); },
         del: function (id) { return CSApi.remove('languages', id); },
         refs: [['problems', 'referenceLanguageId', 'lời giải mẫu'], ['submissions', 'languageId', 'bài nộp']],
-        toggle: function (id, cur) { return CSApi.update('languages', id, { enabled: !cur }); } },
+        toggle: function (id, cur) { return CSApi.update('languages', id, { enabled: !cur }); },
+        saveOrders: entitySaveOrders('languages') },
       { key: 'diff', title: 'Độ khó', add: '+ Thêm mức độ khó', idField: 'id', stringId: true, nameField: 'label',
         cols: [['id', 'Mã'], ['label', 'Nhãn'], ['color', 'Màu', 'color'], ['order', 'Thứ tự']],
         fields: [{ k: 'id', l: 'Mã (vd: easy)', req: true }, { k: 'label', l: 'Nhãn hiển thị', req: true }, { k: 'color', l: 'Màu', color: true, def: '#3b6ef5' }, { k: 'order', l: 'Thứ tự', num: true }],
         list: async function () { var s = await CSApi.getSettings(); return s.difficulties || []; },
         refs: [['problems', 'difficulty', 'bài tập'], ['quizQuestions', 'difficulty', 'câu hỏi trắc nghiệm']],
-        save: diffSave, del: diffRemove, toggle: null }
+        save: diffSave, del: diffRemove, toggle: null, saveOrders: diffSaveOrders }
     ];
 
     var active = null, editingId = null, cache = {};
@@ -130,6 +191,7 @@
       try { await m.del(id); }
       catch (e) { CSUI.toast('Không xóa được: ' + ((e && e.message) || 'lỗi không xác định'), 'error'); return; }
       pendingDel = null;
+      await resequence(m);
       CSUI.closeModal('delModal');
       CSUI.toast('Đã xóa', 'warning');
       loadManager(m);
@@ -141,6 +203,7 @@
       if (!m.toggle) return;
       await m.toggle(id, true);
       pendingDel = null;
+      await resequence(m);
       CSUI.closeModal('delModal');
       CSUI.toast('Đã vô hiệu hóa thay vì xóa', 'success');
       loadManager(m);
@@ -177,13 +240,14 @@
       var box = document.getElementById('box-' + m.key);
       if (!data.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có dữ liệu</h4></div>'; return; }
       var head = m.cols.map(function (c) { return '<th scope="col">' + c[1] + '</th>'; }).join('') + '<th scope="col">Hành động</th>';
-      var rows = data.map(function (rec) {
+      var rows = sortRows(m, data).map(function (rec) {
         var id = rec[m.idField];
         var who = CSUI.esc(rec[m.nameField] != null ? rec[m.nameField] : rec[m.idField]);
         var tds = m.cols.map(function (c) {
           var v = rec[c[0]];
           if (c[2] === 'bool') return '<td>' + (v ? '<span class="badge badge--success">Bật</span>' : '<span class="badge badge--muted">Tắt</span>') + '</td>';
           if (c[2] === 'color') return '<td><span class="dot" style="background:' + CSUI.esc(v) + '"></span> ' + CSUI.esc(v) + '</td>';
+          if (c[0] === 'order') return '<td>' + (v == null || v === '' || !isOn(m, rec) ? '<span class="text-soft">—</span>' : CSUI.esc(v)) + '</td>';
           return '<td>' + CSUI.esc(v) + '</td>';
         }).join('');
         var toggleBtn = m.toggle ? '<button class="btn btn--ghost btn--sm" type="button" data-toggle="' + m.key + '|' + id + '|' + (rec.enabled ? 1 : 0) + '" aria-label="' + (rec.enabled ? 'Vô hiệu hóa ' : 'Kích hoạt ') + who + '">' + (rec.enabled ? 'Tắt' : 'Bật') + '</button>' : '';
@@ -193,7 +257,7 @@
       box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
 
       CSUI.$$('#box-' + m.key + ' [data-edit]').forEach(function (b) { b.onclick = function () { var p = b.dataset.edit.split('|'); openForm(m, p[1]); }; });
-      CSUI.$$('#box-' + m.key + ' [data-toggle]').forEach(function (b) { b.onclick = function () { var p = b.dataset.toggle.split('|'); m.toggle(m.stringId ? p[1] : Number(p[1]), p[2] === '1').then(function () { CSUI.toast('Đã cập nhật', 'success'); loadManager(m); }); }; });
+      CSUI.$$('#box-' + m.key + ' [data-toggle]').forEach(function (b) { b.onclick = function () { var p = b.dataset.toggle.split('|'); m.toggle(m.stringId ? p[1] : Number(p[1]), p[2] === '1').then(async function () { await resequence(m); CSUI.toast('Đã cập nhật', 'success'); loadManager(m); }); }; });
       CSUI.$$('#box-' + m.key + ' [data-del]').forEach(function (b) { b.onclick = async function () {
         var raw = b.dataset.del.split('|')[1]; var id = m.stringId ? raw : Number(raw);
         openDelDialog(m, id, await countRefs(m, id));
@@ -212,7 +276,8 @@
         var input = f.ta ? '<textarea class="textarea"' + aria + '>' + CSUI.esc(val) + '</textarea>'
           : f.color ? '<input class="input" type="color"' + aria + ' value="' + CSUI.esc(val || '#3b6ef5') + '" />'
           : '<input class="input" type="' + (f.num ? 'number' : 'text') + '"' + aria + ' value="' + CSUI.esc(val) + '"' + disabledId + ' />';
-        return '<div class="field" id="cw-' + f.k + '"><label for="cf-' + f.k + '">' + f.l + (f.req ? ' <span class="req">*</span>' : '') + '</label>' + input + '<div class="error-msg" id="ce-' + f.k + '">Bắt buộc nhập.</div></div>';
+        var tip = f.k === 'order' ? '<div class="hint">Là vị trí trong danh sách đang bật; bản đang tắt sẽ hiển thị "—".</div>' : '';
+        return '<div class="field" id="cw-' + f.k + '"><label for="cf-' + f.k + '">' + f.l + (f.req ? ' <span class="req">*</span>' : '') + '</label>' + input + tip + '<div class="error-msg" id="ce-' + f.k + '">Bắt buộc nhập.</div></div>';
       }).join('');
       CSUI.openModal('cfgModal');
     }
@@ -231,8 +296,12 @@
       if (!ok) return;
       var id = editingId;
       if (id != null && m.stringId) id = String(id); else if (id != null) id = Number(id);
-      try { await m.save(rec, id); }
+      var saved = null;
+      try { saved = await m.save(rec, id); }
       catch (e) { CSUI.toast('Không lưu được: ' + ((e && e.message) || 'lỗi không xác định'), 'error'); return; }
+      // "Thứ tự" được hiểu là vị trí: chen bản ghi vừa lưu vào đúng chỗ rồi đánh số lại 1..n
+      var placed = id != null ? id : (saved ? saved[m.idField] : null);
+      await resequence(m, placed, rec.order);
       CSUI.toast(id == null ? 'Đã thêm mới' : 'Đã cập nhật', 'success');
       CSUI.closeModal('cfgModal'); loadManager(m);
     }
