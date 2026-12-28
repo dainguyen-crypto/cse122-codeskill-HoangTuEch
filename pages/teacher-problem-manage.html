@@ -62,6 +62,11 @@
             <div class="field"><label>Gợi ý</label><input class="input" id="hint" /></div>
             <div class="field"><label>Độ phức tạp</label><input class="input" id="complexity" placeholder="VD: O(N)" /></div>
           </div>
+          <div class="form-row">
+            <div class="field"><label>Ngôn ngữ đáp án mẫu</label><select class="select" id="referenceLanguageId"></select></div>
+            <div class="field"><label>&nbsp;</label><div class="hint">Dùng cho trang Giải thích &amp; Chạy thử bộ test</div></div>
+          </div>
+          <div class="field"><label>Đáp án mẫu</label><textarea class="textarea" id="referenceSolution" style="min-height:110px;font-family:var(--mono)" placeholder="function solve(n) { ... }"></textarea></div>
         </form>
       </div>
       <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu bài tập</button></div>
@@ -83,17 +88,27 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'problems', title: 'Quản lý bài tập', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Quản lý bài tập' }] });
 
-    var problems = [], topics = [], difficulties = [];
+    var problems = [], topics = [], difficulties = [], languages = [];
+
+    function toSlug(str) {
+      return String(str || '').toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || ('problem-' + Date.now());
+    }
 
     async function init() {
       topics = await CSApi.list('topics');
+      languages = await CSApi.list('languages');
       var settings = await CSApi.getSettings();
-      difficulties = settings.difficulties;
-      document.getElementById('topicFilter').innerHTML = '<option value="">Mọi chủ đề</option>' + topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + '</option>'; }).join('');
-      document.getElementById('topicId').innerHTML = topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + '</option>'; }).join('');
+      difficulties = settings.difficulties || [];
+      document.getElementById('topicFilter').innerHTML = '<option value="">Mọi chủ đề</option>' + topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + (t.enabled === false ? ' (đã tắt)' : '') + '</option>'; }).join('');
+      document.getElementById('topicId').innerHTML = topics.map(function (t) { return '<option value="' + t.id + '">' + CSUI.esc(t.name) + (t.enabled === false ? ' (đã tắt)' : '') + '</option>'; }).join('');
       var dOpts = difficulties.map(function (d) { return '<option value="' + d.id + '">' + CSUI.esc(d.label) + '</option>'; }).join('');
-      document.getElementById('diffFilter').innerHTML += dOpts;
+      document.getElementById('diffFilter').innerHTML = '<option value="">Mọi độ khó</option>' + dOpts;
       document.getElementById('difficulty').innerHTML = dOpts;
+      document.getElementById('referenceLanguageId').innerHTML = languages.map(function (l) {
+        return '<option value="' + l.id + '">' + CSUI.esc(l.name) + (l.enabled === false ? ' (đã tắt)' : '') + '</option>';
+      }).join('');
 
       ['search', 'topicFilter', 'diffFilter', 'statusFilter'].forEach(function (id) { document.getElementById(id).addEventListener('input', render); });
       document.getElementById('addBtn').onclick = function () { openEdit(null); };
@@ -133,11 +148,13 @@
       var p = id ? problems.find(function (x) { return x.id === id; }) : null;
       document.getElementById('modalTitle').textContent = p ? 'Sửa bài tập' : 'Thêm bài tập';
       document.getElementById('pId').value = p ? p.id : '';
-      ['title', 'statement', 'inputFormat', 'outputFormat', 'sampleInput', 'sampleOutput', 'hint', 'complexity'].forEach(function (f) { document.getElementById(f).value = p ? (p[f] || '') : ''; });
+      ['title', 'statement', 'inputFormat', 'outputFormat', 'sampleInput', 'sampleOutput', 'hint', 'complexity', 'referenceSolution'].forEach(function (f) { document.getElementById(f).value = p ? (p[f] || '') : ''; });
       document.getElementById('points').value = p ? p.points : 10;
       document.getElementById('topicId').value = p ? p.topicId : (topics[0] ? topics[0].id : '');
       document.getElementById('difficulty').value = p ? p.difficulty : (difficulties[0] ? difficulties[0].id : 'easy');
       document.getElementById('status').value = p ? p.status : 'published';
+      var defaultLang = languages.find(function (l) { return l.slug === 'javascript'; }) || languages[0];
+      document.getElementById('referenceLanguageId').value = p && p.referenceLanguageId ? p.referenceLanguageId : (defaultLang ? defaultLang.id : 2);
       ['f-title', 'f-points', 'f-statement'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
       CSUI.openModal('editModal');
     }
@@ -145,20 +162,33 @@
     async function save() {
       var title = document.getElementById('title').value.trim();
       var statement = document.getElementById('statement').value.trim();
-      var points = Number(document.getElementById('points').value);
+      var pointsRaw = document.getElementById('points').value.trim();
+      var points = Number(pointsRaw);
       var ok = true;
       function inv(id, bad) { document.getElementById(id).classList.toggle('invalid', bad); if (bad) ok = false; }
-      inv('f-title', !title); inv('f-statement', !statement); inv('f-points', !(points > 0));
+      inv('f-title', !title);
+      inv('f-statement', !statement);
+      inv('f-points', !pointsRaw || !Number.isFinite(points) || points <= 0 || points > 1000);
       if (!ok) return;
       var id = document.getElementById('pId').value;
+      var existing = id ? problems.find(function (x) { return x.id === Number(id); }) : null;
       var data = {
-        title: title, statement: statement, points: points,
-        topicId: Number(document.getElementById('topicId').value), difficulty: document.getElementById('difficulty').value,
-        status: document.getElementById('status').value, inputFormat: document.getElementById('inputFormat').value,
-        outputFormat: document.getElementById('outputFormat').value, sampleInput: document.getElementById('sampleInput').value,
-        sampleOutput: document.getElementById('sampleOutput').value, hint: document.getElementById('hint').value,
-        complexity: document.getElementById('complexity').value, authorId: CSAuth.current().id,
-        referenceLanguageId: 2, referenceSolution: ''
+        title: title,
+        slug: existing && existing.slug ? existing.slug : toSlug(title),
+        statement: statement,
+        points: points,
+        topicId: Number(document.getElementById('topicId').value),
+        difficulty: document.getElementById('difficulty').value,
+        status: document.getElementById('status').value,
+        inputFormat: document.getElementById('inputFormat').value.trim(),
+        outputFormat: document.getElementById('outputFormat').value.trim(),
+        sampleInput: document.getElementById('sampleInput').value,
+        sampleOutput: document.getElementById('sampleOutput').value,
+        hint: document.getElementById('hint').value.trim(),
+        complexity: document.getElementById('complexity').value.trim(),
+        authorId: existing && existing.authorId ? existing.authorId : CSAuth.current().id,
+        referenceLanguageId: Number(document.getElementById('referenceLanguageId').value) || 2,
+        referenceSolution: document.getElementById('referenceSolution').value
       };
       if (id) { await CSApi.update('problems', Number(id), data); CSUI.toast('Đã cập nhật bài tập', 'success'); }
       else { await CSApi.create('problems', data); CSUI.toast('Đã thêm bài tập mới', 'success'); }
@@ -179,14 +209,20 @@
 
     function view(id) {
       var p = problems.find(function (x) { return x.id === id; });
+      if (!p) return;
       var t = topics.find(function (x) { return x.id === p.topicId; });
+      var l = languages.find(function (x) { return x.id === p.referenceLanguageId; });
       document.getElementById('viewBody').innerHTML =
         '<h3 class="mb-2">' + CSUI.esc(p.title) + '</h3>' +
-        '<div class="tag-list mb-4">' + CSUI.statusBadge(p.difficulty) + '<span class="badge badge--muted">' + CSUI.esc(t ? t.name : '') + '</span>' + CSUI.statusBadge(p.status) + '<span class="badge badge--brand">' + p.points + ' điểm</span></div>' +
+        '<div class="tag-list mb-4">' + CSUI.statusBadge(p.difficulty) + '<span class="badge badge--muted">' + CSUI.esc(t ? t.name : '') + '</span>' + CSUI.statusBadge(p.status) + '<span class="badge badge--brand">' + p.points + ' điểm</span>' +
+        (p.complexity ? '<span class="badge badge--info">' + CSUI.esc(p.complexity) + '</span>' : '') + '</div>' +
         '<p class="text-soft mb-4">' + CSUI.esc(p.statement) + '</p>' +
-        '<div class="grid cols-2 mb-4"><div><strong>Input:</strong> ' + CSUI.esc(p.inputFormat) + '</div><div><strong>Output:</strong> ' + CSUI.esc(p.outputFormat) + '</div></div>' +
-        '<div class="grid cols-2"><div><div class="text-mute text-sm">Ví dụ Input</div><pre class="code-block">' + CSUI.esc(p.sampleInput) + '</pre></div><div><div class="text-mute text-sm">Ví dụ Output</div><pre class="code-block">' + CSUI.esc(p.sampleOutput) + '</pre></div></div>' +
-        '<div class="alert alert--info mt-4">💡 ' + CSUI.esc(p.hint) + '</div>';
+        '<div class="grid cols-2 mb-4"><div><strong>Input:</strong> ' + CSUI.esc(p.inputFormat || '—') + '</div><div><strong>Output:</strong> ' + CSUI.esc(p.outputFormat || '—') + '</div></div>' +
+        '<div class="grid cols-2"><div><div class="text-mute text-sm">Ví dụ Input</div><pre class="code-block">' + CSUI.esc(p.sampleInput || '—') + '</pre></div><div><div class="text-mute text-sm">Ví dụ Output</div><pre class="code-block">' + CSUI.esc(p.sampleOutput || '—') + '</pre></div></div>' +
+        (p.hint ? '<div class="alert alert--info mt-4">💡 ' + CSUI.esc(p.hint) + '</div>' : '') +
+        '<div class="mt-4"><div class="flex-between mb-2"><span class="text-mute text-sm">Đáp án mẫu (' + CSUI.esc(l ? l.name : 'Chưa chọn') + ')</span>' +
+        '<a class="btn btn--ghost btn--sm" href="teacher-test-case-build.html?problemId=' + p.id + '">🧪 Quản lý bộ test</a></div>' +
+        (p.referenceSolution ? '<pre class="code-block">' + CSUI.esc(p.referenceSolution) + '</pre>' : '<div class="hint">Chưa nhập đáp án mẫu cho bài tập này.</div>') + '</div>';
       CSUI.openModal('viewModal');
     }
     if (shell) init();
