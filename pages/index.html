@@ -16,6 +16,9 @@
     <a href="#features">Tính năng</a>
     <a href="#roles">Vai trò</a>
     <a href="#methods">Phương pháp</a>
+    <button class="btn btn--ghost btn--sm" id="landingThemeBtn" type="button" data-theme-toggle="compact" aria-label="Chuyển đổi giao diện sáng tối">
+      <span data-theme-icon>🌙</span> <span data-theme-label>Tối</span>
+    </button>
     <a class="btn btn--ghost btn--sm" href="login.html">Đăng nhập</a>
     <a class="btn btn--sm" href="register.html">Đăng ký miễn phí</a>
   </nav>
@@ -77,8 +80,10 @@
   <script src="../js/modules/auth.js"></script>
   <script src="../js/main.js"></script>
   <script>
-    // Khởi tạo theme và điều hướng anchor
+    // Khởi tạo theme và gắn sự kiện chuyển đổi sáng/tối trên thanh menu
     CSUI.initTheme();
+    var landingThemeBtn = document.getElementById('landingThemeBtn');
+    if (landingThemeBtn) landingThemeBtn.onclick = function () { CSUI.toggleTheme(); };
     // Nếu đã đăng nhập, đưa thẳng về dashboard theo vai trò
     (function () {
       var s = CSAuth.current();
