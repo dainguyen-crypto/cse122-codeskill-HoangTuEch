@@ -7,6 +7,13 @@
 
 CodeSkill kết nối 4 vai trò: **Khách · Sinh viên · Giảng viên · Quản trị viên**, giúp giảng viên tạo bài tập/bộ test/chấm bài, còn sinh viên viết code, chạy test từng ca, đọc giải thích từng dòng và mô phỏng luồng thực thi thuật toán.
 
+### Liên kết thiết kế & tài liệu
+- **Figma UI Mockups (Anyone with the link can view):** [CodeSkill - CSE122 UI Mockups](https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups)
+  - Trang 1: Design System (Variables, Typography, Component Library) & Sitemap 26 màn hình
+  - Trang 2: Desktop Mockups (1440px) cho đủ 4 vai trò + Dùng chung
+  - Trang 3: Responsive Mobile (390px), Dark Mode & 9 trạng thái bắt buộc (§7)
+- **Chi tiết thiết kế:** [`design/figma-link.txt`](design/figma-link.txt)
+
 ---
 
 ## 1. Cách chạy project
