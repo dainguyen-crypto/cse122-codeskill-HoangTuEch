@@ -19,57 +19,57 @@
           <div class="page-head__actions"><button class="btn" id="addBtn" type="button">+ Thêm bài tập</button></div></div>
 
         <div class="toolbar">
-          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên..." />
-          <select class="select" id="topicFilter"></select>
-          <select class="select" id="diffFilter"><option value="">Mọi độ khó</option></select>
-          <select class="select" id="statusFilter">
+          <input class="input grow" id="search" placeholder="🔍 Tìm theo tên..." aria-label="Tìm bài tập theo tên" />
+          <select class="select" id="topicFilter" aria-label="Lọc theo chủ đề"></select>
+          <select class="select" id="diffFilter" aria-label="Lọc theo độ khó"><option value="">Mọi độ khó</option></select>
+          <select class="select" id="statusFilter" aria-label="Lọc theo trạng thái">
             <option value="">Mọi trạng thái</option><option value="published">Đã phát hành</option>
             <option value="draft">Bản nháp</option><option value="archived">Lưu trữ</option>
           </select>
         </div>
 
         <div class="card">
-          <div class="card__head"><h3>Danh sách bài tập</h3><div class="spacer"></div><span class="badge badge--muted" id="resultCount">0 bài</span></div>
-          <div class="card__body" id="tableBox"><div class="spinner"></div></div>
+          <div class="card__head"><h3>Danh sách bài tập</h3><div class="spacer"></div><span class="badge badge--muted" id="resultCount" aria-live="polite">0 bài</span></div>
+          <div class="card__body" id="tableBox" aria-live="polite"><div class="spinner"></div></div>
         </div>
       </main>
     </div>
   </div>
 
   <!-- Modal thêm/sửa bài tập -->
-  <div class="modal-backdrop" id="editModal">
+  <div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="modal modal--lg">
-      <div class="modal__head"><h3 id="modalTitle">Thêm bài tập</h3><button class="icon-btn" data-close type="button">×</button></div>
+      <div class="modal__head"><h3 id="modalTitle">Thêm bài tập</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
       <div class="modal__body">
         <form id="pForm" novalidate>
           <input type="hidden" id="pId" />
-          <div class="field" id="f-title"><label>Tên bài tập <span class="req">*</span></label><input class="input" id="title" /><div class="error-msg">Bắt buộc nhập tên.</div></div>
+          <div class="field" id="f-title"><label for="title">Tên bài tập <span class="req">*</span></label><input class="input" id="title" aria-required="true" aria-describedby="err-title" /><div class="error-msg" id="err-title">Bắt buộc nhập tên.</div></div>
           <div class="form-row">
-            <div class="field"><label>Chủ đề</label><select class="select" id="topicId"></select></div>
-            <div class="field"><label>Độ khó</label><select class="select" id="difficulty"></select></div>
+            <div class="field"><label for="topicId">Chủ đề</label><select class="select" id="topicId"></select></div>
+            <div class="field"><label for="difficulty">Độ khó</label><select class="select" id="difficulty"></select></div>
           </div>
           <div class="form-row">
-            <div class="field" id="f-points"><label>Điểm <span class="req">*</span></label><input class="input" id="points" type="number" min="1" value="10" /><div class="error-msg">Điểm phải > 0.</div></div>
-            <div class="field"><label>Trạng thái</label><select class="select" id="status"><option value="published">Đã phát hành</option><option value="draft">Bản nháp</option><option value="archived">Lưu trữ</option></select></div>
+            <div class="field" id="f-points"><label for="points">Điểm <span class="req">*</span></label><input class="input" id="points" type="number" min="1" max="1000" value="10" aria-required="true" aria-describedby="err-points" /><div class="error-msg" id="err-points">Điểm phải từ 1 đến 1000.</div></div>
+            <div class="field"><label for="status">Trạng thái</label><select class="select" id="status"><option value="published">Đã phát hành</option><option value="draft">Bản nháp</option><option value="archived">Lưu trữ</option></select></div>
           </div>
-          <div class="field" id="f-statement"><label>Đề bài <span class="req">*</span></label><textarea class="textarea" id="statement"></textarea><div class="error-msg">Bắt buộc nhập đề bài.</div></div>
+          <div class="field" id="f-statement"><label for="statement">Đề bài <span class="req">*</span></label><textarea class="textarea" id="statement" aria-required="true" aria-describedby="err-statement"></textarea><div class="error-msg" id="err-statement">Bắt buộc nhập đề bài.</div></div>
           <div class="form-row">
-            <div class="field"><label>Định dạng nhập</label><input class="input" id="inputFormat" /></div>
-            <div class="field"><label>Định dạng xuất</label><input class="input" id="outputFormat" /></div>
-          </div>
-          <div class="form-row">
-            <div class="field"><label>Ví dụ Input</label><textarea class="textarea" id="sampleInput" style="min-height:60px"></textarea></div>
-            <div class="field"><label>Ví dụ Output</label><textarea class="textarea" id="sampleOutput" style="min-height:60px"></textarea></div>
+            <div class="field"><label for="inputFormat">Định dạng nhập</label><input class="input" id="inputFormat" /></div>
+            <div class="field"><label for="outputFormat">Định dạng xuất</label><input class="input" id="outputFormat" /></div>
           </div>
           <div class="form-row">
-            <div class="field"><label>Gợi ý</label><input class="input" id="hint" /></div>
-            <div class="field"><label>Độ phức tạp</label><input class="input" id="complexity" placeholder="VD: O(N)" /></div>
+            <div class="field"><label for="sampleInput">Ví dụ Input</label><textarea class="textarea" id="sampleInput" style="min-height:60px"></textarea></div>
+            <div class="field"><label for="sampleOutput">Ví dụ Output</label><textarea class="textarea" id="sampleOutput" style="min-height:60px"></textarea></div>
           </div>
           <div class="form-row">
-            <div class="field"><label>Ngôn ngữ đáp án mẫu</label><select class="select" id="referenceLanguageId"></select></div>
-            <div class="field"><label>&nbsp;</label><div class="hint">Dùng cho trang Giải thích &amp; Chạy thử bộ test</div></div>
+            <div class="field"><label for="hint">Gợi ý</label><input class="input" id="hint" /></div>
+            <div class="field"><label for="complexity">Độ phức tạp</label><input class="input" id="complexity" placeholder="VD: O(N)" /></div>
           </div>
-          <div class="field"><label>Đáp án mẫu</label><textarea class="textarea" id="referenceSolution" style="min-height:110px;font-family:var(--mono)" placeholder="function solve(n) { ... }"></textarea></div>
+          <div class="form-row">
+            <div class="field"><label for="referenceLanguageId">Ngôn ngữ đáp án mẫu</label><select class="select" id="referenceLanguageId"></select></div>
+            <div class="field"><span class="text-sm text-mute" style="display:block;margin-bottom:6px">&nbsp;</span><div class="hint">Dùng cho trang Giải thích &amp; Chạy thử bộ test</div></div>
+          </div>
+          <div class="field"><label for="referenceSolution">Đáp án mẫu</label><textarea class="textarea" id="referenceSolution" style="min-height:110px;font-family:var(--mono)" placeholder="function solve(n) { ... }"></textarea></div>
         </form>
       </div>
       <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu bài tập</button></div>
@@ -77,15 +77,15 @@
   </div>
 
   <!-- Modal xem chi tiết -->
-  <div class="modal-backdrop" id="viewModal"><div class="modal modal--lg">
-    <div class="modal__head"><h3>Chi tiết bài tập</h3><button class="icon-btn" data-close type="button">×</button></div>
+  <div class="modal-backdrop" id="viewModal" role="dialog" aria-modal="true" aria-labelledby="viewModalTitle"><div class="modal modal--lg">
+    <div class="modal__head"><h3 id="viewModalTitle">Chi tiết bài tập</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body" id="viewBody"></div>
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Đóng</button></div>
   </div></div>
 
   <!-- Modal xác nhận xóa / lưu trữ -->
-  <div class="modal-backdrop" id="delModal"><div class="modal">
-    <div class="modal__head"><h3 id="delModalTitle">Xóa bài tập</h3><button class="icon-btn" data-close type="button">×</button></div>
+  <div class="modal-backdrop" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delModalTitle"><div class="modal">
+    <div class="modal__head"><h3 id="delModalTitle">Xóa bài tập</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body">
       <p class="mb-2">Bạn sắp xóa bài tập <strong id="delTargetTitle"></strong>.</p>
       <p class="alert alert--danger" id="delRefMsg" style="display:none"></p>
@@ -184,20 +184,21 @@
         if (rf) rf.onclick = clearFilters;
         return;
       }
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Chủ đề</th><th>Độ khó</th><th>Điểm</th><th>Bộ test</th><th>Trạng thái</th><th>Hành động</th></tr></thead><tbody>' +
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Tên</th><th scope="col">Chủ đề</th><th scope="col">Độ khó</th><th scope="col">Điểm</th><th scope="col">Bộ test</th><th scope="col">Trạng thái</th><th scope="col">Hành động</th></tr></thead><tbody>' +
         list.map(function (p) {
           var t = topics.find(function (x) { return x.id === p.topicId; });
+          var who = CSUI.esc(p.title);
           var tcCount = testCaseCounts[p.id] || 0;
           var tcBadge = tcCount
-            ? '<a class="badge badge--info" href="teacher-test-case-build.html?problemId=' + p.id + '">' + tcCount + ' ca</a>'
-            : '<a class="badge badge--warning" href="teacher-test-case-build.html?problemId=' + p.id + '">Chưa có</a>';
-          return '<tr><td><strong>' + CSUI.esc(p.title) + '</strong></td><td>' + CSUI.esc(t ? t.name : '') + '</td>' +
+            ? '<a class="badge badge--info" href="teacher-test-case-build.html?problemId=' + p.id + '" aria-label="Quản lý ' + tcCount + ' ca test của ' + who + '">' + tcCount + ' ca</a>'
+            : '<a class="badge badge--warning" href="teacher-test-case-build.html?problemId=' + p.id + '" aria-label="Thêm test-case cho ' + who + '">Chưa có</a>';
+          return '<tr><td><strong>' + who + '</strong></td><td>' + CSUI.esc(t ? t.name : '') + '</td>' +
             '<td>' + CSUI.statusBadge(p.difficulty) + '</td><td>' + p.points + '</td><td>' + tcBadge + '</td><td>' + CSUI.statusBadge(p.status) + '</td>' +
             '<td><div class="row-actions">' +
-              '<button class="btn btn--ghost btn--sm" type="button" data-view="' + p.id + '">Xem</button>' +
-              '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + p.id + '">Sửa</button>' +
-              '<button class="btn btn--ghost btn--sm" type="button" data-toggle="' + p.id + '">' + (p.status === 'archived' ? 'Phát hành' : 'Lưu trữ') + '</button>' +
-              '<button class="btn btn--danger btn--sm" type="button" data-del="' + p.id + '">Xóa</button>' +
+              '<button class="btn btn--ghost btn--sm" type="button" data-view="' + p.id + '" aria-label="Xem bài ' + who + '">Xem</button>' +
+              '<button class="btn btn--ghost btn--sm" type="button" data-edit="' + p.id + '" aria-label="Sửa bài ' + who + '">Sửa</button>' +
+              '<button class="btn btn--ghost btn--sm" type="button" data-toggle="' + p.id + '" aria-label="' + (p.status === 'archived' ? 'Phát hành lại bài ' : 'Lưu trữ bài ') + who + '">' + (p.status === 'archived' ? 'Phát hành' : 'Lưu trữ') + '</button>' +
+              '<button class="btn btn--danger btn--sm" type="button" data-del="' + p.id + '" aria-label="Xóa bài ' + who + '">Xóa</button>' +
             '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
 
@@ -219,6 +220,7 @@
       var defaultLang = languages.find(function (l) { return l.slug === 'javascript'; }) || languages[0];
       document.getElementById('referenceLanguageId').value = p && p.referenceLanguageId ? p.referenceLanguageId : (defaultLang ? defaultLang.id : 2);
       ['f-title', 'f-points', 'f-statement'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
+      ['title', 'points', 'statement'].forEach(function (f) { document.getElementById(f).setAttribute('aria-invalid', 'false'); });
       CSUI.openModal('editModal');
     }
 
@@ -228,10 +230,14 @@
       var pointsRaw = document.getElementById('points').value.trim();
       var points = Number(pointsRaw);
       var ok = true;
-      function inv(id, bad) { document.getElementById(id).classList.toggle('invalid', bad); if (bad) ok = false; }
-      inv('f-title', !title);
-      inv('f-statement', !statement);
-      inv('f-points', !pointsRaw || !Number.isFinite(points) || points <= 0 || points > 1000);
+      function inv(wrapId, inputId, bad) {
+        document.getElementById(wrapId).classList.toggle('invalid', bad);
+        document.getElementById(inputId).setAttribute('aria-invalid', bad ? 'true' : 'false');
+        if (bad) ok = false;
+      }
+      inv('f-title', 'title', !title);
+      inv('f-statement', 'statement', !statement);
+      inv('f-points', 'points', !pointsRaw || !Number.isFinite(points) || points <= 0 || points > 1000);
       if (!ok) return;
       var id = document.getElementById('pId').value;
       var existing = id ? problems.find(function (x) { return x.id === Number(id); }) : null;
