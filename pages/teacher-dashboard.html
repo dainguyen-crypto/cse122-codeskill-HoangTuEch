@@ -16,7 +16,11 @@
       <main class="content">
         <nav class="breadcrumb" id="breadcrumb"></nav>
         <div class="page-head"><div><h1>Dashboard lớp học</h1><p>Tổng quan bài tập, bài nộp và việc cần chấm</p></div>
-          <div class="page-head__actions"><a class="btn" href="teacher-problem-manage.html">+ Quản lý bài tập</a></div></div>
+          <div class="page-head__actions">
+            <a class="btn btn--ghost" href="teacher-test-case-build.html">🧪 Bộ test</a>
+            <a class="btn btn--ghost" href="teacher-analysis.html">📊 Phân tích</a>
+            <a class="btn" href="teacher-problem-manage.html">+ Quản lý bài tập</a>
+          </div></div>
 
         <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
 
@@ -39,19 +43,33 @@
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Dashboard' }] });
 
     async function init() {
-      var problems = await CSApi.list('problems');
-      var subs = await CSApi.list('submissions');
-      var students = await CSApi.query('users', function (u) { return u.role === 'student'; });
-      var pending = subs.filter(function (s) { return s.status === 'pending'; });
+      var res = await Promise.all([
+        CSApi.list('problems'),
+        CSApi.list('submissions'),
+        CSApi.query('users', function (u) { return u.role === 'student'; }),
+        CSApi.list('languages')
+      ]);
+      var problems = res[0];
+      var subs = res[1];
+      var students = res[2];
+      var langs = res[3];
+      var pending = subs.filter(function (s) { return s.status === 'pending'; })
+        .sort(function (a, b) { return new Date(a.submittedAt || 0) - new Date(b.submittedAt || 0); });
 
-      document.getElementById('stats').innerHTML =
-        stat('📚', problems.length, 'Tổng bài tập') +
-        stat('⏳', pending.length, 'Bài chờ chấm') +
-        stat('📥', subs.length, 'Tổng bài nộp') +
-        stat('🎓', students.length, 'Sinh viên');
+      var publishedCount = problems.filter(function (p) { return p.status === 'published'; }).length;
+      var draftCount = problems.filter(function (p) { return p.status === 'draft'; }).length;
+      var archivedCount = problems.filter(function (p) { return p.status === 'archived'; }).length;
+      var activeStu = students.filter(function (u) { return u.status !== 'disabled'; }).length;
 
       var counts = { pending: 0, graded: 0, rejected: 0 };
       subs.forEach(function (s) { if (counts[s.status] != null) counts[s.status]++; });
+
+      document.getElementById('stats').innerHTML =
+        stat('📚', problems.length, 'Bài tập (' + publishedCount + ' phát hành · ' + draftCount + ' nháp · ' + archivedCount + ' lưu trữ)') +
+        stat('⏳', counts.pending, 'Bài chờ chấm (' + counts.rejected + ' bị từ chối)') +
+        stat('📥', subs.length, 'Tổng bài nộp (' + counts.graded + ' đã chấm)') +
+        stat('🎓', students.length, 'Sinh viên (' + activeStu + ' hoạt động)');
+
       var chart = document.getElementById('chart'); chart.innerHTML = '';
       CSCharts.columns(chart, [
         { label: 'Chờ chấm', value: counts.pending, color: 'var(--warning)' },
@@ -66,10 +84,12 @@
         var s = pending[i];
         var st = students.find(function (u) { return u.id === s.studentId; });
         var pr = problems.find(function (p) { return p.id === s.problemId; });
+        var lg = langs.find(function (l) { return l.id === s.languageId; });
         rows += '<tr><td>' + CSUI.esc(st ? st.name : 'SV #' + s.studentId) + '</td><td>' + CSUI.esc(pr ? pr.title : 'Bài #' + s.problemId) + '</td>' +
+          '<td><span class="badge badge--muted">' + CSUI.esc(lg ? lg.name : '—') + '</span></td>' +
           '<td>' + CSUI.fmtDate(s.submittedAt) + '</td><td><a class="btn btn--sm" href="teacher-grading.html?sid=' + s.id + '">Chấm</a></td></tr>';
       }
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Bài tập</th><th>Nộp lúc</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Sinh viên</th><th>Bài tập</th><th>Ngôn ngữ</th><th>Nộp lúc</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
 
       function stat(icon, value, label) { return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>'; }
     }
