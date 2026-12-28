@@ -83,8 +83,42 @@
   }
 
   /* ---- Theme ---- */
-  function applyTheme(t) { document.body.setAttribute('data-theme', t); localStorage.setItem('codeskill_theme', t); }
-  function initTheme() { applyTheme(localStorage.getItem('codeskill_theme') || 'light'); }
+  function syncThemeControls(theme) {
+    const isDark = theme === 'dark';
+    const nextTitle = isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
+    $$('[data-theme-toggle]').forEach((btn) => {
+      const mode = btn.getAttribute('data-theme-toggle');
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+      btn.setAttribute('title', nextTitle);
+      btn.setAttribute('aria-label', nextTitle);
+      const ico = $('[data-theme-icon]', btn);
+      const lbl = $('[data-theme-label]', btn);
+      if (mode === 'icon') {
+        btn.textContent = isDark ? '☀️' : '🌙';
+      } else if (mode === 'compact') {
+        if (ico) ico.textContent = isDark ? '☀️' : '🌙';
+        if (lbl) lbl.textContent = isDark ? 'Sáng' : 'Tối';
+      } else {
+        if (ico) ico.textContent = isDark ? '☀️' : '🌙';
+        if (lbl) lbl.textContent = isDark ? 'Giao diện sáng' : 'Giao diện tối';
+      }
+    });
+  }
+  function applyTheme(t) {
+    const next = t === 'dark' ? 'dark' : 'light';
+    document.body.setAttribute('data-theme', next);
+    try { localStorage.setItem('codeskill_theme', next); } catch (e) { /* bỏ qua nếu storage bị chặn */ }
+    syncThemeControls(next);
+    document.dispatchEvent(new CustomEvent('codeskill:themechange', { detail: { theme: next } }));
+  }
+  function initTheme() {
+    let saved = 'light';
+    try { saved = localStorage.getItem('codeskill_theme') || 'light'; } catch (e) { saved = 'light'; }
+    applyTheme(saved);
+  }
+  function toggleTheme() {
+    applyTheme(document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
 
   /* ---- Toast ---- */
   function toast(msg, type, timeout) {
@@ -155,13 +189,17 @@
         SHARED_LINKS.forEach((l) => {
           html += '<a class="nav-link' + (cfg.active === l.key ? ' active' : '') + '" href="' + l.href + '"><span class="ico">' + l.icon + '</span>' + esc(l.label) + '</a>';
         });
-        html += '<button class="nav-link" id="logoutBtn"><span class="ico">🚪</span>Đăng xuất</button>';
+        html += '<button class="nav-link" id="sidebarThemeBtn" type="button" data-theme-toggle="sidebar"><span class="ico" data-theme-icon>🌙</span><span data-theme-label>Giao diện tối</span></button>';
+        html += '<button class="nav-link" id="logoutBtn" type="button"><span class="ico">🚪</span>Đăng xuất</button>';
       } else {
         html += '<div class="nav-section">Trang chủ</div><a class="nav-link" href="index.html"><span class="ico">🌐</span>Về trang chủ</a>';
+        html += '<button class="nav-link" id="sidebarThemeBtn" type="button" data-theme-toggle="sidebar"><span class="ico" data-theme-icon>🌙</span><span data-theme-label>Giao diện tối</span></button>';
       }
       html += '</nav>';
       sidebar.innerHTML = html;
       sidebar.style.setProperty('--brand-600', nav.color);
+      const sbTheme = $('#sidebarThemeBtn');
+      if (sbTheme) sbTheme.onclick = () => toggleTheme();
       const lo = $('#logoutBtn');
       if (lo) lo.onclick = () => CSAuth.logout();
     }
@@ -170,10 +208,10 @@
       const roleLabel = { visitor: 'Khách', student: 'Sinh viên', teacher: 'Giảng viên', admin: 'Quản trị viên' }[role];
       const who = session ? session : { name: 'Khách', avatar: '?', role: 'visitor' };
       header.innerHTML =
-        '<button class="hamburger" id="hamburger" aria-label="Mở menu">☰</button>' +
+        '<button class="hamburger" id="hamburger" type="button" aria-label="Mở menu">☰</button>' +
         '<div class="header__title">' + esc(cfg.title || 'CodeSkill') + '</div>' +
         '<div class="header__spacer"></div>' +
-        '<button class="icon-btn" id="themeBtn" title="Đổi giao diện sáng/tối" aria-label="Đổi theme">🌓</button>' +
+        '<button class="icon-btn" id="themeBtn" type="button" data-theme-toggle="icon" title="Chuyển sang giao diện tối" aria-label="Chuyển đổi giao diện sáng tối">🌙</button>' +
         (role === 'visitor'
           ? '<a class="btn btn--sm" href="login.html">Đăng nhập</a>'
           : '<div class="user-chip" id="userChip"><div class="avatar">' + esc(who.avatar || '?') + '</div>' +
@@ -185,10 +223,13 @@
       };
       const bd = $('#backdrop');
       if (bd) bd.onclick = () => { document.body.classList.remove('nav-open'); bd.classList.remove('open'); };
-      $('#themeBtn').onclick = () => applyTheme(document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+      $('#themeBtn').onclick = () => toggleTheme();
       const chip = $('#userChip');
       if (chip) chip.onclick = () => { location.href = 'profile.html'; };
     }
+
+    // Đồng bộ nhãn/biểu tượng sáng-tối cho cả nút header và nút trong sidebar menu
+    syncThemeControls(document.body.getAttribute('data-theme') || 'light');
 
     // Breadcrumb
     if (cfg.breadcrumb && $('#breadcrumb')) {
@@ -203,5 +244,5 @@
     return { role, session };
   }
 
-  global.CSUI = { $, $$, esc, fmtDate, toast, openModal, closeModal, statusBadge, initShell, applyTheme, initTheme };
+  global.CSUI = { $, $$, esc, fmtDate, toast, openModal, closeModal, statusBadge, initShell, applyTheme, initTheme, toggleTheme };
 })(window);
