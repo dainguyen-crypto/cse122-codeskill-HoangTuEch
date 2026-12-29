@@ -1,14 +1,23 @@
 CodeSkill – Design / Mockup
 ================================
 
-Link Figma/Canva (dán tại đây khi nhóm tạo xong):
+Link Figma/Canva (đã xác nhận bật chế độ Anyone with the link can view):
 --------------------------------------------------
-Dán link Figma tại đây: 
-Dán link Canva tại đây: 
+Link Figma (toàn bộ 3 trang — Design System, 20 khung Desktop & Mobile/Dark/§7):
+https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups
 
-GHI CHÚ: Dự án hiện chưa có file mockup Figma/Canva thật (đây là việc cần hoàn thiện).
-Toàn bộ giao diện đã được hiện thực trực tiếp bằng code theo Design System trong
-css/style.css — có thể dùng các trang HTML đang chạy làm "mockup sống".
+Link trực tiếp bảng 9 trạng thái bắt buộc (§7 — Trang 3):
+https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups?node-id=9-198&t=WOHBEYmBlg0bIWT9-1
+
+Dán link Canva tại đây (nếu SV2 bổ sung thêm): 
+
+GHI CHÚ:
+- File Figma "CodeSkill - CSE122 UI Mockups" đã hoàn thiện gồm 3 trang chỉnh sửa được:
+  1) 01 · Design System & Sitemap (34 Variables, 8 Text Styles, Component Library, Sơ đồ 26 màn hình)
+  2) 02 · Desktop Mockups (4 Roles + Shared) — 20 khung Desktop 1440px bao phủ đủ 26 màn hình
+  3) 03 · Responsive, Dark Mode & States — 5 màn Mobile 390px, 2 màn Dark Mode, 9 trạng thái §7
+- Đã kiểm tra truy cập ẩn danh: mở xem trực tiếp không yêu cầu đăng nhập.
+- Việc còn lại: xuất ảnh PNG từ Figma lưu vào thư mục design/mockups/ nếu cần nộp bản tĩnh.
 
 Design System dùng cho mockup (đồng bộ với css/style.css)
 ----------------------------------------------------------

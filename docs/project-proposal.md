@@ -52,7 +52,8 @@ Xây dựng nền tảng web hỗ trợ dạy & học **Lập trình cơ bản**
 - **Trang `student-program-quiz.html`** xuất hiện ở bảng nghiệp vụ nhưng thiếu ở danh sách giao diện → đã bổ sung và ghi chú **cần xác nhận với giảng viên**.
 - **Khối lượng lớn** → chia theo vai trò cho 3 thành viên, dùng chung Design System & app shell để nhất quán.
 
-## 8. Việc cần hoàn thiện tiếp (chưa làm – ghi trung thực)
-- Mockup Figma/Canva (mới có mô tả Design System trong `design/figma-link.txt`).
-- Video OBS cho từng màn hình đã duyệt.
-- Repo GitHub với nhánh/PR/commit lịch sử; bảng Trello/Jira/Notion.
+## 8. Trạng thái hoàn thiện (ghi trung thực)
+- ✅ **Mockup Figma:** Đã dựng đủ 3 trang (Design System & Sitemap, 20 khung Desktop cho 4 vai trò + Dùng chung, Mobile 390px + Dark Mode + 9 trạng thái §7) tại [CodeSkill - CSE122 UI Mockups](https://www.figma.com/design/wJomItsWVcxIt6nB0kcOnS/CodeSkill---CSE122-UI-Mockups) (đã bật xem công khai, lưu thêm chi tiết tại `design/figma-link.txt`).
+- ✅ **Repo GitHub:** Đã triển khai quy trình `feature/* → PR → review → dev → main` (PR #1–#20).
+- ✅ **Bảng Trello 5 cột công khai (§17):** https://trello.com/b/qSFoBq6W/cse122btl-codeskill-hoangtuech (đủ 5 cột, 23 thẻ gắn mã task, người phụ trách, nhánh, link PR/commit, Figma và ô link OBS).
+- ⏳ **Cần hoàn thiện tiếp:** Xuất ảnh PNG mockup vào `design/mockups/`, điền họ tên/MSSV thật và quay Video OBS cho từng màn hình đã duyệt.
