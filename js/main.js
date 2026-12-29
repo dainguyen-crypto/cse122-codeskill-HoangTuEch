@@ -204,8 +204,9 @@
       if (lo) lo.onclick = () => CSAuth.logout();
     }
 
+    const roleLabels = { visitor: 'Khách', student: 'Sinh viên', teacher: 'Giảng viên', admin: 'Quản trị viên' };
     if (header) {
-      const roleLabel = { visitor: 'Khách', student: 'Sinh viên', teacher: 'Giảng viên', admin: 'Quản trị viên' }[role];
+      const roleLabel = roleLabels[role];
       const who = session ? session : { name: 'Khách', avatar: '?', role: 'visitor' };
       header.innerHTML =
         '<button class="hamburger" id="hamburger" type="button" aria-label="Mở menu">☰</button>' +
@@ -244,5 +245,21 @@
     return { role, session };
   }
 
-  global.CSUI = { $, $$, esc, fmtDate, toast, openModal, closeModal, statusBadge, initShell, applyTheme, initTheme, toggleTheme };
+  function syncUserChip(session) {
+    const chip = $('#userChip');
+    if (!chip || !session) return;
+    const roleLabels = { visitor: 'Khách', student: 'Sinh viên', teacher: 'Giảng viên', admin: 'Quản trị viên' };
+    const avatarEl = $('.avatar', chip);
+    const nameEl = $('.u-text strong', chip);
+    const roleEl = $('.u-text small', chip);
+    if (avatarEl) avatarEl.textContent = session.avatar || '?';
+    if (nameEl) nameEl.textContent = session.name || '';
+    if (roleEl && session.role && roleLabels[session.role]) roleEl.textContent = roleLabels[session.role];
+  }
+
+  document.addEventListener('codeskill:sessionchange', (e) => {
+    syncUserChip(e.detail && e.detail.session);
+  });
+
+  global.CSUI = { $, $$, esc, fmtDate, toast, openModal, closeModal, statusBadge, initShell, applyTheme, initTheme, toggleTheme, syncUserChip };
 })(window);

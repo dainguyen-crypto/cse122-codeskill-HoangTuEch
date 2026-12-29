@@ -23,8 +23,8 @@
             <div class="card mb-4"><div class="card__head"><h3>Thông tin cá nhân</h3></div><div class="card__body">
               <div id="alert1"></div>
               <form id="infoForm" novalidate>
-                <div class="field" id="f-name"><label>Họ tên <span class="req">*</span></label><input class="input" id="name" /><div class="error-msg">Tên tối thiểu 3 ký tự.</div></div>
-                <div class="field" id="f-email"><label>Email <span class="req">*</span></label><input class="input" id="email" type="email" /><div class="error-msg">Email không hợp lệ.</div></div>
+                <div class="field" id="f-name"><label for="name">Họ tên <span class="req">*</span></label><input class="input" id="name" /><div class="error-msg">Tên tối thiểu 3 ký tự.</div></div>
+                <div class="field" id="f-email"><label for="email">Email <span class="req">*</span></label><input class="input" id="email" type="email" aria-describedby="email-error" /><div class="error-msg" id="email-error">Email không hợp lệ.</div></div>
                 <div class="field" id="f-phone"><label for="phone">Số điện thoại <span class="req">*</span></label><input class="input" id="phone" type="tel" inputmode="numeric" autocomplete="tel" required pattern="0[0-9]{9}" aria-describedby="phone-error" /><div class="error-msg" id="phone-error">Số điện thoại phải có đúng 10 chữ số và bắt đầu bằng số 0.</div></div>
                 <button class="btn" type="submit">Lưu thay đổi</button>
               </form>
@@ -80,14 +80,23 @@
       var name = document.getElementById('name').value.trim(), email = document.getElementById('email').value.trim();
       var phone = document.getElementById('phone');
       document.getElementById('alert1').textContent = '';
+      document.getElementById('email-error').textContent = 'Email không hợp lệ.';
       var ok = true;
       function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); if (bad) ok = false; }
       inv('f-name', name.length < 3); inv('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
       inv('f-phone', !phone.validity.valid);
       if (!ok) return;
       var patch = { name: name, email: email, phone: phone.value, avatar: name.split(/\s+/).slice(-2).map(function (w) { return w[0]; }).join('').toUpperCase() };
-      await CSApi.update('users', me.id, patch);
-      await CSAuth.updateProfile(patch);
+      var res = await CSAuth.updateProfile(patch);
+      if (!res || !res.ok) {
+        var msg = (res && res.error) || 'Không thể cập nhật hồ sơ.';
+        if (res && res.field === 'email') {
+          document.getElementById('email-error').textContent = msg;
+          document.getElementById('f-email').classList.add('invalid');
+        }
+        document.getElementById('alert1').innerHTML = '<div class="alert alert--danger">⛔ ' + CSUI.esc(msg) + '</div>';
+        return;
+      }
       document.getElementById('alert1').innerHTML = '<div class="alert alert--success">✅ Đã lưu thông tin.</div>';
       CSUI.toast('Đã cập nhật hồ sơ', 'success'); init();
     });
