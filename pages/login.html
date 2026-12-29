@@ -79,14 +79,24 @@
       alertBox.innerHTML = '';
       if (!validate()) return;
       var btn = document.getElementById('submitBtn');
+      var remember = document.getElementById('remember').checked;
       btn.disabled = true; btn.textContent = 'Đang đăng nhập...';
-      var res = await CSAuth.login(document.getElementById('email').value.trim(), document.getElementById('password').value);
-      if (res.ok) {
-        CSUI.toast('Đăng nhập thành công. Xin chào ' + res.user.name, 'success');
-        setTimeout(function () { location.href = CSAuth.homeFor(res.user.role); }, 500);
-      } else {
+      try {
+        var res = await CSAuth.login(
+          document.getElementById('email').value.trim(),
+          document.getElementById('password').value,
+          { remember: remember }
+        );
+        if (res.ok) {
+          CSUI.toast('Đăng nhập thành công. Xin chào ' + res.user.name, 'success');
+          setTimeout(function () { location.href = CSAuth.homeFor(res.user.role); }, 500);
+        } else {
+          btn.disabled = false; btn.textContent = 'Đăng nhập';
+          alertBox.innerHTML = '<div class="alert alert--danger">⛔ ' + CSUI.esc(res.error) + '</div>';
+        }
+      } catch (err) {
         btn.disabled = false; btn.textContent = 'Đăng nhập';
-        alertBox.innerHTML = '<div class="alert alert--danger">⛔ ' + CSUI.esc(res.error) + '</div>';
+        alertBox.innerHTML = '<div class="alert alert--danger">⛔ Không thể đăng nhập lúc này. Vui lòng thử lại.</div>';
       }
     });
   </script>
