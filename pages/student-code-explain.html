@@ -101,9 +101,16 @@
     var currentProblem = null;
     var traceData = null, traceIdx = 0, playTimer = null;
 
+    function stopPlay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      var btn = document.getElementById('playBtn');
+      if (btn) btn.textContent = '▶ Tự chạy';
+    }
+
     // Chuyển tab (role=tab + roving tabindex + phím mũi tên)
     var tabBtns = CSUI.$$('.tab-btn');
     function selectTab(b) {
+      stopPlay();
       tabBtns.forEach(function (x) {
         var on = x === b;
         x.classList.toggle('active', on);
@@ -147,7 +154,7 @@
             runTrace();
           }
         };
-        document.getElementById('restartBtn').onclick = function () { traceIdx = 0; renderTrace(); };
+        document.getElementById('restartBtn').onclick = function () { stopPlay(); traceIdx = 0; renderTrace(); };
         document.getElementById('prevBtn').onclick = function () { if (traceIdx > 0) { traceIdx--; renderTrace(); } };
         document.getElementById('nextBtn').onclick = function () { if (traceData && traceIdx < traceData.steps.length) { traceIdx++; renderTrace(); } };
         document.getElementById('playBtn').onclick = togglePlay;
@@ -189,6 +196,7 @@
     }
 
     async function load(id) {
+      stopPlay();
       currentProblem = await CSApi.get('problems', id);
       document.getElementById('traceInput').value = currentProblem.sampleInput || '';
       var topic = await CSApi.get('topics', currentProblem.topicId);
@@ -224,6 +232,7 @@
 
     // ---- Phương pháp 4 ----
     function runTrace() {
+      stopPlay();
       if (!currentProblem) return;
       var input = CSTestRunner.parseInput(document.getElementById('traceInput').value);
       traceData = CSExplain.trace(currentProblem.referenceSolution, input);
@@ -276,10 +285,10 @@
 
     function togglePlay() {
       var btn = document.getElementById('playBtn');
-      if (playTimer) { clearInterval(playTimer); playTimer = null; btn.textContent = '▶ Tự chạy'; return; }
+      if (playTimer) { stopPlay(); return; }
       btn.textContent = '⏸ Dừng';
       playTimer = setInterval(function () {
-        if (!traceData || traceIdx >= traceData.steps.length) { clearInterval(playTimer); playTimer = null; btn.textContent = '▶ Tự chạy'; return; }
+        if (!traceData || traceIdx >= traceData.steps.length) { stopPlay(); return; }
         traceIdx++; renderTrace();
       }, 700);
     }
