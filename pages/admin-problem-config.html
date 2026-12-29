@@ -70,6 +70,13 @@
       var s = await CSApi.getSettings();
       await CSApi.updateSettings({ difficulties: (s.difficulties || []).filter(function (x) { return x.id !== id; }) });
     }
+    async function diffToggle(id, cur) {
+      var s = await CSApi.getSettings();
+      var arr = (s.difficulties || []).map(function (x) {
+        return x.id === id ? Object.assign({}, x, { enabled: !cur }) : x;
+      });
+      await CSApi.updateSettings({ difficulties: arr });
+    }
     async function diffSaveOrders(changes) {
       var s = await CSApi.getSettings(); var arr = (s.difficulties || []).slice();
       changes.forEach(function (c) {
@@ -144,11 +151,11 @@
         toggle: function (id, cur) { return CSApi.update('languages', id, { enabled: !cur }); },
         saveOrders: entitySaveOrders('languages') },
       { key: 'diff', title: 'Độ khó', add: '+ Thêm mức độ khó', idField: 'id', stringId: true, nameField: 'label',
-        cols: [['id', 'Mã'], ['label', 'Nhãn'], ['color', 'Màu', 'color'], ['order', 'Thứ tự']],
-        fields: [{ k: 'id', l: 'Mã (vd: easy)', req: true }, { k: 'label', l: 'Nhãn hiển thị', req: true }, { k: 'color', l: 'Màu', color: true, def: '#3b6ef5' }, { k: 'order', l: 'Thứ tự', num: true }],
-        list: async function () { var s = await CSApi.getSettings(); return s.difficulties || []; },
+        cols: [['id', 'Mã'], ['label', 'Nhãn'], ['color', 'Màu', 'color'], ['order', 'Thứ tự'], ['enabled', 'Trạng thái', 'bool']],
+        fields: [{ k: 'id', l: 'Mã (vd: easy)', req: true }, { k: 'label', l: 'Nhãn hiển thị', req: true }, { k: 'color', l: 'Màu', color: true, def: '#3b6ef5' }, { k: 'order', l: 'Thứ tự', num: true }, { k: 'enabled', l: 'Kích hoạt', cb: true, def: true }],
+        list: async function () { var s = await CSApi.getSettings(); return (s.difficulties || []).map(function (d) { return Object.assign({ enabled: true }, d); }); },
         refs: [['problems', 'difficulty', 'bài tập'], ['quizQuestions', 'difficulty', 'câu hỏi trắc nghiệm']],
-        save: diffSave, del: diffRemove, toggle: null, saveOrders: diffSaveOrders }
+        save: diffSave, del: diffRemove, toggle: diffToggle, saveOrders: diffSaveOrders }
     ];
 
     var active = null, editingId = null, cache = {};
@@ -284,12 +291,13 @@
         var who = CSUI.esc(rec[m.nameField] != null ? rec[m.nameField] : rec[m.idField]);
         var tds = m.cols.map(function (c) {
           var v = rec[c[0]];
-          if (c[2] === 'bool') return '<td>' + (v ? '<span class="badge badge--success">Bật</span>' : '<span class="badge badge--muted">Tắt</span>') + '</td>';
+          if (c[2] === 'bool') return '<td>' + (v !== false ? '<span class="badge badge--success">Bật</span>' : '<span class="badge badge--muted">Lưu trữ</span>') + '</td>';
           if (c[2] === 'color') return '<td><span class="dot" style="background:' + CSUI.esc(v) + '"></span> ' + CSUI.esc(v) + '</td>';
           if (c[0] === 'order') return '<td>' + (v == null || v === '' || !isOn(m, rec) ? '<span class="text-soft">—</span>' : CSUI.esc(v)) + '</td>';
           return '<td>' + CSUI.esc(v) + '</td>';
         }).join('');
-        var toggleBtn = m.toggle ? '<button class="btn btn--ghost btn--sm" type="button" data-toggle="' + m.key + '|' + id + '|' + (rec.enabled ? 1 : 0) + '" aria-label="' + (rec.enabled ? 'Vô hiệu hóa ' : 'Kích hoạt ') + who + '">' + (rec.enabled ? 'Tắt' : 'Bật') + '</button>' : '';
+        var recOn = rec.enabled !== false;
+        var toggleBtn = m.toggle ? '<button class="btn btn--ghost btn--sm" type="button" data-toggle="' + m.key + '|' + id + '|' + (recOn ? 1 : 0) + '" aria-label="' + (recOn ? 'Lưu trữ ' : 'Kích hoạt ') + who + '">' + (recOn ? 'Lưu trữ' : 'Bật') + '</button>' : '';
         return '<tr>' + tds + '<td><div class="row-actions"><button class="btn btn--ghost btn--sm" type="button" data-edit="' + m.key + '|' + id + '" aria-label="Sửa ' + who + '">Sửa</button>' + toggleBtn +
           '<button class="btn btn--danger btn--sm" type="button" data-del="' + m.key + '|' + id + '" aria-label="Xóa ' + who + '">Xóa</button></div></td></tr>';
       }).join('');
