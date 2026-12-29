@@ -28,8 +28,12 @@
             <div class="toolbar">
               <div class="grow"><label class="text-sm text-mute">Bài tập (dùng code tham khảo JavaScript)</label>
                 <select class="select" id="problemSelect"></select></div>
-              <div><label class="text-sm text-mute">Input để trace</label>
-                <input class="input" id="traceInput" style="width:180px" value="5" /></div>
+              <div><label class="text-sm text-mute" for="traceInput">Input để trace</label>
+                <div class="flex gap-2" style="align-items:flex-start">
+                  <textarea class="input" id="traceInput" rows="2" style="width:200px;min-height:42px;resize:vertical;font-family:monospace" aria-label="Input để trace">5</textarea>
+                  <button class="btn btn--ghost btn--sm" id="runTraceBtn" type="button" style="white-space:nowrap">▶ Chạy</button>
+                </div>
+              </div>
               <div class="flex gap-2" style="align-self:flex-end" role="tablist" aria-label="Chế độ xem code">
                 <button class="btn btn--ghost tab-btn active" data-tab="explain" type="button" id="tabbtn-explain" role="tab" aria-selected="true" aria-controls="tab-explain" tabindex="0">📖 Giải thích dòng</button>
                 <button class="btn btn--ghost tab-btn" data-tab="trace" type="button" id="tabbtn-trace" role="tab" aria-selected="false" aria-controls="tab-trace" tabindex="-1">🐾 Mô phỏng</button>
@@ -62,11 +66,16 @@
                 <span class="badge badge--brand" id="stepInfo">Bước 0/0</span>
               </div>
               <div class="card__body">
-                <div class="flex gap-2 mb-4" style="flex-wrap:wrap">
+                <div class="flex gap-2 mb-4" style="flex-wrap:wrap;align-items:center">
                   <button class="btn btn--ghost btn--sm" id="restartBtn" type="button">⏮ Chạy lại</button>
                   <button class="btn btn--ghost btn--sm" id="prevBtn" type="button">← Quay lại</button>
                   <button class="btn btn--sm" id="nextBtn" type="button">Tiếp theo →</button>
                   <button class="btn btn--success btn--sm" id="playBtn" type="button">▶ Tự chạy</button>
+                  <select class="select" id="playSpeed" aria-label="Tốc độ tự chạy" style="width:auto;padding:4px 8px;font-size:13px">
+                    <option value="1200">0.5x</option>
+                    <option value="700" selected>1x</option>
+                    <option value="350">2x</option>
+                  </select>
                 </div>
                 <pre class="code-block" id="traceCode" style="max-height:420px;overflow:auto"></pre>
               </div>
@@ -97,9 +106,16 @@
     var currentProblem = null;
     var traceData = null, traceIdx = 0, playTimer = null;
 
+    function stopPlay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      var btn = document.getElementById('playBtn');
+      if (btn) btn.textContent = '▶ Tự chạy';
+    }
+
     // Chuyển tab (role=tab + roving tabindex + phím mũi tên)
     var tabBtns = CSUI.$$('.tab-btn');
     function selectTab(b) {
+      stopPlay();
       tabBtns.forEach(function (x) {
         var on = x === b;
         x.classList.toggle('active', on);
@@ -133,7 +149,17 @@
         ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
         ps.onchange = function () { load(Number(ps.value)).catch(renderLoadError); };
         document.getElementById('traceInput').onchange = runTrace;
-        document.getElementById('restartBtn').onclick = function () { traceIdx = 0; renderTrace(); };
+        document.getElementById('traceInput').addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runTrace(); }
+        });
+        document.getElementById('runTraceBtn').onclick = function () {
+          if (document.getElementById('tab-trace').classList.contains('hidden')) {
+            selectTab(document.getElementById('tabbtn-trace'));
+          } else {
+            runTrace();
+          }
+        };
+        document.getElementById('restartBtn').onclick = function () { stopPlay(); traceIdx = 0; renderTrace(); };
         document.getElementById('prevBtn').onclick = function () { if (traceIdx > 0) { traceIdx--; renderTrace(); } };
         document.getElementById('nextBtn').onclick = function () { if (traceData && traceIdx < traceData.steps.length) { traceIdx++; renderTrace(); } };
         document.getElementById('playBtn').onclick = togglePlay;
@@ -175,6 +201,7 @@
     }
 
     async function load(id) {
+      stopPlay();
       currentProblem = await CSApi.get('problems', id);
       document.getElementById('traceInput').value = currentProblem.sampleInput || '';
       var topic = await CSApi.get('topics', currentProblem.topicId);
@@ -200,16 +227,30 @@
         '<div class="divider"></div>' +
         '<p class="text-sm"><strong>Logic:</strong> ' + CSUI.esc(currentProblem.hint) + '</p>' +
         '<p class="text-sm mt-2"><strong>Độ phức tạp thời gian:</strong> <code class="inline">' + CSUI.esc(currentProblem.complexity) + '</code></p>';
+      var tips = [];
+      var cx = (currentProblem.complexity || '').toUpperCase();
+      if (cx.indexOf('N^2') !== -1) {
+        tips.push('Thuật toán hiện có độ phức tạp <code class="inline">' + CSUI.esc(currentProblem.complexity) + '</code>: có thể gắn cờ <code class="inline">swapped</code> để dừng sớm khi mảng đã có thứ tự, hoặc nâng cấp sang thuật toán <code class="inline">O(N log N)</code>.');
+      } else if (cx.indexOf('SQRT') !== -1) {
+        tips.push('Chỉ duyệt tới <code class="inline">√N</code> giúp giảm đáng kể số phép chia so với duyệt tới <code class="inline">N - 1</code>; có thể bỏ qua các số chẵn sau khi kiểm tra <code class="inline">2</code>.');
+      } else if (cx.indexOf('O(N)') !== -1) {
+        tips.push('Độ phức tạp <code class="inline">O(N)</code> đã tối ưu tuyến tính; hãy chú ý các trường hợp biên như <code class="inline">N = 0</code>, <code class="inline">N = 1</code> hoặc mảng rỗng.');
+      }
+      if (/\bfor\b|\bwhile\b/.test(code)) {
+        tips.push('Kiểm tra kỹ điều kiện biên của vòng lặp (<code class="inline">&lt;</code> hay <code class="inline">&lt;=</code>) để tránh lỗi off-by-one.');
+      }
+      if (/\.push\(|arr\[|a\[/.test(code)) {
+        tips.push('Khi thao tác mảng, tránh làm thay đổi mảng đầu vào ngoài ý muốn nếu không cần thiết (dùng <code class="inline">.slice()</code> khi sao chép).');
+      }
+      tips.push('Đặt tên biến gợi nhớ theo nghiệp vụ (vd: <code class="inline">sum</code>, <code class="inline">result</code>) để dễ đọc và dễ trace.');
       document.getElementById('tipsBox').innerHTML =
         '<ul style="list-style:disc;padding-left:18px" class="text-sm text-soft">' +
-        '<li>Đặt tên biến gợi nhớ (vd: <code class="inline">sum</code> thay vì <code class="inline">s</code>).</li>' +
-        '<li>Với vòng lặp, kiểm tra biên (bắt đầu/kết thúc) để tránh off-by-one.</li>' +
-        '<li>Nếu có thể, giảm số vòng lặp lồng nhau để hạ độ phức tạp.</li>' +
-        '<li>Thêm chú thích cho các bước khó hiểu.</li></ul>';
+        tips.map(function (t) { return '<li class="mb-2">' + t + '</li>'; }).join('') + '</ul>';
     }
 
     // ---- Phương pháp 4 ----
     function runTrace() {
+      stopPlay();
       if (!currentProblem) return;
       var input = CSTestRunner.parseInput(document.getElementById('traceInput').value);
       traceData = CSExplain.trace(currentProblem.referenceSolution, input);
@@ -231,14 +272,20 @@
 
       document.getElementById('stepInfo').textContent = 'Bước ' + traceIdx + '/' + traceData.steps.length;
 
-      // Bảng biến
+      // Bảng biến (tô nổi bật biến vừa thay đổi so với bước trước)
       if (step) {
+        var prevStep = traceIdx >= 2 ? traceData.steps[traceIdx - 2] : null;
+        var fmtVal = function (v) {
+          return (v === undefined) ? 'undefined' : (Array.isArray(v) ? '[' + v.join(', ') + ']' : JSON.stringify(v));
+        };
         var keys = Object.keys(step.vars);
         document.getElementById('varsBox').innerHTML = keys.length
           ? '<div class="trace-vars">' + keys.map(function (k) {
-              var v = step.vars[k];
-              var show = (v === undefined) ? 'undefined' : (Array.isArray(v) ? '[' + v.join(', ') + ']' : JSON.stringify(v));
-              return '<div class="trace-var"><b>' + CSUI.esc(k) + '</b> = ' + CSUI.esc(show) + '</div>';
+              var show = fmtVal(step.vars[k]);
+              var changed = prevStep ? fmtVal(prevStep.vars[k]) !== show : step.vars[k] !== undefined;
+              var style = changed ? ' style="border-color:var(--brand-500,#3b6ef5);background:rgba(59,110,245,.12)"' : '';
+              var tag = changed ? ' <span class="badge badge--brand" style="font-size:10px;padding:1px 5px">đổi</span>' : '';
+              return '<div class="trace-var"' + style + '><b>' + CSUI.esc(k) + '</b> = ' + CSUI.esc(show) + tag + '</div>';
             }).join('') + '</div>'
           : '<p class="text-mute text-sm">Không có biến nào được theo dõi.</p>';
         var codeLine = lines[step.line - 1] || '';
@@ -262,12 +309,13 @@
 
     function togglePlay() {
       var btn = document.getElementById('playBtn');
-      if (playTimer) { clearInterval(playTimer); playTimer = null; btn.textContent = '▶ Tự chạy'; return; }
+      if (playTimer) { stopPlay(); return; }
+      var speed = Number((document.getElementById('playSpeed') || {}).value) || 700;
       btn.textContent = '⏸ Dừng';
       playTimer = setInterval(function () {
-        if (!traceData || traceIdx >= traceData.steps.length) { clearInterval(playTimer); playTimer = null; btn.textContent = '▶ Tự chạy'; return; }
+        if (!traceData || traceIdx >= traceData.steps.length) { stopPlay(); return; }
         traceIdx++; renderTrace();
-      }, 700);
+      }, speed);
     }
 
     if (shell) init();
