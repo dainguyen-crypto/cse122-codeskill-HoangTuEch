@@ -296,7 +296,12 @@
       box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
 
       CSUI.$$('#box-' + m.key + ' [data-edit]').forEach(function (b) { b.onclick = function () { var p = b.dataset.edit.split('|'); openForm(m, p[1]); }; });
-      CSUI.$$('#box-' + m.key + ' [data-toggle]').forEach(function (b) { b.onclick = function () { var p = b.dataset.toggle.split('|'); m.toggle(m.stringId ? p[1] : Number(p[1]), p[2] === '1').then(async function () { await resequence(m); CSUI.toast('Đã cập nhật', 'success'); loadManager(m); }); }; });
+      CSUI.$$('#box-' + m.key + ' [data-toggle]').forEach(function (b) { b.onclick = function () {
+        var p = b.dataset.toggle.split('|');
+        m.toggle(m.stringId ? p[1] : Number(p[1]), p[2] === '1')
+          .then(async function () { await resequence(m); CSUI.toast('Đã cập nhật trạng thái', 'success'); loadManager(m); })
+          .catch(function (e) { CSUI.toast('Không cập nhật được trạng thái: ' + ((e && e.message) || 'lỗi không xác định'), 'error'); });
+      }; });
       CSUI.$$('#box-' + m.key + ' [data-del]').forEach(function (b) { b.onclick = async function () {
         var raw = b.dataset.del.split('|')[1]; var id = m.stringId ? raw : Number(raw);
         openDelDialog(m, id, await countRefs(m, id));
@@ -321,13 +326,31 @@
       CSUI.openModal('cfgModal');
     }
 
+    function toSlug(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd')
+        .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    }
+
     async function saveForm() {
       var m = active, rec = {}, ok = true;
+      var list = cache[m.key] || [];
       m.fields.forEach(function (f) {
         var el = document.getElementById('cf-' + f.k);
         var v = f.cb ? el.checked : (f.num ? Number(el.value) : el.value.trim());
+        var errMsg = 'Bắt buộc nhập.';
         var bad = f.req && !f.cb && !String(v).length;
+        if (!bad && f.k === 'slug' && !v && rec.name) v = toSlug(rec.name);
+        if (!bad && m.stringId && f.k === m.idField && editingId == null) {
+          var dupId = list.some(function (x) { return String(x[m.idField]).toLowerCase() === String(v).toLowerCase(); });
+          if (dupId) { bad = true; errMsg = 'Mã này đã tồn tại.'; }
+        }
+        if (!bad && f.k === 'slug' && v) {
+          var dupSlug = list.some(function (x) { return String(x.slug || '').toLowerCase() === String(v).toLowerCase() && String(x[m.idField]) !== String(editingId); });
+          if (dupSlug) { bad = true; errMsg = 'Slug này đã tồn tại.'; }
+        }
         el.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        var errEl = document.getElementById('ce-' + f.k);
+        if (errEl) errEl.textContent = errMsg;
         if (bad) { document.getElementById('cw-' + f.k).classList.add('invalid'); ok = false; }
         else { var w = document.getElementById('cw-' + f.k); if (w) w.classList.remove('invalid'); }
         rec[f.k] = v;
