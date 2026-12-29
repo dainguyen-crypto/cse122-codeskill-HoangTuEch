@@ -22,7 +22,7 @@
 - **Ngoài §7, nhóm giao thêm cho SV2:** `admin-dashboard.html` (không có trong bảng §7 → video OBS cho màn này là **phụ chọn**) và tầng dữ liệu: `db.json`, `js/api.js`, `js/db-seed.js`, `js/modules/explain.js`, `js/modules/quiz.js`, `js/modules/charts.js`.
 - **Luồng end-to-end:** Admin đăng nhập → quản lý tài khoản (thêm/phân quyền/vô hiệu hóa) → cấu hình chủ đề/ngôn ngữ/độ khó → dữ liệu phản ánh sang trang sinh viên.
 
-> ⚠️ `js/main.js` thuộc **SV3**, `css/responsive.css` và `js/modules/editor.js`/`testrunner.js` thuộc **SV1**, `js/modules/auth.js` **chưa ai được phân công**. SV2 chỉ sửa các file này qua nhánh riêng và **yêu cầu chính chủ review PR**, không sửa thẳng.
+> ⚠️ `js/main.js` và `js/modules/auth.js` thuộc **SV3** (`TranNghia2k7`), `css/responsive.css` và `js/modules/editor.js`/`testrunner.js` thuộc **SV1**. SV2 chỉ sửa các file này qua nhánh riêng và **yêu cầu chính chủ review PR**, không sửa thẳng.
 
 ### SV3 – Giảng viên, tích hợp bố cục & phát hành
 - Vai trò **Giảng viên**; quản lý bài tập; bộ test; chấm bài; phân tích lớp; **tích hợp bố cục**; **điều hướng**; dashboard; **đảm bảo nhất quán và phát hành**.
@@ -35,7 +35,7 @@
 | 3 | `teacher-grading.html` | Xem bài nộp, chấm/điều chỉnh điểm | C/R/U | **Bị từ chối** |
 | 4 | `teacher-analysis.html` | Báo cáo năng lực theo chủ đề | R | Đang tải / Rỗng / Lỗi |
 
-- **Ngoài §7, nhóm giao thêm cho SV3:** `teacher-dashboard.html` (màn §8 tổng quan lớp học), `js/main.js` (app shell/điều hướng), các trang dùng chung `index/login/register/forgot-password/profile/settings/notifications/403/404`, `css/style.css`.
+- **Ngoài §7, nhóm giao thêm cho SV3:** `teacher-dashboard.html` (màn §8 tổng quan lớp học), `js/main.js` (app shell/điều hướng), `js/modules/auth.js` (phiên đăng nhập & phân quyền 403), các trang dùng chung `index/login/register/forgot-password/profile/settings/notifications/403/404`, `css/style.css`.
 - **Luồng end-to-end:** Giảng viên đăng nhập → tạo bài tập + đáp án mẫu → thêm bộ test + chạy thử đối chiếu → xem bài nộp → chấm/điều chỉnh/từ chối → phân tích năng lực lớp.
 
 > Mỗi thành viên đều có **ít nhất một luồng end-to-end** tự làm và giải thích được.
@@ -57,7 +57,7 @@
 
 | Mã | Task | File | SV | Branch | PR | Trạng thái |
 |---|---|---|---|---|---|---|
-| CS-01 | Design System + app shell | `css/style.css`, `js/main.js` | SV3 | `feature/design-system` | — | Cần làm |
+| CS-01 | Design System + app shell + auth | `css/style.css`, `js/main.js`, `js/modules/auth.js`, `pages/login.html`, `pages/profile.html` | SV3 | `feature/auth-improvements` | Chờ duyệt | 🔄 Đã chốt SV3 phụ trách `auth.js`; bổ sung Ghi nhớ đăng nhập (`localStorage`/`sessionStorage`), đồng bộ `#userChip` không cần F5 và chặn trùng email khi sửa hồ sơ |
 | CS-02 | Mock API + db.json + đồng bộ seed | `js/api.js`, `db.json`, `js/db-seed.js` | SV2 | `feature/du-lieu-mock-api` | [#2](https://github.com/dainguyen-crypto/cse122-codeskill-HoangTuEch/pull/2) | ✅ Đã merge `dev` |
 | CS-03 | Code editor + highlight | `student-code-editor.html`, `editor.js` | SV1 | `feature/code-editor` | — | Cần làm |
 | CS-04 | Kết quả test từng ca | `student-test-result.html`, `testrunner.js` | SV1 | `feature/test-result` | — | Cần làm |
