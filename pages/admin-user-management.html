@@ -27,6 +27,7 @@
           <input class="input grow" id="search" placeholder="🔍 Tìm theo tên hoặc email..." aria-label="Tìm theo tên hoặc email" />
           <select class="select" id="roleFilter" aria-label="Lọc theo vai trò"><option value="">Mọi vai trò</option><option value="admin">Quản trị</option><option value="teacher">Giảng viên</option><option value="student">Sinh viên</option><option value="visitor">Khách</option></select>
           <select class="select" id="statusFilter" aria-label="Lọc theo trạng thái"><option value="">Mọi trạng thái</option><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select>
+          <span class="badge badge--muted" id="userCount" style="align-self:center">0 tài khoản</span>
         </div>
 
         <div class="card"><div class="card__body" id="tableBox" aria-live="polite"><div class="spinner"></div></div></div>
@@ -45,7 +46,7 @@
         <div class="field"><label for="role">Vai trò</label><select class="select" id="role"><option value="student">Sinh viên</option><option value="teacher">Giảng viên</option><option value="admin">Quản trị</option></select><div class="hint" id="roleHint"></div></div>
         <div class="field"><label for="status">Trạng thái</label><select class="select" id="status"><option value="active">Hoạt động</option><option value="disabled">Vô hiệu hóa</option></select><div class="hint" id="statusHint"></div></div>
       </div>
-      <div class="field"><label for="phone">Số điện thoại</label><input class="input" id="phone" /></div>
+      <div class="field" id="f-phone"><label for="phone">Số điện thoại</label><input class="input" id="phone" type="tel" aria-describedby="e-phone" placeholder="vd: 0901234567" /><div class="error-msg" id="e-phone">Số điện thoại không hợp lệ (9–11 chữ số).</div></div>
     </form></div>
     <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu</button></div>
   </div></div>
@@ -65,10 +66,11 @@
   <div class="modal-backdrop" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delModalTitle"><div class="modal">
     <div class="modal__head"><h3 id="delModalTitle">Xóa tài khoản</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body">
-      <p class="mb-2">Bạn sắp XÓA vĩnh viễn <strong id="delTargetName"></strong> (<span id="delTargetEmail"></span>). Lịch sử bài nộp của tài khoản này sẽ mất theo.</p>
-      <p class="hint">Nếu chỉ muốn ngừng truy cập, hãy dùng <em>Vô hiệu hóa</em> — vẫn giữ được hồ sơ.</p>
+      <p class="mb-2">Bạn sắp XÓA vĩnh viễn <strong id="delTargetName"></strong> (<span id="delTargetEmail"></span>).</p>
+      <p class="alert alert--danger" id="delRefMsg" style="display:none"></p>
+      <p class="hint" id="delRefHint">Nếu chỉ muốn ngừng truy cập, hãy dùng <em>Vô hiệu hóa</em> — vẫn giữ được hồ sơ.</p>
     </div>
-    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn btn--danger" id="delConfirmBtn" type="button">Xóa vĩnh viễn</button></div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="delDisableBtn" type="button">Vô hiệu hóa thay vì xóa</button><button class="btn btn--danger" id="delConfirmBtn" type="button">Xóa vĩnh viễn</button></div>
   </div></div>
 
   <div class="toast-host" id="toastHost"></div>
@@ -92,6 +94,7 @@
       document.getElementById('saveBtn').onclick = save;
       document.getElementById('roleApplyBtn').onclick = applyRole;
       document.getElementById('delConfirmBtn').onclick = confirmDel;
+      document.getElementById('delDisableBtn').onclick = disableInsteadOfDel;
       document.getElementById('passToggle').onclick = function () {
         var inp = document.getElementById('password'), show = inp.type === 'password';
         inp.type = show ? 'text' : 'password';
@@ -101,7 +104,23 @@
       };
       await reload();
     }
-    async function reload() { users = await CSApi.list('users'); render(); }
+    function activeAdminCount() {
+      return users.filter(function (u) { return u.role === 'admin' && u.status === 'active'; }).length;
+    }
+
+    async function reload() {
+      var box = document.getElementById('tableBox');
+      try {
+        users = await CSApi.list('users');
+        render();
+      } catch (e) {
+        box.innerHTML = '<div class="state"><div class="state__icon">⛔</div><h4>Không nạp được danh sách tài khoản</h4>' +
+          '<p class="text-soft">' + CSUI.esc((e && e.message) || 'Lỗi không xác định') + '</p>' +
+          '<button class="btn mt-4" id="usersRetryBtn" type="button">Thử lại</button></div>';
+        var btn = document.getElementById('usersRetryBtn');
+        if (btn) btn.onclick = function () { box.innerHTML = '<div class="spinner"></div>'; reload(); };
+      }
+    }
 
     function render() {
       var q = document.getElementById('search').value.trim().toLowerCase();
@@ -109,8 +128,22 @@
       var list = users.filter(function (u) {
         return (!q || u.name.toLowerCase().indexOf(q) !== -1 || u.email.toLowerCase().indexOf(q) !== -1) && (!rf || u.role === rf) && (!sf || u.status === sf);
       });
+      var countEl = document.getElementById('userCount');
+      if (countEl) countEl.textContent = 'Hiển thị ' + list.length + '/' + users.length + ' tài khoản';
       var box = document.getElementById('tableBox');
-      if (!list.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không tìm thấy tài khoản</h4></div>'; return; }
+      if (!list.length) {
+        var hasFilter = !!(q || rf || sf);
+        box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không tìm thấy tài khoản</h4>' +
+          (hasFilter ? '<button class="btn btn--ghost btn--sm mt-4" id="resetUserFilter" type="button">Đặt lại bộ lọc</button>' : '') + '</div>';
+        var rb = document.getElementById('resetUserFilter');
+        if (rb) rb.onclick = function () {
+          document.getElementById('search').value = '';
+          document.getElementById('roleFilter').value = '';
+          document.getElementById('statusFilter').value = '';
+          render();
+        };
+        return;
+      }
       box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Người dùng</th><th scope="col">Email</th><th scope="col">Vai trò</th><th scope="col">Trạng thái</th><th scope="col">Hành động</th></tr></thead><tbody>' +
         list.map(function (u) {
           var isMe = u.id === me.id;
@@ -152,7 +185,7 @@
       document.getElementById('status').disabled = isMe;
       document.getElementById('roleHint').textContent = isMe ? 'Không đổi được vai trò của chính mình.' : '';
       document.getElementById('statusHint').textContent = isMe ? 'Không tự vô hiệu hóa được tài khoản của chính mình.' : '';
-      ['f-name', 'f-email', 'f-pass'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
+      ['f-name', 'f-email', 'f-pass', 'f-phone'].forEach(function (f) { document.getElementById(f).classList.remove('invalid'); });
       CSUI.openModal('editModal');
     }
 
@@ -160,14 +193,17 @@
       var name = document.getElementById('name').value.trim();
       var email = document.getElementById('email').value.trim();
       var pass = document.getElementById('password').value;
+      var phone = document.getElementById('phone').value.trim();
       var id = document.getElementById('uId').value;
       var dup = users.some(function (u) { return u.email.toLowerCase() === email.toLowerCase() && String(u.id) !== id; });
+      var cleanPhone = phone.replace(/[\s\-().+]/g, '');
+      var badPhone = phone.length > 0 && !/^\d{9,11}$/.test(cleanPhone);
       var ok = true;
-      var FIELD_INPUT = { 'f-name': 'name', 'f-email': 'email', 'f-pass': 'password' };
+      var FIELD_INPUT = { 'f-name': 'name', 'f-email': 'email', 'f-pass': 'password', 'f-phone': 'phone' };
       function inv(f, bad) { document.getElementById(f).classList.toggle('invalid', bad); document.getElementById(FIELD_INPUT[f]).setAttribute('aria-invalid', bad ? 'true' : 'false'); if (bad) ok = false; }
-      inv('f-name', name.length < 3); inv('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || dup); inv('f-pass', pass.length < 6);
+      inv('f-name', name.length < 3); inv('f-email', !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || dup); inv('f-pass', pass.length < 6); inv('f-phone', badPhone);
       if (!ok) return;
-      var data = { name: name, email: email, password: pass, role: document.getElementById('role').value, status: document.getElementById('status').value, phone: document.getElementById('phone').value,
+      var data = { name: name, email: email, password: pass, role: document.getElementById('role').value, status: document.getElementById('status').value, phone: phone,
         avatar: name.split(/\s+/).slice(-2).map(function (w) { return w[0]; }).join('').toUpperCase() };
       // Khóa HTML bị bỏ qua được bằng DevTools -> chặn lại ở tầng dữ liệu
       var self = id && Number(id) === me.id ? users.find(function (u) { return u.id === me.id; }) : null;
@@ -175,9 +211,18 @@
         CSUI.toast('Không thể tự đổi vai trò hoặc trạng thái của chính mình', 'error');
         return;
       }
-      if (id) { await CSApi.update('users', Number(id), data); CSUI.toast('Đã cập nhật tài khoản', 'success'); }
-      else { await CSApi.create('users', data); CSUI.toast('Đã thêm tài khoản', 'success'); }
-      CSUI.closeModal('editModal'); await reload();
+      var target = id ? users.find(function (u) { return u.id === Number(id); }) : null;
+      if (target && target.role === 'admin' && target.status === 'active' && (data.role !== 'admin' || data.status !== 'active') && activeAdminCount() <= 1) {
+        CSUI.toast('Hệ thống phải còn ít nhất một tài khoản quản trị đang hoạt động', 'error');
+        return;
+      }
+      try {
+        if (id) { await CSApi.update('users', Number(id), data); CSUI.toast('Đã cập nhật tài khoản', 'success'); }
+        else { await CSApi.create('users', data); CSUI.toast('Đã thêm tài khoản', 'success'); }
+        CSUI.closeModal('editModal'); await reload();
+      } catch (e) {
+        CSUI.toast('Không lưu được tài khoản: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
 
     function changeRole(id) {
@@ -195,37 +240,103 @@
       if (!roleTargetId || roleTargetId === me.id) return;
       var r = document.getElementById('rolePick').value;
       if (ASSIGNABLE.indexOf(r) < 0) { CSUI.toast('Vai trò không hợp lệ', 'error'); return; }
-      await CSApi.update('users', roleTargetId, { role: r });
-      roleTargetId = null;
-      CSUI.closeModal('roleModal');
-      CSUI.toast('Đã phân quyền: ' + roleLabel(r), 'success');
-      await reload();
+      var u = users.find(function (x) { return x.id === roleTargetId; });
+      if (u && u.role === 'admin' && u.status === 'active' && r !== 'admin' && activeAdminCount() <= 1) {
+        CSUI.toast('Không thể hạ quyền tài khoản quản trị hoạt động cuối cùng', 'error');
+        return;
+      }
+      try {
+        await CSApi.update('users', roleTargetId, { role: r });
+        roleTargetId = null;
+        CSUI.closeModal('roleModal');
+        CSUI.toast('Đã phân quyền: ' + roleLabel(r), 'success');
+        await reload();
+      } catch (e) {
+        CSUI.toast('Không cập nhật được phân quyền: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
 
     async function toggle(id) {
       if (id === me.id) { CSUI.toast('Không thể tự vô hiệu hóa tài khoản của mình', 'error'); return; }
       var u = users.find(function (x) { return x.id === id; });
-      await CSApi.update('users', id, { status: u.status === 'active' ? 'disabled' : 'active' });
-      CSUI.toast(u.status === 'active' ? 'Đã vô hiệu hóa tài khoản' : 'Đã kích hoạt tài khoản', 'info'); await reload();
+      if (!u) return;
+      if (u.role === 'admin' && u.status === 'active' && activeAdminCount() <= 1) {
+        CSUI.toast('Không thể vô hiệu hóa tài khoản quản trị hoạt động cuối cùng', 'error');
+        return;
+      }
+      try {
+        await CSApi.update('users', id, { status: u.status === 'active' ? 'disabled' : 'active' });
+        CSUI.toast(u.status === 'active' ? 'Đã vô hiệu hóa tài khoản' : 'Đã kích hoạt tài khoản', 'info'); await reload();
+      } catch (e) {
+        CSUI.toast('Không đổi được trạng thái: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
 
-    function del(id) {
+    async function countUserRefs(id) {
+      var hits = [];
+      var subs = await CSApi.list('submissions');
+      var ownedSubs = subs.filter(function (s) { return s.studentId === id; }).length;
+      var gradedSubs = subs.filter(function (s) { return s.gradedBy === id; }).length;
+      var probs = await CSApi.list('problems');
+      var authoredProbs = probs.filter(function (p) { return p.authorId === id; }).length;
+      if (ownedSubs) hits.push(ownedSubs + ' bài nộp');
+      if (gradedSubs) hits.push(gradedSubs + ' bài đã chấm');
+      if (authoredProbs) hits.push(authoredProbs + ' bài tập đã tạo');
+      return hits;
+    }
+
+    async function del(id) {
       if (id === me.id) { CSUI.toast('Không thể tự xóa tài khoản của mình', 'error'); return; }
       var u = users.find(function (x) { return x.id === id; });
       if (!u) return;
+      var hits = [];
+      try { hits = await countUserRefs(id); }
+      catch (e) { CSUI.toast('Không kiểm tra được dữ liệu liên quan: ' + ((e && e.message) || 'lỗi'), 'error'); return; }
       delTargetId = id;
       document.getElementById('delTargetName').textContent = u.name;
       document.getElementById('delTargetEmail').textContent = u.email;
+      var blocked = hits.length > 0;
+      var msg = document.getElementById('delRefMsg');
+      msg.textContent = blocked ? 'Tài khoản đang gắn với ' + hits.join(', ') + '.' : '';
+      msg.style.display = blocked ? 'flex' : 'none';
+      document.getElementById('delRefHint').textContent = blocked
+        ? 'Không thể xóa cứng vì sẽ làm mồ côi dữ liệu học tập. Hãy vô hiệu hóa để ngừng truy cập mà vẫn giữ lịch sử.'
+        : 'Không có dữ liệu liên quan. Bạn vẫn có thể vô hiệu hóa thay vì xóa vĩnh viễn.';
+      document.getElementById('delConfirmBtn').disabled = blocked;
+      document.getElementById('delDisableBtn').hidden = u.status === 'disabled';
       CSUI.openModal('delModal');
+    }
+
+    async function disableInsteadOfDel() {
+      if (!delTargetId || delTargetId === me.id) return;
+      try {
+        await CSApi.update('users', delTargetId, { status: 'disabled' });
+        delTargetId = null;
+        CSUI.closeModal('delModal');
+        CSUI.toast('Đã vô hiệu hóa tài khoản thay vì xóa', 'success');
+        await reload();
+      } catch (e) {
+        CSUI.toast('Không vô hiệu hóa được: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
 
     async function confirmDel() {
       if (!delTargetId || delTargetId === me.id) return;
-      await CSApi.remove('users', delTargetId);
-      delTargetId = null;
-      CSUI.closeModal('delModal');
-      CSUI.toast('Đã xóa tài khoản', 'warning');
-      await reload();
+      try {
+        var hits = await countUserRefs(delTargetId);
+        if (hits.length) {
+          CSUI.toast('Tài khoản đang gắn với ' + hits.join(', ') + ' — hãy vô hiệu hóa thay vì xóa', 'error');
+          await del(delTargetId);
+          return;
+        }
+        await CSApi.remove('users', delTargetId);
+        delTargetId = null;
+        CSUI.closeModal('delModal');
+        CSUI.toast('Đã xóa tài khoản', 'warning');
+        await reload();
+      } catch (e) {
+        CSUI.toast('Không xóa được tài khoản: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
     if (shell) init();
   </script>
