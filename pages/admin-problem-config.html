@@ -21,6 +21,14 @@
       <main class="content">
         <nav class="breadcrumb" id="breadcrumb"></nav>
         <div class="page-head"><div><h1>Cấu hình hệ thống</h1><p>Quản lý chủ đề, ngôn ngữ lập trình và độ khó</p></div></div>
+        <div class="toolbar">
+          <input class="input grow" id="cfgSearch" placeholder="🔍 Tìm chủ đề, ngôn ngữ, độ khó theo tên hoặc mã/slug..." aria-label="Tìm mục cấu hình" />
+          <select class="select" id="cfgStatusFilter" aria-label="Lọc theo trạng thái">
+            <option value="">Mọi trạng thái</option>
+            <option value="on">Đang bật</option>
+            <option value="off">Đã tắt / Lưu trữ</option>
+          </select>
+        </div>
         <div class="grid" style="gap:20px" id="managers"></div>
       </main>
     </div>
@@ -216,6 +224,11 @@
           '<div class="card__body" id="box-' + m.key + '" aria-live="polite"><div class="spinner"></div></div></div>';
       }).join('');
       MANAGERS.forEach(function (m) { CSUI.$('[data-add="' + m.key + '"]').onclick = function () { openForm(m, null); }; });
+      ['cfgSearch', 'cfgStatusFilter'].forEach(function (id) {
+        document.getElementById(id).addEventListener('input', function () {
+          MANAGERS.forEach(renderManager);
+        });
+      });
       document.getElementById('cfgSave').onclick = saveForm;
       document.getElementById('delOkBtn').onclick = confirmDel;
       document.getElementById('delDisableBtn').onclick = disableInstead;
@@ -237,10 +250,36 @@
         return;
       }
       cache[m.key] = data;
+      renderManager(m);
+    }
+
+    function renderManager(m) {
+      var data = cache[m.key] || [];
       var box = document.getElementById('box-' + m.key);
       if (!data.length) { box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có dữ liệu</h4></div>'; return; }
+      var q = (document.getElementById('cfgSearch') ? document.getElementById('cfgSearch').value : '').trim().toLowerCase();
+      var sf = document.getElementById('cfgStatusFilter') ? document.getElementById('cfgStatusFilter').value : '';
+      var filtered = data.filter(function (rec) {
+        var on = isOn(m, rec);
+        if (sf === 'on' && !on) return false;
+        if (sf === 'off' && on) return false;
+        if (!q) return true;
+        var hay = [rec[m.nameField], rec.slug, rec[m.idField], rec.extension].filter(Boolean).join(' ').toLowerCase();
+        return hay.indexOf(q) !== -1;
+      });
+      if (!filtered.length) {
+        box.innerHTML = '<div class="state"><div class="state__icon">🔎</div><h4>Không có mục phù hợp bộ lọc</h4>' +
+          '<button class="btn btn--ghost btn--sm mt-4" data-reset-filter type="button">Đặt lại bộ lọc</button></div>';
+        var rb = CSUI.$('#box-' + m.key + ' [data-reset-filter]');
+        if (rb) rb.onclick = function () {
+          document.getElementById('cfgSearch').value = '';
+          document.getElementById('cfgStatusFilter').value = '';
+          MANAGERS.forEach(renderManager);
+        };
+        return;
+      }
       var head = m.cols.map(function (c) { return '<th scope="col">' + c[1] + '</th>'; }).join('') + '<th scope="col">Hành động</th>';
-      var rows = sortRows(m, data).map(function (rec) {
+      var rows = sortRows(m, filtered).map(function (rec) {
         var id = rec[m.idField];
         var who = CSUI.esc(rec[m.nameField] != null ? rec[m.nameField] : rec[m.idField]);
         var tds = m.cols.map(function (c) {
