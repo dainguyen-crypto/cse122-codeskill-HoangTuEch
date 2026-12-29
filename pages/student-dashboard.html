@@ -15,13 +15,31 @@
       <header class="header" id="header"></header>
       <main class="content">
         <nav class="breadcrumb" id="breadcrumb"></nav>
-        <div class="page-head"><div><h1>Dashboard</h1><p>Theo dõi tiến độ học tập của bạn</p></div></div>
+        <div class="page-head">
+          <div><h1>Dashboard</h1><p>Theo dõi tiến độ học tập của bạn</p></div>
+          <div class="page-head__actions">
+            <a class="btn btn--sm" href="student-problem-list.html">💻 Làm bài tập</a>
+            <a class="btn btn--ghost btn--sm" href="student-code-explain.html">📖 Giải thích &amp; Trace</a>
+            <a class="btn btn--ghost btn--sm" href="student-program-quiz.html">🎯 Trắc nghiệm</a>
+          </div>
+        </div>
 
         <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
 
         <div class="grid cols-2" style="align-items:start">
           <div class="card"><div class="card__head"><h3>Tiến độ theo chủ đề</h3></div><div class="card__body" id="progressBox"><div class="spinner"></div></div></div>
-          <div class="card"><div class="card__head"><h3>Bài nộp gần đây</h3></div><div class="card__body" id="recentBox"><div class="spinner"></div></div></div>
+          <div class="card">
+            <div class="card__head">
+              <h3>Bài nộp gần đây</h3><div class="spacer"></div>
+              <select class="select" id="subStatusFilter" aria-label="Lọc bài nộp theo trạng thái" style="width:auto;padding:4px 8px;font-size:13px">
+                <option value="">Mọi trạng thái</option>
+                <option value="graded">Đã chấm</option>
+                <option value="pending">Chờ chấm</option>
+                <option value="rejected">Từ chối</option>
+              </select>
+            </div>
+            <div class="card__body" id="recentBox"><div class="spinner"></div></div>
+          </div>
         </div>
 
         <div class="card mt-4">
@@ -43,81 +61,104 @@
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Dashboard' }] });
 
     async function init() {
-      var me = CSAuth.current();
-      var topics = await CSApi.query('topics', function (t) { return t.enabled; });
-      var langs = await CSApi.list('languages');
-      // Chủ đề quản trị viên tắt thì sinh viên không còn truy xuất được bài của nó,
-      // nên đếm và vẽ tiến độ phải dùng cùng tập này.
-      var openTopics = {};
-      topics.forEach(function (t) { openTopics[t.id] = true; });
-      var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && openTopics[p.topicId]; });
-      // Bài nộp có thể trỏ tới bản nhập/lưu trữ nên cần tìm tên trong toàn bộ,
-      // lấy một lần trước vòng lặp thay vì gọi API ở từng dòng.
-      var allProblems = await CSApi.list('problems');
-      var subs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
+      try {
+        var me = CSAuth.current();
+        var topics = await CSApi.query('topics', function (t) { return t.enabled; });
+        var langs = await CSApi.list('languages');
+        // Chủ đề quản trị viên tắt thì sinh viên không còn truy xuất được bài của nó,
+        // nên đếm và vẽ tiến độ phải dùng cùng tập này.
+        var openTopics = {};
+        topics.forEach(function (t) { openTopics[t.id] = true; });
+        var problems = await CSApi.query('problems', function (p) { return p.status === 'published' && openTopics[p.topicId]; });
+        // Bài nộp có thể trỏ tới bản nhập/lưu trữ nên cần tìm tên trong toàn bộ,
+        // lấy một lần trước vòng lặp thay vì gọi API ở từng dòng.
+        var allProblems = await CSApi.list('problems');
+        var subs = await CSApi.query('submissions', function (s) { return s.studentId === me.id; });
 
-      var graded = subs.filter(function (s) { return s.status === 'graded'; });
-      var avg = graded.length ? (graded.reduce(function (a, s) { return a + (s.score / s.maxScore) * 10; }, 0) / graded.length) : 0;
-      var pending = subs.filter(function (s) { return s.status === 'pending'; }).length;
+        var graded = subs.filter(function (s) { return s.status === 'graded'; });
+        var avg = graded.length ? (graded.reduce(function (a, s) { return a + (s.score / s.maxScore) * 10; }, 0) / graded.length) : 0;
+        var pending = subs.filter(function (s) { return s.status === 'pending'; }).length;
 
-      // 4 thẻ thống kê
-      document.getElementById('stats').innerHTML =
-        stat('📚', problems.length, 'Bài tập khả dụng · đã phát hành') +
-        stat('📤', subs.length, 'Bài đã nộp') +
-        stat('🏅', avg.toFixed(1), 'Điểm trung bình /10') +
-        stat('⏳', pending, 'Đang chờ chấm');
+        // 4 thẻ thống kê
+        document.getElementById('stats').innerHTML =
+          stat('📚', problems.length, 'Bài tập khả dụng · đã phát hành') +
+          stat('📤', subs.length, 'Bài đã nộp') +
+          stat('🏅', avg.toFixed(1), 'Điểm trung bình /10') +
+          stat('⏳', pending, 'Đang chờ chấm');
 
-      // Tiến độ theo chủ đề: số bài đã "hoàn thành" (có bài nộp graded) / tổng bài published
-      var solvedProblemIds = {};
-      graded.forEach(function (s) { solvedProblemIds[s.problemId] = true; });
-      var data = topics.map(function (t) {
-        var inTopic = problems.filter(function (p) { return p.topicId === t.id; });
-        var done = inTopic.filter(function (p) { return solvedProblemIds[p.id]; }).length;
-        return { label: t.name, value: inTopic.length ? Math.round(done / inTopic.length * 100) : 0, suffix: '%', color: 'var(--role-student)' };
-      });
-      document.getElementById('progressBox').innerHTML = '';
-      CSCharts.bars(document.getElementById('progressBox'), data, { max: 100 });
+        // Tiến độ theo chủ đề: số bài đã "hoàn thành" (có bài nộp graded) / tổng bài published
+        var solvedProblemIds = {};
+        graded.forEach(function (s) { solvedProblemIds[s.problemId] = true; });
+        var data = topics.map(function (t) {
+          var inTopic = problems.filter(function (p) { return p.topicId === t.id; });
+          var done = inTopic.filter(function (p) { return solvedProblemIds[p.id]; }).length;
+          return { label: t.name, value: inTopic.length ? Math.round(done / inTopic.length * 100) : 0, suffix: '%', color: 'var(--role-student)' };
+        });
+        document.getElementById('progressBox').innerHTML = '';
+        CSCharts.bars(document.getElementById('progressBox'), data, { max: 100 });
 
-      // Bài nộp gần đây
-      var recent = subs.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 6);
-      var box = document.getElementById('recentBox');
-      if (!recent.length) {
-        box.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài nộp</h4><p>Bắt đầu làm bài tập đầu tiên nào!</p><a class="btn mt-4" href="student-problem-list.html">Xem danh sách bài tập</a></div>';
-      } else {
-        var rows = '';
-        for (var i = 0; i < recent.length; i++) {
-          var s = recent[i];
-          var p = allProblems.find(function (x) { return x.id === s.problemId; });
-          var l = langs.find(function (x) { return x.id === s.languageId; });
-          rows += '<tr><td>' + CSUI.esc(p ? p.title : 'Bài #' + s.problemId) + '</td><td>' + CSUI.esc(l ? l.name : '—') + '</td>' +
-            '<td>' + CSUI.statusBadge(s.status) + '</td><td>' + (s.score == null ? '—' : s.score + '/' + s.maxScore) + '</td>' +
-            '<td>' + CSUI.fmtDate(s.submittedAt) + '</td>' +
-            '<td><a class="btn btn--ghost btn--sm" href="student-test-result.html?sid=' + s.id + '">Xem</a></td></tr>';
+        // Bài nộp gần đây (hỗ trợ lọc nhanh theo trạng thái)
+        var statusFilter = document.getElementById('subStatusFilter');
+        function renderRecent() {
+          var st = statusFilter ? statusFilter.value : '';
+          var filtered = st ? subs.filter(function (s) { return s.status === st; }) : subs;
+          var recent = filtered.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 6);
+          var box = document.getElementById('recentBox');
+          if (!recent.length) {
+            box.innerHTML = st
+              ? '<div class="state"><div class="state__icon">📭</div><h4>Không có bài nộp ở trạng thái này</h4><button class="btn btn--ghost btn--sm mt-4" id="resetSubFilter" type="button">Xem tất cả</button></div>'
+              : '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài nộp</h4><p>Bắt đầu làm bài tập đầu tiên nào!</p><a class="btn mt-4" href="student-problem-list.html">Xem danh sách bài tập</a></div>';
+            var rb = document.getElementById('resetSubFilter');
+            if (rb) rb.onclick = function () { statusFilter.value = ''; renderRecent(); };
+            return;
+          }
+          var rows = '';
+          for (var i = 0; i < recent.length; i++) {
+            var s = recent[i];
+            var p = allProblems.find(function (x) { return x.id === s.problemId; });
+            var l = langs.find(function (x) { return x.id === s.languageId; });
+            rows += '<tr><td>' + CSUI.esc(p ? p.title : 'Bài #' + s.problemId) + '</td><td>' + CSUI.esc(l ? l.name : '—') + '</td>' +
+              '<td>' + CSUI.statusBadge(s.status) + '</td><td>' + (s.score == null ? '—' : s.score + '/' + s.maxScore) + '</td>' +
+              '<td>' + CSUI.fmtDate(s.submittedAt) + '</td>' +
+              '<td><a class="btn btn--ghost btn--sm" href="student-test-result.html?sid=' + s.id + '">Xem</a></td></tr>';
+          }
+          box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Bài tập</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Điểm</th><th>Thời gian</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
         }
-        box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th>Bài tập</th><th>Ngôn ngữ</th><th>Trạng thái</th><th>Điểm</th><th>Thời gian</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-      }
+        if (statusFilter) statusFilter.onchange = renderRecent;
+        renderRecent();
 
-      // Tiến độ ôn trắc nghiệm - đọc từ lịch sử máy, xem ghi chú trong quiz.js
-      var attempts = CSQuiz.listAttempts(me.id);
-      var qbox = document.getElementById('quizBox');
-      var qsum = document.getElementById('quizSummary');
-      if (!attempts.length) {
-        qsum.textContent = '';
-        qbox.innerHTML = '<div class="state"><div class="state__icon">🎯</div><h4>Chưa làm bài trắc nghiệm nào</h4>' +
-          '<p>Làm một bài ôn lý thuyết để tiến độ xuất hiện ở đây.</p>' +
-          '<a class="btn mt-4" href="student-program-quiz.html">Làm trắc nghiệm</a></div>';
-      } else {
-        var stats = CSQuiz.topicStats(me.id);
-        qsum.textContent = attempts.length + ' lần làm · ' + Object.keys(stats).length + '/' + topics.length + ' chủ đề đã ôn';
-        qbox.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
-          '<th scope="col">Chủ đề</th><th scope="col">Số câu đúng</th><th scope="col">Điểm</th><th scope="col">Thời gian</th><th scope="col"></th>' +
-          '</tr></thead><tbody>' +
-          attempts.slice(0, 5).map(function (a) {
-            return '<tr><td>' + CSUI.esc(a.topicName || '—') + '</td><td>' + a.correct + '/' + a.total + '</td>' +
-              '<td>' + a.score + '/10</td><td>' + CSUI.fmtDate(a.finishedAt) + '</td>' +
-              '<td><a class="btn btn--ghost btn--sm" href="student-program-quiz.html?topic=' + a.topicId + '">Làm lại</a></td></tr>';
-          }).join('') + '</tbody></table></div>' +
-          '<p class="text-mute text-sm mt-2">ℹ️ Kết quả quiz lưu ngay trên trình duyệt đang dùng, chưa đồng bộ giữa các máy.</p>';
+        // Tiến độ ôn trắc nghiệm - đọc từ lịch sử máy, xem ghi chú trong quiz.js
+        var attempts = CSQuiz.listAttempts(me.id);
+        var qbox = document.getElementById('quizBox');
+        var qsum = document.getElementById('quizSummary');
+        if (!attempts.length) {
+          qsum.textContent = '';
+          qbox.innerHTML = '<div class="state"><div class="state__icon">🎯</div><h4>Chưa làm bài trắc nghiệm nào</h4>' +
+            '<p>Làm một bài ôn lý thuyết để tiến độ xuất hiện ở đây.</p>' +
+            '<a class="btn mt-4" href="student-program-quiz.html">Làm trắc nghiệm</a></div>';
+        } else {
+          var stats = CSQuiz.topicStats(me.id);
+          qsum.textContent = attempts.length + ' lần làm · ' + Object.keys(stats).length + '/' + topics.length + ' chủ đề đã ôn';
+          qbox.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr>' +
+            '<th scope="col">Chủ đề</th><th scope="col">Số câu đúng</th><th scope="col">Điểm</th><th scope="col">Thời gian</th><th scope="col"></th>' +
+            '</tr></thead><tbody>' +
+            attempts.slice(0, 5).map(function (a) {
+              return '<tr><td>' + CSUI.esc(a.topicName || '—') + '</td><td>' + a.correct + '/' + a.total + '</td>' +
+                '<td>' + a.score + '/10</td><td>' + CSUI.fmtDate(a.finishedAt) + '</td>' +
+                '<td><a class="btn btn--ghost btn--sm" href="student-program-quiz.html?topic=' + a.topicId + '">Làm lại</a></td></tr>';
+            }).join('') + '</tbody></table></div>' +
+            '<p class="text-mute text-sm mt-2">ℹ️ Kết quả quiz lưu ngay trên trình duyệt đang dùng, chưa đồng bộ giữa các máy.</p>';
+        }
+      } catch (err) {
+        var msg = CSUI.esc((err && err.message) || 'Lỗi không xác định');
+        document.getElementById('stats').innerHTML = '';
+        document.getElementById('progressBox').innerHTML =
+          '<div class="state"><div class="state__icon">⛔</div><h4>Không nạp được dữ liệu dashboard</h4><p>' + msg + '</p>' +
+          '<button class="btn mt-4" id="dashRetryBtn" type="button">Thử lại</button></div>';
+        document.getElementById('recentBox').innerHTML = '<p class="text-mute text-sm">Không có dữ liệu.</p>';
+        document.getElementById('quizBox').innerHTML = '<p class="text-mute text-sm">Không có dữ liệu.</p>';
+        var retryBtn = document.getElementById('dashRetryBtn');
+        if (retryBtn) retryBtn.onclick = init;
       }
 
       function stat(icon, value, label) {
