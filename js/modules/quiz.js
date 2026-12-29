@@ -79,6 +79,16 @@
     function render() {
       const q = questions[idx];
       const topicName = (opts.topics || []).find((t) => t.id === q.topicId);
+      const navPills = questions.length > 1
+        ? '<div class="flex gap-2 mb-4" id="quizNav" style="flex-wrap:wrap" role="navigation" aria-label="Chuyển nhanh câu hỏi">' +
+            questions.map((_, i) => {
+              const isCur = i === idx;
+              const isDone = answers[i] !== null;
+              const cls = isCur ? 'btn btn--sm' : (isDone ? 'btn btn--outline btn--sm' : 'btn btn--ghost btn--sm');
+              return '<button class="' + cls + '" type="button" data-qnav="' + i + '" aria-label="Câu ' + (i + 1) + (isDone ? ' (đã chọn)' : ' (chưa chọn)') + '"' + (isCur ? ' aria-current="step"' : '') + '>' + (i + 1) + '</button>';
+            }).join('') +
+          '</div>'
+        : '';
       el.innerHTML =
         '<div class="flex-between mb-4">' +
           '<span class="badge badge--brand">Câu ' + (idx + 1) + '/' + questions.length + '</span>' +
@@ -86,25 +96,35 @@
         '</div>' +
         '<div class="progress mb-2"><div class="progress__bar" id="quizProgressBar" style="width:0%"></div></div>' +
         '<p class="text-mute text-sm mb-4" id="quizProgressLabel"></p>' +
+        navPills +
         '<h3 class="mb-4">' + CSUI.esc(q.question) + '</h3>' +
         '<div class="grid gap-2" id="quizOpts">' +
           q.options.map((op, i) =>
-            '<button class="quiz-opt btn btn--ghost w-full" data-i="' + i + '" style="justify-content:flex-start;text-align:left">' +
+            '<button class="quiz-opt btn btn--ghost w-full" type="button" data-i="' + i + '" aria-pressed="' + (answers[idx] === i ? 'true' : 'false') + '" style="justify-content:flex-start;text-align:left">' +
             '<strong style="margin-right:8px">' + String.fromCharCode(65 + i) + '.</strong> ' + CSUI.esc(op) + '</button>'
           ).join('') +
         '</div>' +
         '<div class="flex-between mt-6">' +
-          '<button class="btn btn--ghost" id="quizPrev"' + (idx === 0 ? ' disabled' : '') + '>← Trước</button>' +
+          '<button class="btn btn--ghost" type="button" id="quizPrev"' + (idx === 0 ? ' disabled' : '') + '>← Trước</button>' +
           (idx === questions.length - 1
-            ? '<button class="btn btn--success" id="quizSubmit">Nộp bài</button>'
-            : '<button class="btn" id="quizNext">Tiếp theo →</button>') +
+            ? '<button class="btn btn--success" type="button" id="quizSubmit">Nộp bài</button>'
+            : '<button class="btn" type="button" id="quizNext">Tiếp theo →</button>') +
         '</div>';
 
+      CSUI.$$('#quizNav [data-qnav]', el).forEach((b) => {
+        b.onclick = () => { idx = Number(b.dataset.qnav); render(); };
+      });
       CSUI.$$('#quizOpts .quiz-opt', el).forEach((b) => {
         b.onclick = () => {
           answers[idx] = Number(b.dataset.i);
-          CSUI.$$('#quizOpts .quiz-opt', el).forEach((x) => x.classList.remove('btn--outline'));
+          CSUI.$$('#quizOpts .quiz-opt', el).forEach((x) => {
+            x.classList.remove('btn--outline');
+            x.setAttribute('aria-pressed', 'false');
+          });
           b.classList.add('btn--outline');
+          b.setAttribute('aria-pressed', 'true');
+          const pill = CSUI.$('#quizNav [data-qnav="' + idx + '"]', el);
+          if (pill) pill.setAttribute('aria-label', 'Câu ' + (idx + 1) + ' (đã chọn)');
           renderProgress();
         };
         if (answers[idx] === Number(b.dataset.i)) b.classList.add('btn--outline');
