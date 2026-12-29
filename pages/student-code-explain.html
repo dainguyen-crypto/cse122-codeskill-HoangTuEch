@@ -28,8 +28,12 @@
             <div class="toolbar">
               <div class="grow"><label class="text-sm text-mute">Bài tập (dùng code tham khảo JavaScript)</label>
                 <select class="select" id="problemSelect"></select></div>
-              <div><label class="text-sm text-mute">Input để trace</label>
-                <input class="input" id="traceInput" style="width:180px" value="5" /></div>
+              <div><label class="text-sm text-mute" for="traceInput">Input để trace</label>
+                <div class="flex gap-2" style="align-items:flex-start">
+                  <textarea class="input" id="traceInput" rows="2" style="width:200px;min-height:42px;resize:vertical;font-family:monospace" aria-label="Input để trace">5</textarea>
+                  <button class="btn btn--ghost btn--sm" id="runTraceBtn" type="button" style="white-space:nowrap">▶ Chạy</button>
+                </div>
+              </div>
               <div class="flex gap-2" style="align-self:flex-end" role="tablist" aria-label="Chế độ xem code">
                 <button class="btn btn--ghost tab-btn active" data-tab="explain" type="button" id="tabbtn-explain" role="tab" aria-selected="true" aria-controls="tab-explain" tabindex="0">📖 Giải thích dòng</button>
                 <button class="btn btn--ghost tab-btn" data-tab="trace" type="button" id="tabbtn-trace" role="tab" aria-selected="false" aria-controls="tab-trace" tabindex="-1">🐾 Mô phỏng</button>
@@ -133,6 +137,16 @@
         ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
         ps.onchange = function () { load(Number(ps.value)).catch(renderLoadError); };
         document.getElementById('traceInput').onchange = runTrace;
+        document.getElementById('traceInput').addEventListener('keydown', function (e) {
+          if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runTrace(); }
+        });
+        document.getElementById('runTraceBtn').onclick = function () {
+          if (document.getElementById('tab-trace').classList.contains('hidden')) {
+            selectTab(document.getElementById('tabbtn-trace'));
+          } else {
+            runTrace();
+          }
+        };
         document.getElementById('restartBtn').onclick = function () { traceIdx = 0; renderTrace(); };
         document.getElementById('prevBtn').onclick = function () { if (traceIdx > 0) { traceIdx--; renderTrace(); } };
         document.getElementById('nextBtn').onclick = function () { if (traceData && traceIdx < traceData.steps.length) { traceIdx++; renderTrace(); } };
