@@ -31,9 +31,11 @@
   function bars(el, data, opts) {
     opts = opts || {};
     if (!data || !data.length) { el.innerHTML = '<div class="state"><div class="state__icon">📊</div><h4>Chưa có dữ liệu</h4></div>'; return; }
-    const max = Math.max.apply(null, data.map((d) => d.value)) || 1;
+    const max = (opts.max != null && opts.max > 0)
+      ? opts.max
+      : (Math.max.apply(null, data.map((d) => d.value)) || 1);
     el.innerHTML = data.map((d) => {
-      const w = Math.round((d.value / max) * 100);
+      const w = Math.max(0, Math.min(100, Math.round((d.value / max) * 100)));
       const color = d.color || 'var(--brand-600)';
       return '<div style="margin-bottom:14px">' +
         '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">' +

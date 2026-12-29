@@ -76,7 +76,7 @@
         return { label: t.name, value: inTopic.length ? Math.round(done / inTopic.length * 100) : 0, suffix: '%', color: 'var(--role-student)' };
       });
       document.getElementById('progressBox').innerHTML = '';
-      CSCharts.bars(document.getElementById('progressBox'), data);
+      CSCharts.bars(document.getElementById('progressBox'), data, { max: 100 });
 
       // Bài nộp gần đây
       var recent = subs.slice().sort(function (a, b) { return b.id - a.id; }).slice(0, 6);
