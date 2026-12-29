@@ -65,10 +65,11 @@
   <div class="modal-backdrop" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delModalTitle"><div class="modal">
     <div class="modal__head"><h3 id="delModalTitle">Xóa tài khoản</h3><button class="icon-btn" data-close type="button" aria-label="Đóng">×</button></div>
     <div class="modal__body">
-      <p class="mb-2">Bạn sắp XÓA vĩnh viễn <strong id="delTargetName"></strong> (<span id="delTargetEmail"></span>). Lịch sử bài nộp của tài khoản này sẽ mất theo.</p>
-      <p class="hint">Nếu chỉ muốn ngừng truy cập, hãy dùng <em>Vô hiệu hóa</em> — vẫn giữ được hồ sơ.</p>
+      <p class="mb-2">Bạn sắp XÓA vĩnh viễn <strong id="delTargetName"></strong> (<span id="delTargetEmail"></span>).</p>
+      <p class="alert alert--danger" id="delRefMsg" style="display:none"></p>
+      <p class="hint" id="delRefHint">Nếu chỉ muốn ngừng truy cập, hãy dùng <em>Vô hiệu hóa</em> — vẫn giữ được hồ sơ.</p>
     </div>
-    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn btn--danger" id="delConfirmBtn" type="button">Xóa vĩnh viễn</button></div>
+    <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="delDisableBtn" type="button">Vô hiệu hóa thay vì xóa</button><button class="btn btn--danger" id="delConfirmBtn" type="button">Xóa vĩnh viễn</button></div>
   </div></div>
 
   <div class="toast-host" id="toastHost"></div>
@@ -92,6 +93,7 @@
       document.getElementById('saveBtn').onclick = save;
       document.getElementById('roleApplyBtn').onclick = applyRole;
       document.getElementById('delConfirmBtn').onclick = confirmDel;
+      document.getElementById('delDisableBtn').onclick = disableInsteadOfDel;
       document.getElementById('passToggle').onclick = function () {
         var inp = document.getElementById('password'), show = inp.type === 'password';
         inp.type = show ? 'text' : 'password';
@@ -209,23 +211,71 @@
       CSUI.toast(u.status === 'active' ? 'Đã vô hiệu hóa tài khoản' : 'Đã kích hoạt tài khoản', 'info'); await reload();
     }
 
-    function del(id) {
+    async function countUserRefs(id) {
+      var hits = [];
+      var subs = await CSApi.list('submissions');
+      var ownedSubs = subs.filter(function (s) { return s.studentId === id; }).length;
+      var gradedSubs = subs.filter(function (s) { return s.gradedBy === id; }).length;
+      var probs = await CSApi.list('problems');
+      var authoredProbs = probs.filter(function (p) { return p.authorId === id; }).length;
+      if (ownedSubs) hits.push(ownedSubs + ' bài nộp');
+      if (gradedSubs) hits.push(gradedSubs + ' bài đã chấm');
+      if (authoredProbs) hits.push(authoredProbs + ' bài tập đã tạo');
+      return hits;
+    }
+
+    async function del(id) {
       if (id === me.id) { CSUI.toast('Không thể tự xóa tài khoản của mình', 'error'); return; }
       var u = users.find(function (x) { return x.id === id; });
       if (!u) return;
+      var hits = [];
+      try { hits = await countUserRefs(id); }
+      catch (e) { CSUI.toast('Không kiểm tra được dữ liệu liên quan: ' + ((e && e.message) || 'lỗi'), 'error'); return; }
       delTargetId = id;
       document.getElementById('delTargetName').textContent = u.name;
       document.getElementById('delTargetEmail').textContent = u.email;
+      var blocked = hits.length > 0;
+      var msg = document.getElementById('delRefMsg');
+      msg.textContent = blocked ? 'Tài khoản đang gắn với ' + hits.join(', ') + '.' : '';
+      msg.style.display = blocked ? 'flex' : 'none';
+      document.getElementById('delRefHint').textContent = blocked
+        ? 'Không thể xóa cứng vì sẽ làm mồ côi dữ liệu học tập. Hãy vô hiệu hóa để ngừng truy cập mà vẫn giữ lịch sử.'
+        : 'Không có dữ liệu liên quan. Bạn vẫn có thể vô hiệu hóa thay vì xóa vĩnh viễn.';
+      document.getElementById('delConfirmBtn').disabled = blocked;
+      document.getElementById('delDisableBtn').hidden = u.status === 'disabled';
       CSUI.openModal('delModal');
+    }
+
+    async function disableInsteadOfDel() {
+      if (!delTargetId || delTargetId === me.id) return;
+      try {
+        await CSApi.update('users', delTargetId, { status: 'disabled' });
+        delTargetId = null;
+        CSUI.closeModal('delModal');
+        CSUI.toast('Đã vô hiệu hóa tài khoản thay vì xóa', 'success');
+        await reload();
+      } catch (e) {
+        CSUI.toast('Không vô hiệu hóa được: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
 
     async function confirmDel() {
       if (!delTargetId || delTargetId === me.id) return;
-      await CSApi.remove('users', delTargetId);
-      delTargetId = null;
-      CSUI.closeModal('delModal');
-      CSUI.toast('Đã xóa tài khoản', 'warning');
-      await reload();
+      try {
+        var hits = await countUserRefs(delTargetId);
+        if (hits.length) {
+          CSUI.toast('Tài khoản đang gắn với ' + hits.join(', ') + ' — hãy vô hiệu hóa thay vì xóa', 'error');
+          await del(delTargetId);
+          return;
+        }
+        await CSApi.remove('users', delTargetId);
+        delTargetId = null;
+        CSUI.closeModal('delModal');
+        CSUI.toast('Đã xóa tài khoản', 'warning');
+        await reload();
+      } catch (e) {
+        CSUI.toast('Không xóa được tài khoản: ' + ((e && e.message) || 'lỗi không xác định'), 'error');
+      }
     }
     if (shell) init();
   </script>
