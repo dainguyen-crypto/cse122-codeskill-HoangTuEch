@@ -66,11 +66,16 @@
                 <span class="badge badge--brand" id="stepInfo">Bước 0/0</span>
               </div>
               <div class="card__body">
-                <div class="flex gap-2 mb-4" style="flex-wrap:wrap">
+                <div class="flex gap-2 mb-4" style="flex-wrap:wrap;align-items:center">
                   <button class="btn btn--ghost btn--sm" id="restartBtn" type="button">⏮ Chạy lại</button>
                   <button class="btn btn--ghost btn--sm" id="prevBtn" type="button">← Quay lại</button>
                   <button class="btn btn--sm" id="nextBtn" type="button">Tiếp theo →</button>
                   <button class="btn btn--success btn--sm" id="playBtn" type="button">▶ Tự chạy</button>
+                  <select class="select" id="playSpeed" aria-label="Tốc độ tự chạy" style="width:auto;padding:4px 8px;font-size:13px">
+                    <option value="1200">0.5x</option>
+                    <option value="700" selected>1x</option>
+                    <option value="350">2x</option>
+                  </select>
                 </div>
                 <pre class="code-block" id="traceCode" style="max-height:420px;overflow:auto"></pre>
               </div>
@@ -222,12 +227,25 @@
         '<div class="divider"></div>' +
         '<p class="text-sm"><strong>Logic:</strong> ' + CSUI.esc(currentProblem.hint) + '</p>' +
         '<p class="text-sm mt-2"><strong>Độ phức tạp thời gian:</strong> <code class="inline">' + CSUI.esc(currentProblem.complexity) + '</code></p>';
+      var tips = [];
+      var cx = (currentProblem.complexity || '').toUpperCase();
+      if (cx.indexOf('N^2') !== -1) {
+        tips.push('Thuật toán hiện có độ phức tạp <code class="inline">' + CSUI.esc(currentProblem.complexity) + '</code>: có thể gắn cờ <code class="inline">swapped</code> để dừng sớm khi mảng đã có thứ tự, hoặc nâng cấp sang thuật toán <code class="inline">O(N log N)</code>.');
+      } else if (cx.indexOf('SQRT') !== -1) {
+        tips.push('Chỉ duyệt tới <code class="inline">√N</code> giúp giảm đáng kể số phép chia so với duyệt tới <code class="inline">N - 1</code>; có thể bỏ qua các số chẵn sau khi kiểm tra <code class="inline">2</code>.');
+      } else if (cx.indexOf('O(N)') !== -1) {
+        tips.push('Độ phức tạp <code class="inline">O(N)</code> đã tối ưu tuyến tính; hãy chú ý các trường hợp biên như <code class="inline">N = 0</code>, <code class="inline">N = 1</code> hoặc mảng rỗng.');
+      }
+      if (/\bfor\b|\bwhile\b/.test(code)) {
+        tips.push('Kiểm tra kỹ điều kiện biên của vòng lặp (<code class="inline">&lt;</code> hay <code class="inline">&lt;=</code>) để tránh lỗi off-by-one.');
+      }
+      if (/\.push\(|arr\[|a\[/.test(code)) {
+        tips.push('Khi thao tác mảng, tránh làm thay đổi mảng đầu vào ngoài ý muốn nếu không cần thiết (dùng <code class="inline">.slice()</code> khi sao chép).');
+      }
+      tips.push('Đặt tên biến gợi nhớ theo nghiệp vụ (vd: <code class="inline">sum</code>, <code class="inline">result</code>) để dễ đọc và dễ trace.');
       document.getElementById('tipsBox').innerHTML =
         '<ul style="list-style:disc;padding-left:18px" class="text-sm text-soft">' +
-        '<li>Đặt tên biến gợi nhớ (vd: <code class="inline">sum</code> thay vì <code class="inline">s</code>).</li>' +
-        '<li>Với vòng lặp, kiểm tra biên (bắt đầu/kết thúc) để tránh off-by-one.</li>' +
-        '<li>Nếu có thể, giảm số vòng lặp lồng nhau để hạ độ phức tạp.</li>' +
-        '<li>Thêm chú thích cho các bước khó hiểu.</li></ul>';
+        tips.map(function (t) { return '<li class="mb-2">' + t + '</li>'; }).join('') + '</ul>';
     }
 
     // ---- Phương pháp 4 ----
@@ -254,14 +272,20 @@
 
       document.getElementById('stepInfo').textContent = 'Bước ' + traceIdx + '/' + traceData.steps.length;
 
-      // Bảng biến
+      // Bảng biến (tô nổi bật biến vừa thay đổi so với bước trước)
       if (step) {
+        var prevStep = traceIdx >= 2 ? traceData.steps[traceIdx - 2] : null;
+        var fmtVal = function (v) {
+          return (v === undefined) ? 'undefined' : (Array.isArray(v) ? '[' + v.join(', ') + ']' : JSON.stringify(v));
+        };
         var keys = Object.keys(step.vars);
         document.getElementById('varsBox').innerHTML = keys.length
           ? '<div class="trace-vars">' + keys.map(function (k) {
-              var v = step.vars[k];
-              var show = (v === undefined) ? 'undefined' : (Array.isArray(v) ? '[' + v.join(', ') + ']' : JSON.stringify(v));
-              return '<div class="trace-var"><b>' + CSUI.esc(k) + '</b> = ' + CSUI.esc(show) + '</div>';
+              var show = fmtVal(step.vars[k]);
+              var changed = prevStep ? fmtVal(prevStep.vars[k]) !== show : step.vars[k] !== undefined;
+              var style = changed ? ' style="border-color:var(--brand-500,#3b6ef5);background:rgba(59,110,245,.12)"' : '';
+              var tag = changed ? ' <span class="badge badge--brand" style="font-size:10px;padding:1px 5px">đổi</span>' : '';
+              return '<div class="trace-var"' + style + '><b>' + CSUI.esc(k) + '</b> = ' + CSUI.esc(show) + tag + '</div>';
             }).join('') + '</div>'
           : '<p class="text-mute text-sm">Không có biến nào được theo dõi.</p>';
         var codeLine = lines[step.line - 1] || '';
@@ -286,11 +310,12 @@
     function togglePlay() {
       var btn = document.getElementById('playBtn');
       if (playTimer) { stopPlay(); return; }
+      var speed = Number((document.getElementById('playSpeed') || {}).value) || 700;
       btn.textContent = '⏸ Dừng';
       playTimer = setInterval(function () {
         if (!traceData || traceIdx >= traceData.steps.length) { stopPlay(); return; }
         traceIdx++; renderTrace();
-      }, 700);
+      }, speed);
     }
 
     if (shell) init();
