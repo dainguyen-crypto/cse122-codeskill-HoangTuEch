@@ -132,6 +132,7 @@
 
 /* ---------- Chế độ tối (bật khi <body data-theme="dark">) ---------- */
 body[data-theme="dark"] {
+  color-scheme: dark;
   --brand-50: rgba(91, 113, 240, .16);
   --brand-100: rgba(91, 113, 240, .28);
   --brand-200: #b9c4ff;
@@ -534,10 +535,10 @@ body[data-theme="dark"] .btn--ghost:hover { background: var(--surface-3); }
   width: 100%; padding: 10px 13px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   font-size: var(--fs-base);
-  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
 .input::placeholder, .textarea::placeholder { color: var(--text-mute); opacity: .9; }
 .input:hover:not(:focus), .select:hover:not(:focus), .textarea:hover:not(:focus) { border-color: var(--brand-300); }
@@ -551,16 +552,18 @@ body[data-theme="dark"] .btn--ghost:hover { background: var(--surface-3); }
 }
 body[data-theme="dark"] .select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23b0bdd6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
 }
 .input:focus, .select:focus, .textarea:focus {
   outline: none;
   border-color: var(--brand-500);
   box-shadow: 0 0 0 4px var(--ring);
-  background: var(--surface);
+  background-color: var(--surface);
 }
 .field.invalid .input, .field.invalid .select, .field.invalid .textarea {
   border-color: var(--danger);
-  background: var(--danger-bg);
+  background-color: var(--danger-bg);
 }
 .field.invalid .input:focus, .field.invalid .select:focus, .field.invalid .textarea:focus { box-shadow: 0 0 0 4px rgba(220, 38, 38, .18); }
 .error-msg {
@@ -596,8 +599,8 @@ main > .toolbar {
   padding: 10px;
   margin-bottom: var(--sp-5);
 }
-main > .toolbar .input, main > .toolbar .select { border-color: var(--border); background: var(--surface-2); }
-main > .toolbar .input:focus, main > .toolbar .select:focus { background: var(--surface); }
+main > .toolbar .input, main > .toolbar .select { border-color: var(--border); background-color: var(--surface-2); }
+main > .toolbar .input:focus, main > .toolbar .select:focus { background-color: var(--surface); }
 .toolbar .input, .toolbar .select { width: auto; }
 .toolbar .grow { flex: 1; min-width: 180px; }
 
@@ -817,6 +820,10 @@ pre.code-block code { font-family: inherit; }
 /* Code editor có số dòng */
 .editor {
   display: flex;
+  align-items: stretch;
+  height: 360px;
+  min-height: 240px;
+  resize: vertical;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
   overflow: hidden;
@@ -826,7 +833,7 @@ pre.code-block code { font-family: inherit; }
 }
 .editor:focus-within { border-color: var(--brand-500); box-shadow: 0 0 0 4px var(--ring); }
 .editor__gutter {
-  padding: 14px 12px;
+  padding: 14px 12px 48px;
   background: var(--code-bg-2);
   color: var(--code-gutter);
   font-family: var(--mono);
@@ -835,29 +842,45 @@ pre.code-block code { font-family: inherit; }
   text-align: right;
   user-select: none;
   min-width: 52px;
+  height: 100%;
   border-right: 1px solid var(--code-line);
   font-variant-numeric: tabular-nums;
   white-space: pre;
-  overflow: hidden auto;
+  overflow: hidden;
+  flex-shrink: 0;
 }
-.editor__area { position: relative; flex: 1; min-width: 0; }
+.editor__area { position: relative; flex: 1; min-width: 0; height: 100%; overflow: hidden; }
 .editor__highlight, .editor__input {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   font-family: var(--mono);
   font-size: var(--code-fs);
   line-height: var(--code-lh);
   padding: 14px 16px;
   white-space: pre;
-  overflow: auto;
   margin: 0;
   tab-size: 2;
   letter-spacing: 0;
   border: 0;
+  box-sizing: border-box;
 }
-.editor__highlight { position: absolute; inset: 0; color: var(--code-fg); pointer-events: none; }
+.editor__highlight {
+  color: var(--code-fg);
+  pointer-events: none;
+  overflow: hidden;
+  padding-right: 48px;
+  padding-bottom: 48px;
+}
 .editor__input {
-  position: relative; width: 100%; min-height: 340px;
-  background: transparent; color: transparent;
-  caret-color: #fff; resize: vertical; outline: none;
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  caret-color: #fff;
+  resize: none;
+  outline: none;
 }
 .editor__input::selection { background: rgba(122, 162, 247, .34); }
 
