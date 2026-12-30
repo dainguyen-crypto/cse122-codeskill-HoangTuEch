@@ -12,15 +12,16 @@
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  const KEYWORDS = 'function|return|if|else|for|while|do|switch|case|break|continue|let|const|var|new|class|extends|of|in|typeof|instanceof|true|false|null|undefined|this|import|export|default|try|catch|finally|throw|def|print|elif|lambda|None|True|False|include|int|float|char|double|void|public|private|static|struct|scanf|printf|cout|cin|using|namespace';
+  const KEYWORDS = 'function|return|if|else|for|while|do|switch|case|break|continue|let|const|var|new|class|extends|of|in|typeof|instanceof|true|false|null|undefined|this|import|export|default|try|catch|finally|throw|def|print|elif|lambda|None|True|False|pass|from|as|with|yield|and|or|not|is|range|len|input|int|float|char|double|void|long|short|unsigned|signed|bool|string|vector|auto|std|endl|sizeof|typedef|enum|public|private|static|struct|scanf|printf|cout|cin|using|namespace|include|define';
 
-  // Gom nhóm: chú thích | chuỗi | từ khóa | số | tên hàm
+  // Gom nhóm: tiền xử lý C/C++ | chú thích | chuỗi | từ khóa | số | tên hàm
   const TOKEN_RE = new RegExp(
-    '(\\/\\/[^\\n]*|\\/\\*[^]*?\\*\\/|#[^\\n]*)' +          // 1 comment
-    '|(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*"|`(?:\\\\.|[^`\\\\])*`)' + // 2 string
-    '|\\b(' + KEYWORDS + ')\\b' +                              // 3 keyword
-    '|\\b(\\d+(?:\\.\\d+)?)\\b' +                              // 4 number
-    '|([A-Za-z_$][\\w$]*)(?=\\s*\\()',                         // 5 function
+    '(#(?:include|define|ifdef|ifndef|endif|pragma|undef)\\b)' +          // 1 preprocessor
+    '|(\\/\\/[^\\n]*|\\/\\*[^]*?\\*\\/|#[^\\n]*)' +                      // 2 comment
+    '|(\'(?:\\\\.|[^\'\\\\])*\'|"(?:\\\\.|[^"\\\\])*"|`(?:\\\\.|[^`\\\\])*`)' + // 3 string
+    '|\\b(' + KEYWORDS + ')\\b' +                                         // 4 keyword
+    '|\\b(\\d+(?:\\.\\d+)?)\\b' +                                        // 5 number
+    '|([A-Za-z_$][\\w$]*)(?=\\s*\\()',                                   // 6 function
     'g'
   );
 
@@ -30,11 +31,12 @@
     while ((m = TOKEN_RE.exec(code)) !== null) {
       out += esc(code.slice(last, m.index));
       const text = esc(m[0]);
-      if (m[1]) out += '<span class="tk-comment">' + text + '</span>';
-      else if (m[2]) out += '<span class="tk-string">' + text + '</span>';
-      else if (m[3]) out += '<span class="tk-keyword">' + text + '</span>';
-      else if (m[4]) out += '<span class="tk-number">' + text + '</span>';
-      else if (m[5]) out += '<span class="tk-function">' + text + '</span>';
+      if (m[1]) out += '<span class="tk-keyword">' + text + '</span>';
+      else if (m[2]) out += '<span class="tk-comment">' + text + '</span>';
+      else if (m[3]) out += '<span class="tk-string">' + text + '</span>';
+      else if (m[4]) out += '<span class="tk-keyword">' + text + '</span>';
+      else if (m[5]) out += '<span class="tk-number">' + text + '</span>';
+      else if (m[6]) out += '<span class="tk-function">' + text + '</span>';
       last = m.index + m[0].length;
     }
     out += esc(code.slice(last));
@@ -57,20 +59,28 @@
     const ta = el.querySelector('.editor__input');
     ta.value = opts.value || '';
 
+    function syncScroll() {
+      hi.scrollTop = ta.scrollTop;
+      hi.scrollLeft = ta.scrollLeft;
+      gutter.scrollTop = ta.scrollTop;
+    }
+
     function render() {
       const code = ta.value;
       // Giữ đúng số dòng khi code kết thúc bằng newline mà không tạo dòng ảo.
       hi.innerHTML = highlight(code) + (code.endsWith('\n') ? ' ' : '');
       const lines = code.split('\n').length;
-      let g = '';
-      for (let i = 1; i <= lines; i++) g += i + '\n';
-      gutter.textContent = g;
+      const nums = [];
+      for (let i = 1; i <= lines; i++) nums.push(i);
+      gutter.textContent = nums.join('\n');
+      syncScroll();
       if (opts.onChange) opts.onChange(code);
     }
-    function syncScroll() { hi.scrollTop = ta.scrollTop; hi.scrollLeft = ta.scrollLeft; gutter.scrollTop = ta.scrollTop; }
 
     ta.addEventListener('input', render);
     ta.addEventListener('scroll', syncScroll);
+    ta.addEventListener('keyup', syncScroll);
+    ta.addEventListener('click', syncScroll);
     ta.addEventListener('keydown', function (e) {
       // Tab: thụt 2 khoảng trắng thay vì rời khỏi ô
       if (e.key === 'Tab') {
@@ -101,6 +111,10 @@
         }
       }
     });
+
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(syncScroll).observe(el);
+    }
 
     render();
     return { getValue: () => ta.value, setValue: (v) => { ta.value = v; render(); }, focus: () => ta.focus(), el };

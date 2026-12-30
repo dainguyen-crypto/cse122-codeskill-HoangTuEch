@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="vi" >
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,45 @@
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
   <style>
-    #submissionDetail[hidden], #saveSubmission[hidden] { display: none; }
+    #submissionDetail[hidden], #saveSubmission[hidden], #customOutputBox[hidden] { display: none; }
+    .console-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: var(--sp-4);
+    }
+    .console-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+    .history-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-2);
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border);
+      font-size: var(--fs-sm);
+      flex-wrap: wrap;
+    }
+    .history-row:last-child { border-bottom: none; }
+    .editor-toolbar-meta {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+    }
+    pre.code-block.code-block--err {
+      border-color: var(--danger-bd);
+      color: #fca5a5;
+      max-height: 220px;
+    }
+    pre.code-block.code-block--compact {
+      padding: 10px 12px;
+      max-height: 200px;
+    }
   </style>
 </head>
 <body data-role="student">
@@ -22,7 +60,11 @@
         <div class="page-head">
           <div>
             <h1>Viết &amp; nộp code</h1>
-            <p>Phương pháp 1 – Code Editor có syntax highlighting, số dòng, tự chèn ngoặc.</p>
+            <p>Phương pháp 1 – Code Editor hỗ trợ chạy thật C, C++, Python qua Judge0 API &amp; tự động lưu nháp bằng LocalStorage.</p>
+          </div>
+          <div class="page-head__actions">
+            <span class="badge badge--brand" id="judge0ProviderBadge">Judge0 CE</span>
+            <button class="btn btn--ghost btn--sm" id="judge0ConfigBtn" type="button">⚙️ Cấu hình Judge0 API</button>
           </div>
         </div>
 
@@ -39,36 +81,69 @@
                 <div class="field">
                   <label for="langSelect">Ngôn ngữ</label>
                   <select class="select" id="langSelect"></select>
+                  <div class="hint" id="langHint">Hỗ trợ chạy thật C, C++, Python qua Judge0 API và JavaScript trực tiếp trong trình duyệt.</div>
                 </div>
                 <div id="problemInfo"><div class="spinner"></div></div>
               </div>
             </div>
-            <div class="card">
+            <div class="card mb-4">
               <div class="card__head"><h3>Ví dụ mẫu</h3></div>
               <div class="card__body" id="sampleBox"></div>
             </div>
+            <div class="card">
+              <div class="card__head">
+                <h3>Lịch sử chạy gần đây</h3>
+                <div class="spacer"></div>
+                <button class="btn btn--ghost btn--sm" id="clearHistoryBtn" type="button">Xóa</button>
+              </div>
+              <div class="card__body" id="runHistoryBox">
+                <p class="text-mute text-sm">Chưa có lần chạy nào được lưu trong LocalStorage.</p>
+              </div>
+            </div>
           </div>
 
-          <!-- Cột phải: editor + kết quả -->
+          <!-- Cột phải: editor + custom run + kết quả -->
           <div>
             <div class="card mb-4">
               <div class="card__head">
                 <h3>Trình soạn thảo</h3>
                 <div class="spacer"></div>
-                <button class="btn btn--ghost btn--sm" id="resetBtn" type="button">↺ Code mẫu</button>
+                <div class="editor-toolbar-meta">
+                  <span class="badge badge--muted" id="draftStatus" title="Code được tự động lưu vào LocalStorage theo từng bài tập và ngôn ngữ">💾 LocalStorage</span>
+                  <button class="btn btn--ghost btn--sm" id="clearDraftBtn" type="button" title="Xóa bản nháp cục bộ của ngôn ngữ này">🗑️ Xóa nháp</button>
+                  <button class="btn btn--ghost btn--sm" id="resetBtn" type="button">↺ Code mẫu</button>
+                </div>
               </div>
               <div class="card__body">
                 <div id="editor"></div>
-                <div class="flex gap-2 mt-4" style="flex-wrap:wrap">
+                <div class="flex gap-2 mt-4" style="flex-wrap:wrap; align-items:center">
                   <button class="btn" id="runBtn" type="button">▶ Chạy test</button>
+                  <button class="btn btn--outline" id="runCustomBtn" type="button">⚡ Chạy với Input tùy chỉnh</button>
                   <button class="btn btn--success" id="submitBtn" type="button">📤 Nộp bài</button>
-                  <span class="text-mute text-sm" id="runMode" style="align-self:center"></span>
+                  <span class="text-mute text-sm" id="runMode"></span>
                   <span id="submissionResultLink" aria-live="polite"></span>
+                </div>
+
+                <!-- Vùng chạy thử Input tùy chỉnh (stdin) -->
+                <div class="console-box mt-4">
+                  <div class="flex-between mb-2">
+                    <label for="customStdin" class="text-sm" style="font-weight:700; color:var(--text-soft)">Input tùy chỉnh (stdin · tự lưu LocalStorage)</label>
+                    <button class="btn btn--ghost btn--sm" id="fillSampleInputBtn" type="button">📋 Nạp Ví dụ mẫu</button>
+                  </div>
+                  <textarea id="customStdin" class="textarea" rows="3" spellcheck="false" style="min-height:72px; font-family:var(--mono)" placeholder="Nhập dữ liệu đầu vào (stdin) để chạy thử C, C++, Python..."></textarea>
+                  <div id="customOutputBox" class="mt-4" hidden aria-live="polite"></div>
                 </div>
               </div>
             </div>
 
             <div class="card mb-4">
+              <div class="card__head"><h3>Kết quả chạy thử</h3><div class="spacer"></div><span id="runSummary"></span></div>
+              <div class="card__body" id="runResults" aria-live="polite">
+                <div class="state"><div class="state__icon">🧪</div><h4>Chưa chạy test</h4><p>Nhấn “Chạy test” để biên dịch và chạy các test công khai bằng Judge0 API (C, C++, Python) hoặc trình duyệt (JS).</p></div>
+              </div>
+            </div>
+
+            <div class="card">
               <div class="card__head"><h3>Bài nộp của tôi</h3></div>
               <div class="card__body">
                 <div id="mySubmissions" aria-live="polite">Chọn bài tập để xem bài nộp.</div>
@@ -82,16 +157,80 @@
                 </div>
               </div>
             </div>
-
-            <div class="card">
-              <div class="card__head"><h3>Kết quả chạy thử</h3><div class="spacer"></div><span id="runSummary"></span></div>
-              <div class="card__body" id="runResults">
-                <div class="state"><div class="state__icon">🧪</div><h4>Chưa chạy test</h4><p>Nhấn “Chạy test” để xem kết quả từng ca (công khai).</p></div>
-              </div>
-            </div>
           </div>
         </div>
       </main>
+    </div>
+  </div>
+
+  <!-- Modal cấu hình Judge0 API (lưu trong LocalStorage) -->
+  <div class="modal-backdrop" id="judge0Modal" role="dialog" aria-modal="true" aria-labelledby="judge0ModalTitle">
+    <div class="modal">
+      <div class="modal__head">
+        <h3 id="judge0ModalTitle">Cấu hình Judge0 API</h3>
+        <button class="icon-btn" data-close type="button" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal__body">
+        <p class="text-soft text-sm mb-4">Cấu hình máy chủ biên dịch Judge0 để chạy thật <strong>C, C++, Python</strong>. Mọi thiết lập được lưu cục bộ trong <code class="inline">localStorage</code> của trình duyệt.</p>
+
+        <div class="field">
+          <label for="j0Provider">Nhà cung cấp thực thi</label>
+          <select class="select" id="j0Provider">
+            <option value="auto">Tự động: Judge0 CE → dự phòng Codapi miễn phí (Khuyên dùng)</option>
+            <option value="codapi">Codapi Sandbox miễn phí (api.codapi.org · ổn định &amp; bật sẵn CORS)</option>
+            <option value="ce">Judge0 CE công khai (https://ce.judge0.com)</option>
+            <option value="rapidapi">Judge0 CE trên RapidAPI (https://judge0-ce.p.rapidapi.com)</option>
+            <option value="custom">Judge0 tự host / Proxy URL tùy chỉnh</option>
+          </select>
+        </div>
+
+        <div class="field" id="j0FallbackField">
+          <label class="checkbox" for="j0AutoFallback">
+            <input type="checkbox" id="j0AutoFallback" /> Tự động chuyển sang Codapi nếu Judge0 CE bị lỗi 502 / quá tải
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="j0BaseUrl">Endpoint Base URL</label>
+          <input class="input" id="j0BaseUrl" type="url" placeholder="https://ce.judge0.com" />
+          <div class="hint">Không cần thêm <code class="inline">/submissions</code> ở cuối URL.</div>
+        </div>
+
+        <div class="field">
+          <label for="j0ApiKey">API Key / Auth Token <span class="text-mute">(tùy chọn với CE miễn phí)</span></label>
+          <input class="input" id="j0ApiKey" type="password" autocomplete="off" placeholder="Nhập X-RapidAPI-Key hoặc X-Auth-Token nếu máy chủ yêu cầu" />
+          <div class="hint" id="j0KeyHint">Judge0 CE miễn phí không cần khóa. Nếu bị giới hạn tần suất (429) hoặc dùng RapidAPI, hãy nhập API Key của bạn.</div>
+        </div>
+
+        <div class="field" id="j0HostField" style="display:none">
+          <label for="j0ApiHost">X-RapidAPI-Host</label>
+          <input class="input" id="j0ApiHost" type="text" placeholder="judge0-ce.p.rapidapi.com" />
+        </div>
+
+        <div class="divider"></div>
+        <p class="text-sm mb-2" style="font-weight:700; color:var(--text-soft)">Mã ngôn ngữ Judge0 (<code class="inline">language_id</code>)</p>
+        <div class="grid cols-3 gap-3 mb-4">
+          <div class="field" style="margin-bottom:0">
+            <label for="j0LangC">C (GCC)</label>
+            <input class="input" id="j0LangC" type="number" min="1" step="1" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="j0LangCpp">C++ (GCC)</label>
+            <input class="input" id="j0LangCpp" type="number" min="1" step="1" />
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <label for="j0LangPython">Python 3</label>
+            <input class="input" id="j0LangPython" type="number" min="1" step="1" />
+          </div>
+        </div>
+
+        <div id="j0TestResult" aria-live="polite"></div>
+      </div>
+      <div class="modal__foot">
+        <button class="btn btn--ghost" id="j0ResetBtn" type="button">↺ Mặc định</button>
+        <button class="btn btn--outline" id="j0TestBtn" type="button">🔌 Kiểm tra kết nối</button>
+        <button class="btn" id="j0SaveBtn" type="button">💾 Lưu cấu hình</button>
+      </div>
     </div>
   </div>
 
@@ -100,6 +239,7 @@
   <script src="../js/modules/auth.js"></script>
   <script src="../js/main.js"></script>
   <script src="../js/modules/editor.js"></script>
+  <script src="../js/modules/judge0.js"></script>
   <script src="../js/modules/testrunner.js"></script>
   <script>
     var shell = CSUI.initShell({
@@ -110,19 +250,209 @@
 
     var STARTER = {
       javascript: '// Viết hàm solve(input) trả về kết quả\nfunction solve(input) {\n  \n}\n',
-      python: '# Viết hàm solve(input)\ndef solve(input):\n    pass\n',
-      c: '#include <stdio.h>\nint main() {\n    \n    return 0;\n}\n',
-      cpp: '#include <iostream>\nusing namespace std;\nint main() {\n    \n    return 0;\n}\n',
-      java: 'public class Main {\n    public static void main(String[] args) {\n        \n    }\n}\n'
+      python: '# Nhập dữ liệu và viết lời giải của bạn\nn = int(input())\n\nprint(n)\n',
+      c: '#include <stdio.h>\n\nint main() {\n  int n;\n  scanf("%d", &n);\n\n  printf("%d\\n", n);\n  return 0;\n}\n',
+      cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n\n  cout << n << "\\n";\n  return 0;\n}\n',
+      java: 'import java.util.*;\n\npublic class Main {\n  public static void main(String[] args) {\n    Scanner sc = new Scanner(System.in);\n    \n  }\n}\n'
     };
 
-    var editor = CSEditor.mount(document.getElementById('editor'), { value: STARTER.javascript });
-    var currentProblem = null, currentLang = 'javascript', visibleCases = [], allCases = [];
+    // Code mẫu tham khảo theo bài (gọn gàng, dễ hiểu cho C, C++, Python)
+    var SAMPLE_SOLUTIONS = {
+      'sum-1-to-n': {
+        python: 'n = int(input())\ns = 0\nfor i in range(1, n + 1):\n  s += i\nprint(s)\n',
+        c: '#include <stdio.h>\n\nint main() {\n  int n, sum = 0;\n  scanf("%d", &n);\n  for (int i = 1; i <= n; i++) {\n    sum += i;\n  }\n  printf("%d\\n", sum);\n  return 0;\n}\n',
+        cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n  int n, sum = 0;\n  cin >> n;\n  for (int i = 1; i <= n; i++) {\n    sum += i;\n  }\n  cout << sum << "\\n";\n  return 0;\n}\n'
+      },
+      'is-prime': {
+        python: 'n = int(input())\nif n < 2:\n  print("NO")\nelse:\n  is_prime = True\n  for i in range(2, int(n ** 0.5) + 1):\n    if n % i == 0:\n      is_prime = False\n      break\n  print("YES" if is_prime else "NO")\n',
+        c: '#include <stdio.h>\n\nint main() {\n  int n;\n  scanf("%d", &n);\n  if (n < 2) {\n    printf("NO\\n");\n    return 0;\n  }\n  for (int i = 2; i * i <= n; i++) {\n    if (n % i == 0) {\n      printf("NO\\n");\n      return 0;\n    }\n  }\n  printf("YES\\n");\n  return 0;\n}\n',
+        cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  if (n < 2) {\n    cout << "NO\\n";\n    return 0;\n  }\n  for (int i = 2; i * i <= n; i++) {\n    if (n % i == 0) {\n      cout << "NO\\n";\n      return 0;\n    }\n  }\n  cout << "YES\\n";\n  return 0;\n}\n'
+      },
+      'reverse-array': {
+        python: 'n = int(input())\na = list(map(int, input().split()))\nprint(*a[::-1])\n',
+        c: '#include <stdio.h>\n\nint main() {\n  int n, a[1000];\n  scanf("%d", &n);\n  for (int i = 0; i < n; i++) {\n    scanf("%d", &a[i]);\n  }\n  for (int i = n - 1; i >= 0; i--) {\n    printf("%d ", a[i]);\n  }\n  return 0;\n}\n',
+        cpp: '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  vector<int> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = n - 1; i >= 0; i--) cout << a[i] << " ";\n  return 0;\n}\n'
+      },
+      'bubble-sort': {
+        python: 'n = int(input())\na = list(map(int, input().split()))\nfor i in range(n - 1):\n  for j in range(n - 1 - i):\n    if a[j] > a[j + 1]:\n      a[j], a[j + 1] = a[j + 1], a[j]\nprint(*a)\n',
+        c: '#include <stdio.h>\n\nint main() {\n  int n, a[1000];\n  scanf("%d", &n);\n  for (int i = 0; i < n; i++) scanf("%d", &a[i]);\n  for (int i = 0; i < n - 1; i++) {\n    for (int j = 0; j < n - 1 - i; j++) {\n      if (a[j] > a[j + 1]) {\n        int temp = a[j];\n        a[j] = a[j + 1];\n        a[j + 1] = temp;\n      }\n    }\n  }\n  for (int i = 0; i < n; i++) printf("%d ", a[i]);\n  return 0;\n}\n',
+        cpp: '#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  int n;\n  cin >> n;\n  vector<int> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = 0; i < n - 1; i++) {\n    for (int j = 0; j < n - 1 - i; j++) {\n      if (a[j] > a[j + 1]) swap(a[j], a[j + 1]);\n    }\n  }\n  for (int i = 0; i < n; i++) cout << a[i] << " ";\n  return 0;\n}\n'
+      },
+      'max-in-array': {
+        python: 'n = int(input())\na = list(map(int, input().split()))\nmx = a[0]\nfor x in a[1:]:\n  if x > mx:\n    mx = x\nprint(mx)\n',
+        c: '#include <stdio.h>\n\nint main() {\n  int n, x, mx;\n  scanf("%d", &n);\n  scanf("%d", &mx);\n  for (int i = 1; i < n; i++) {\n    scanf("%d", &x);\n    if (x > mx) mx = x;\n  }\n  printf("%d\\n", mx);\n  return 0;\n}\n',
+        cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n  int n, x, mx;\n  cin >> n >> mx;\n  for (int i = 1; i < n; i++) {\n    cin >> x;\n    if (x > mx) mx = x;\n  }\n  cout << mx << "\\n";\n  return 0;\n}\n'
+      },
+      'factorial': {
+        python: 'n = int(input())\nres = 1\nfor i in range(1, n + 1):\n  res *= i\nprint(res)\n',
+        c: '#include <stdio.h>\n\nint main() {\n  int n;\n  long long res = 1;\n  scanf("%d", &n);\n  for (int i = 1; i <= n; i++) {\n    res *= i;\n  }\n  printf("%lld\\n", res);\n  return 0;\n}\n',
+        cpp: '#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  long long res = 1;\n  cin >> n;\n  for (int i = 1; i <= n; i++) {\n    res *= i;\n  }\n  cout << res << "\\n";\n  return 0;\n}\n'
+      }
+    };
+
+    var currentProblem = null, currentLang = 'python', visibleCases = [], allCases = [];
+    var isHydratingEditor = false;
+    var isDraftDirty = false;
+    var draftTimer = null;
+    var isExecuting = false;
+    var submissionView = 0;
+
     var submissionList = document.getElementById('mySubmissions');
     var submissionDetail = document.getElementById('submissionDetail');
     var submittedCode = document.getElementById('submittedCode');
     var saveSubmission = document.getElementById('saveSubmission');
-    var submissionView = 0;
+    var draftStatusEl = document.getElementById('draftStatus');
+    var customStdinEl = document.getElementById('customStdin');
+    var customOutputBox = document.getElementById('customOutputBox');
+
+    function currentUserId() {
+      var s = CSAuth.current();
+      return s ? s.id : 'guest';
+    }
+
+    function fmtTimeOnly(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function setDraftStatus(label, tone) {
+      draftStatusEl.className = 'badge badge--' + (tone || 'muted');
+      draftStatusEl.textContent = label;
+    }
+
+    function persistCurrentDraftNow() {
+      if (!currentProblem) return;
+      isDraftDirty = false;
+      var entry = CSJudge0.Storage.saveDraft(currentUserId(), currentProblem.id, currentLang, editor.getValue());
+      setDraftStatus('💾 Đã lưu nháp ' + fmtTimeOnly(entry.updatedAt), 'success');
+    }
+
+    var editor = CSEditor.mount(document.getElementById('editor'), {
+      value: STARTER.python,
+      onChange: function () {
+        if (isHydratingEditor || !currentProblem) return;
+        isDraftDirty = true;
+        setDraftStatus('⏳ Đang lưu nháp…', 'warning');
+        clearTimeout(draftTimer);
+        draftTimer = setTimeout(persistCurrentDraftNow, 350);
+      }
+    });
+
+    function getReferenceCode(problem, langSlug) {
+      if (langSlug === 'javascript' && problem && problem.referenceSolution) {
+        return problem.referenceSolution;
+      }
+      if (problem && SAMPLE_SOLUTIONS[problem.slug] && SAMPLE_SOLUTIONS[problem.slug][langSlug]) {
+        return SAMPLE_SOLUTIONS[problem.slug][langSlug];
+      }
+      return STARTER[langSlug] || STARTER.python;
+    }
+
+    function hydrateEditorFor(problem, langSlug) {
+      clearTimeout(draftTimer);
+      isHydratingEditor = true;
+      isDraftDirty = false;
+      var draft = problem ? CSJudge0.Storage.getDraft(currentUserId(), problem.id, langSlug) : null;
+      if (draft) {
+        editor.setValue(draft.code);
+        setDraftStatus('💾 Đã khôi phục nháp ' + fmtTimeOnly(draft.updatedAt), 'info');
+      } else {
+        editor.setValue(STARTER[langSlug] || STARTER.python);
+        setDraftStatus('💾 Tự lưu LocalStorage', 'muted');
+      }
+      isHydratingEditor = false;
+    }
+
+    function setExecutionBusy(busy, label) {
+      isExecuting = busy;
+      var runBtn = document.getElementById('runBtn');
+      var customBtn = document.getElementById('runCustomBtn');
+      var submitBtn = document.getElementById('submitBtn');
+      runBtn.disabled = busy;
+      customBtn.disabled = busy;
+      submitBtn.disabled = busy;
+      if (!busy) {
+        runBtn.textContent = '▶ Chạy test';
+        customBtn.textContent = '⚡ Chạy với Input tùy chỉnh';
+        submitBtn.textContent = '📤 Nộp bài';
+      } else if (label) {
+        runBtn.textContent = label;
+      }
+    }
+
+    function updateProviderBadge() {
+      var cfg = CSJudge0.getConfig();
+      var badge = document.getElementById('judge0ProviderBadge');
+      if (cfg.provider === 'auto') {
+        badge.textContent = 'Judge0 CE + Dự phòng Codapi';
+        badge.className = 'badge badge--brand';
+      } else if (cfg.provider === 'codapi') {
+        badge.textContent = 'Codapi Sandbox (CORS)';
+        badge.className = 'badge badge--success';
+      } else if (cfg.provider === 'rapidapi') {
+        badge.textContent = cfg.apiKey ? 'Judge0 · RapidAPI' : 'Judge0 · RapidAPI (chưa có key)';
+        badge.className = 'badge ' + (cfg.apiKey ? 'badge--brand' : 'badge--warning');
+      } else if (cfg.provider === 'custom') {
+        badge.textContent = 'Judge0 · Custom URL';
+        badge.className = 'badge badge--info';
+      } else {
+        badge.textContent = 'Judge0 CE (ce.judge0.com)';
+        badge.className = 'badge badge--brand';
+      }
+    }
+
+    function updateRunMode() {
+      updateProviderBadge();
+      var modeEl = document.getElementById('runMode');
+      var hintEl = document.getElementById('langHint');
+      if (currentLang === 'javascript') {
+        modeEl.innerHTML = '<span class="badge badge--success">Chạy thật · JS trong trình duyệt</span>';
+        hintEl.textContent = 'JavaScript chạy trực tiếp trong trình duyệt bằng hàm solve(input).';
+      } else if (CSJudge0.isSupportedLanguage(currentLang)) {
+        var meta = CSJudge0.getLanguageMeta(currentLang);
+        var cfg = CSJudge0.getConfig();
+        var host = cfg.baseUrl.replace(/^https?:\/\//i, '');
+        if (cfg.provider === 'codapi') {
+          modeEl.innerHTML = '<span class="badge badge--success">Chạy thật · Codapi Sandbox (' + CSUI.esc(meta ? meta.name : currentLang.toUpperCase()) + ')</span>';
+          hintEl.textContent = 'Biên dịch & chạy thật qua Codapi (api.codapi.org) với stdin/stdout.';
+        } else if (cfg.provider === 'auto') {
+          modeEl.innerHTML = '<span class="badge badge--brand">Chạy thật · Judge0 API + Dự phòng (' + CSUI.esc(meta ? meta.name : currentLang.toUpperCase()) + ')</span>';
+          hintEl.textContent = 'Ưu tiên Judge0 API (ID ' + (meta ? meta.id : '?') + '), tự chuyển sang Codapi nếu ce.judge0.com lỗi 502.';
+        } else {
+          modeEl.innerHTML = '<span class="badge badge--brand">Chạy thật · Judge0 API (' + CSUI.esc(meta ? meta.name : currentLang.toUpperCase()) + ' · ID ' + CSUI.esc(meta ? meta.id : '?') + ')</span>';
+          hintEl.textContent = 'Biên dịch & chạy thật qua Judge0 (' + host + ') với stdin/stdout.';
+        }
+      } else {
+        modeEl.innerHTML = '<span class="badge badge--warning">Chưa hỗ trợ (' + CSUI.esc(currentLang) + ')</span>';
+        hintEl.textContent = 'Ngôn ngữ này chưa được bật trên Judge0.';
+      }
+    }
+
+    function renderRunHistory() {
+      var box = document.getElementById('runHistoryBox');
+      if (!currentProblem) {
+        box.innerHTML = '<p class="text-mute text-sm">Chọn bài tập để xem lịch sử chạy.</p>';
+        return;
+      }
+      var list = CSJudge0.Storage.getRunHistory(currentUserId(), currentProblem.id);
+      if (!list.length) {
+        box.innerHTML = '<p class="text-mute text-sm">Chưa có lần chạy nào cho bài này trong LocalStorage.</p>';
+        return;
+      }
+      box.innerHTML = list.slice(0, 8).map(function (item) {
+        var tone = item.ok ? 'success' : 'danger';
+        var engine = item.mode === 'judge0' ? 'Judge0' : 'JS';
+        return '<div class="history-row">' +
+          '<div>' +
+            '<span class="badge badge--' + tone + '">' + CSUI.esc(item.summary) + '</span> ' +
+            '<span class="badge badge--muted">' + CSUI.esc(String(item.lang || '').toUpperCase()) + ' · ' + engine + '</span>' +
+          '</div>' +
+          '<div class="text-mute text-sm">' + CSUI.esc(item.type === 'custom' ? 'Input tùy chỉnh' : 'Chạy test') +
+            ' · ' + item.runtimeMs + ' ms · ' + fmtTimeOnly(item.at) + '</div>' +
+        '</div>';
+      }).join('');
+    }
 
     async function loadSubmissions(problemId, selectedId) {
       var view = ++submissionView;
@@ -183,36 +513,189 @@
       };
     }
 
+    /* ---- Modal cấu hình Judge0 API ---- */
+    function syncJudge0ModalFields(cfg) {
+      document.getElementById('j0Provider').value = cfg.provider;
+      document.getElementById('j0BaseUrl').value = cfg.baseUrl;
+      document.getElementById('j0ApiKey').value = cfg.apiKey || '';
+      document.getElementById('j0ApiHost').value = cfg.apiHost || 'judge0-ce.p.rapidapi.com';
+      document.getElementById('j0AutoFallback').checked = cfg.autoFallback !== false;
+      document.getElementById('j0LangC').value = cfg.languageIds.c;
+      document.getElementById('j0LangCpp').value = cfg.languageIds.cpp;
+      document.getElementById('j0LangPython').value = cfg.languageIds.python;
+      document.getElementById('j0HostField').style.display = cfg.provider === 'rapidapi' ? 'block' : 'none';
+      document.getElementById('j0FallbackField').style.display = (cfg.provider === 'ce' || cfg.provider === 'auto') ? 'block' : 'none';
+      document.getElementById('j0KeyHint').textContent = cfg.provider === 'rapidapi'
+        ? 'Nhập X-RapidAPI-Key từ trang Judge0 CE trên RapidAPI.'
+        : (cfg.provider === 'custom'
+          ? 'Nhập X-Auth-Token nếu máy chủ Judge0 tự host có bật xác thực, để trống nếu không dùng.'
+          : (cfg.provider === 'codapi'
+            ? 'Codapi miễn phí không cần API Key, hỗ trợ CORS trực tiếp trên trình duyệt.'
+            : 'Chế độ Tự động ưu tiên Judge0 CE và tự chuyển sang Codapi nếu ce.judge0.com bị lỗi 502.'));
+    }
+
+    function readJudge0ModalDraft() {
+      return {
+        provider: document.getElementById('j0Provider').value,
+        baseUrl: document.getElementById('j0BaseUrl').value.trim(),
+        apiKey: document.getElementById('j0ApiKey').value.trim(),
+        apiHost: document.getElementById('j0ApiHost').value.trim(),
+        autoFallback: document.getElementById('j0AutoFallback').checked,
+        languageIds: {
+          c: Number(document.getElementById('j0LangC').value) || 50,
+          cpp: Number(document.getElementById('j0LangCpp').value) || 54,
+          python: Number(document.getElementById('j0LangPython').value) || 71
+        }
+      };
+    }
+
+    function bindJudge0Modal() {
+      document.getElementById('judge0ConfigBtn').onclick = function () {
+        syncJudge0ModalFields(CSJudge0.getConfig());
+        document.getElementById('j0TestResult').innerHTML = '';
+        CSUI.openModal('judge0Modal');
+      };
+
+      document.getElementById('j0Provider').onchange = function () {
+        var p = this.value;
+        var preset = CSJudge0.PROVIDERS[p] || CSJudge0.PROVIDERS.auto;
+        var cur = readJudge0ModalDraft();
+        cur.provider = p;
+        cur.baseUrl = preset.baseUrl;
+        cur.apiHost = preset.apiHost || 'judge0-ce.p.rapidapi.com';
+        syncJudge0ModalFields(cur);
+      };
+
+      document.getElementById('j0ResetBtn').onclick = function () {
+        var cfg = CSJudge0.resetConfig();
+        syncJudge0ModalFields(cfg);
+        document.getElementById('j0TestResult').innerHTML = '<div class="alert alert--info">Đã khôi phục cấu hình mặc định (Tự động: Judge0 CE + dự phòng Codapi).</div>';
+        updateRunMode();
+      };
+
+      document.getElementById('j0TestBtn').onclick = async function () {
+        var btn = this;
+        var box = document.getElementById('j0TestResult');
+        var draft = readJudge0ModalDraft();
+        if (!draft.baseUrl) {
+          box.innerHTML = '<div class="alert alert--danger">Vui lòng nhập Endpoint Base URL.</div>';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang kiểm tra…';
+        box.innerHTML = '<p class="text-mute text-sm">Đang chạy thử kết nối thực tế tới máy chủ thực thi…</p>';
+        var res = await CSJudge0.testConnection(draft);
+        btn.disabled = false;
+        btn.textContent = '🔌 Kiểm tra kết nối';
+        if (res.ok) {
+          box.innerHTML = '<div class="alert alert--' + (res.fallbackUsed ? 'warning' : 'success') + '">✔ ' + CSUI.esc(res.summary) + '</div>';
+        } else {
+          box.innerHTML = '<div class="alert alert--danger">✘ Kết nối thất bại (' + res.latencyMs + ' ms): ' + CSUI.esc(res.error) + '</div>';
+        }
+      };
+
+      document.getElementById('j0SaveBtn').onclick = function () {
+        var draft = readJudge0ModalDraft();
+        if (!draft.baseUrl) { CSUI.toast('Endpoint Base URL không được để trống.', 'error'); return; }
+        CSJudge0.saveConfig(draft);
+        updateRunMode();
+        CSUI.closeModal('judge0Modal');
+        CSUI.toast('Đã lưu cấu hình thực thi vào LocalStorage', 'success');
+      };
+    }
+
     async function init() {
       if (!shell) return;
+      bindJudge0Modal();
+
       var problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
       var langs = await CSApi.list('languages');
+      var enabledLangs = langs.filter(function (l) { return l.enabled; }).sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+
       var ps = document.getElementById('problemSelect');
       ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
       var ls = document.getElementById('langSelect');
-      ls.innerHTML = langs.filter(function (l) { return l.enabled; }).map(function (l) { return '<option value="' + l.slug + '">' + CSUI.esc(l.name) + '</option>'; }).join('');
+      ls.innerHTML = enabledLangs.map(function (l) { return '<option value="' + l.slug + '">' + CSUI.esc(l.name) + '</option>'; }).join('');
 
-      ps.onchange = function () { loadProblem(Number(ps.value)); };
+      // Khôi phục bài tập & ngôn ngữ lần cuối từ LocalStorage (hoặc URL ?pid=...)
+      var prefs = CSJudge0.Storage.getPrefs(currentUserId());
+      var params = new URLSearchParams(location.search);
+      var urlPid = Number(params.get('pid') || params.get('problemId'));
+      var savedLang = prefs.lastLang;
+      if (savedLang && enabledLangs.some(function (l) { return l.slug === savedLang; })) {
+        ls.value = savedLang;
+      }
+      currentLang = ls.value || 'python';
+
+      ps.onchange = function () {
+        if (currentProblem && isDraftDirty) persistCurrentDraftNow();
+        var pid = Number(ps.value);
+        CSJudge0.Storage.savePrefs(currentUserId(), { lastProblemId: pid });
+        loadProblem(pid);
+      };
+
       ls.onchange = function () {
+        if (currentProblem && isDraftDirty) persistCurrentDraftNow();
         currentLang = ls.value;
-        editor.setValue(STARTER[currentLang] || STARTER.javascript);
+        CSJudge0.Storage.savePrefs(currentUserId(), { lastLang: currentLang });
+        hydrateEditorFor(currentProblem, currentLang);
+        customOutputBox.hidden = true;
         updateRunMode();
       };
+
       document.getElementById('resetBtn').onclick = function () {
-        if (currentProblem) { editor.setValue(currentProblem.referenceSolution || STARTER[currentLang]); CSUI.toast('Đã nạp code tham khảo', 'info'); }
+        if (!currentProblem) return;
+        var sample = getReferenceCode(currentProblem, currentLang);
+        isHydratingEditor = true;
+        editor.setValue(sample);
+        isHydratingEditor = false;
+        persistCurrentDraftNow();
+        CSUI.toast('Đã nạp code mẫu cho ' + currentLang.toUpperCase(), 'info');
       };
+
+      document.getElementById('clearDraftBtn').onclick = function () {
+        if (!currentProblem) return;
+        CSJudge0.Storage.clearDraft(currentUserId(), currentProblem.id, currentLang);
+        isHydratingEditor = true;
+        editor.setValue(STARTER[currentLang] || STARTER.python);
+        isHydratingEditor = false;
+        setDraftStatus('💾 Đã xóa nháp cục bộ', 'muted');
+        CSUI.toast('Đã xóa nháp LocalStorage và đưa về khung code mặc định', 'info');
+      };
+
+      document.getElementById('fillSampleInputBtn').onclick = function () {
+        if (!currentProblem) return;
+        customStdinEl.value = currentProblem.sampleInput || '';
+        CSJudge0.Storage.saveCustomInput(currentUserId(), currentProblem.id, customStdinEl.value);
+        CSUI.toast('Đã nạp Ví dụ mẫu vào stdin', 'info');
+      };
+
+      customStdinEl.addEventListener('input', function () {
+        if (!currentProblem) return;
+        CSJudge0.Storage.saveCustomInput(currentUserId(), currentProblem.id, customStdinEl.value);
+      });
+
+      document.getElementById('clearHistoryBtn').onclick = function () {
+        if (!currentProblem) return;
+        CSJudge0.Storage.clearRunHistory(currentUserId(), currentProblem.id);
+        renderRunHistory();
+        CSUI.toast('Đã xóa lịch sử chạy của bài này', 'info');
+      };
+
       document.getElementById('runBtn').onclick = runTests;
+      document.getElementById('runCustomBtn').onclick = runCustom;
       document.getElementById('submitBtn').onclick = submit;
 
-      if (problems.length) loadProblem(problems[0].id);
-      else document.getElementById('problemInfo').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài tập</h4></div>';
-    }
-
-    function updateRunMode() {
-      var real = currentLang === 'javascript';
-      document.getElementById('runMode').innerHTML = real
-        ? '<span class="badge badge--success">Chạy thật (JS trong trình duyệt)</span>'
-        : '<span class="badge badge--warning">Mô phỏng (' + CSUI.esc(currentLang) + ')</span>';
+      if (problems.length) {
+        var initialPid = problems[0].id;
+        if (urlPid && problems.some(function (p) { return p.id === urlPid; })) initialPid = urlPid;
+        else if (prefs.lastProblemId && problems.some(function (p) { return p.id === prefs.lastProblemId; })) initialPid = prefs.lastProblemId;
+        ps.value = String(initialPid);
+        await loadProblem(initialPid);
+      } else {
+        document.getElementById('problemInfo').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài tập</h4></div>';
+        updateRunMode();
+      }
     }
 
     async function loadProblem(id) {
@@ -220,6 +703,7 @@
       document.getElementById('problemInfo').innerHTML = '<div class="spinner"></div>';
       currentProblem = await CSApi.get('problems', id);
       allCases = await CSApi.query('testCases', function (t) { return t.problemId === id; });
+      allCases.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
       visibleCases = allCases.filter(function (t) { return !t.isHidden; });
       var topic = await CSApi.get('topics', currentProblem.topicId);
       var p = currentProblem;
@@ -237,53 +721,165 @@
         '<div><div class="text-mute text-sm mb-2">Input</div><pre class="code-block">' + CSUI.esc(p.sampleInput) + '</pre></div>' +
         '<div><div class="text-mute text-sm mb-2">Output</div><pre class="code-block">' + CSUI.esc(p.sampleOutput) + '</pre></div>' +
         '</div>';
+
+      // Khôi phục bản nháp code & custom stdin từ LocalStorage
+      hydrateEditorFor(p, currentLang);
+      var savedStdin = CSJudge0.Storage.getCustomInput(currentUserId(), p.id);
+      customStdinEl.value = savedStdin != null ? savedStdin : (p.sampleInput || '');
+      customOutputBox.hidden = true;
+      document.getElementById('runSummary').innerHTML = '';
+      document.getElementById('runResults').innerHTML = '<div class="state"><div class="state__icon">🧪</div><h4>Chưa chạy test</h4><p>Nhấn “Chạy test” để biên dịch và chạy các test công khai bằng Judge0 API (C, C++, Python) hoặc trình duyệt (JS).</p></div>';
+      renderRunHistory();
       updateRunMode();
     }
 
     function renderResults(results, host) {
       host.innerHTML = results.map(function (r, i) {
         var tc = r.testCase;
-        return '<div class="explain-line" style="grid-template-columns:60px 1fr;border-left:4px solid ' + (r.passed ? 'var(--success)' : 'var(--danger)') + ';padding-left:12px">' +
+        var engineLabel = r.engineName || (r.mode === 'judge0' ? 'Judge0 API' : (r.mode === 'real' ? 'JS trình duyệt' : 'mô phỏng'));
+        var memText = r.memoryKb != null ? (' · ' + r.memoryKb + ' KB') : '';
+        var extraBlocks = '';
+        if (r.compileOutput) {
+          extraBlocks += '<div class="mt-2"><div class="text-mute text-sm mb-2">Chi tiết trình biên dịch (compile_output)</div>' +
+            '<pre class="code-block code-block--err code-block--compact">' + CSUI.esc(r.compileOutput) + '</pre></div>';
+        }
+        if (r.stderr) {
+          extraBlocks += '<div class="mt-2"><div class="text-mute text-sm mb-2">Lỗi thực thi (stderr)</div>' +
+            '<pre class="code-block code-block--err code-block--compact">' + CSUI.esc(r.stderr) + '</pre></div>';
+        }
+        return '<div class="explain-line" style="grid-template-columns:72px 1fr;border-left:4px solid ' + (r.passed ? 'var(--success)' : 'var(--danger)') + ';padding-left:12px">' +
           '<div><span class="badge ' + (r.passed ? 'badge--success">Đạt' : 'badge--danger">Trượt') + '</span><div class="text-mute text-sm mt-2">Ca ' + (i + 1) + '</div></div>' +
           '<div>' +
             '<div class="grid cols-3 gap-3">' +
-              '<div><div class="text-mute text-sm">Input</div><pre class="code-block">' + CSUI.esc(tc.input) + '</pre></div>' +
-              '<div><div class="text-mute text-sm">Expected</div><pre class="code-block">' + CSUI.esc(r.expected) + '</pre></div>' +
-              '<div><div class="text-mute text-sm">Actual</div><pre class="code-block">' + CSUI.esc(r.actual || '(trống)') + '</pre></div>' +
+              '<div><div class="text-mute text-sm">Input</div><pre class="code-block code-block--compact">' + CSUI.esc(tc.input) + '</pre></div>' +
+              '<div><div class="text-mute text-sm">Expected</div><pre class="code-block code-block--compact">' + CSUI.esc(r.expected) + '</pre></div>' +
+              '<div><div class="text-mute text-sm">Actual</div><pre class="code-block code-block--compact">' + CSUI.esc(r.actual || '(trống)') + '</pre></div>' +
             '</div>' +
-            (r.message ? '<div class="alert alert--' + (r.passed ? 'info' : 'danger') + ' mt-2">' + CSUI.esc(r.message) + '</div>' : '') +
-            '<div class="text-mute text-sm mt-2">' + r.runtimeMs + ' ms · ' + (r.mode === 'real' ? 'thực thi thật' : 'mô phỏng') + '</div>' +
+            (r.message ? '<div class="alert alert--' + (r.passed ? 'info' : 'danger') + ' mt-2" style="margin-bottom:0">' + CSUI.esc(r.message) + '</div>' : '') +
+            extraBlocks +
+            '<div class="text-mute text-sm mt-2">' + r.runtimeMs + ' ms' + memText + ' · ' + engineLabel + (r.statusLabel ? ' · ' + CSUI.esc(r.statusLabel) : '') + '</div>' +
           '</div></div>';
       }).join('');
       var passed = results.filter(function (r) { return r.passed; }).length;
       document.getElementById('runSummary').innerHTML = '<span class="badge badge--' + (passed === results.length ? 'success' : 'warning') + '">' + passed + '/' + results.length + ' đạt</span>';
     }
 
-    function runTests() {
-      if (!currentProblem) return;
-      if (!visibleCases.length) { document.getElementById('runResults').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có test công khai</h4></div>'; return; }
+    async function runCustom() {
+      if (!currentProblem || isExecuting) return;
+      persistCurrentDraftNow();
       var code = editor.getValue();
+      var stdin = customStdinEl.value;
+      CSJudge0.Storage.saveCustomInput(currentUserId(), currentProblem.id, stdin);
+
+      customOutputBox.hidden = false;
+      customOutputBox.innerHTML = '<div class="flex gap-2" style="align-items:center"><div class="spinner" style="margin:0;width:18px;height:18px;border-width:2px"></div><span class="text-mute text-sm">Đang thực thi ' + CSUI.esc(currentLang.toUpperCase()) + (currentLang === 'javascript' ? ' trong trình duyệt…' : ' qua Judge0 API…') + '</span></div>';
+
+      setExecutionBusy(true);
+      document.getElementById('runCustomBtn').textContent = '⏳ Đang chạy…';
+      try {
+        var res = await CSTestRunner.runCustomAsync(code, currentLang, stdin);
+        var engine = res.engineName || (res.mode === 'judge0' ? 'Judge0 API' : 'JS trình duyệt');
+        var tone = res.ok ? 'success' : 'danger';
+        var memText = res.memoryKb != null ? (' · ' + res.memoryKb + ' KB') : '';
+        var html = '<div class="console-meta mb-2">' +
+          '<span class="badge badge--' + tone + '">' + CSUI.esc(res.statusLabel || (res.ok ? 'Thành công' : 'Lỗi')) + '</span>' +
+          '<span class="badge badge--muted">' + engine + '</span>' +
+          '<span class="text-mute text-sm">' + res.runtimeMs + ' ms' + memText + '</span>' +
+        '</div>';
+
+        if (res.message) {
+          html += '<div class="alert alert--danger mb-2">' + CSUI.esc(res.message) + '</div>';
+        }
+        if (res.compileOutput) {
+          html += '<div class="mb-2"><div class="text-mute text-sm mb-2">Compile Output</div><pre class="code-block code-block--err code-block--compact">' + CSUI.esc(res.compileOutput) + '</pre></div>';
+        }
+        if (res.stderr) {
+          html += '<div class="mb-2"><div class="text-mute text-sm mb-2">Stderr</div><pre class="code-block code-block--err code-block--compact">' + CSUI.esc(res.stderr) + '</pre></div>';
+        }
+        html += '<div><div class="text-mute text-sm mb-2">Output (stdout)</div><pre class="code-block code-block--compact">' + CSUI.esc(res.stdout || '(trống)') + '</pre></div>';
+        customOutputBox.innerHTML = html;
+
+        CSJudge0.Storage.addRunHistory({
+          studentId: currentUserId(),
+          problemId: currentProblem.id,
+          lang: currentLang,
+          type: 'custom',
+          mode: res.mode,
+          ok: res.ok,
+          summary: res.ok ? 'Chạy thành công' : (res.statusId === 6 ? 'Lỗi biên dịch' : 'Lỗi thực thi'),
+          runtimeMs: res.runtimeMs
+        });
+        renderRunHistory();
+        CSUI.toast(res.ok ? 'Chạy code thành công (' + res.runtimeMs + ' ms)' : (res.statusLabel || 'Chạy code gặp lỗi'), res.ok ? 'success' : 'error');
+      } catch (err) {
+        customOutputBox.innerHTML = '<div class="alert alert--danger">Lỗi không xác định: ' + CSUI.esc(err && err.message) + '</div>';
+      } finally {
+        setExecutionBusy(false);
+      }
+    }
+
+    async function runTests() {
+      if (!currentProblem || isExecuting) return;
+      if (!visibleCases.length) {
+        document.getElementById('runResults').innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Không có test công khai</h4></div>';
+        return;
+      }
+      persistCurrentDraftNow();
+      var code = editor.getValue();
+      var lang = currentLang;
       var host = document.getElementById('runResults');
-      host.innerHTML = '<div class="spinner"></div><p class="text-mute">Đang chạy test...</p>';
-      setTimeout(function () {
-        var results = CSTestRunner.runTests(visibleCases, code, currentLang);
+      var viaJudge0 = CSJudge0.isSupportedLanguage(lang);
+      host.innerHTML = '<div class="spinner"></div><p class="text-mute text-center" id="runProgressMsg">Đang chạy ' + visibleCases.length + ' test' + (viaJudge0 ? ' qua Judge0 API…' : '…') + '</p>';
+
+      setExecutionBusy(true, '⏳ Đang chạy…');
+      try {
+        var results = await CSTestRunner.runTestsAsync(visibleCases, code, lang, {
+          onProgress: function (done, total) {
+            var pEl = document.getElementById('runProgressMsg');
+            if (pEl) pEl.textContent = 'Đang chạy ca ' + done + '/' + total + (viaJudge0 ? ' qua Judge0 API…' : '…');
+          }
+        });
         renderResults(results, host);
-        CSUI.toast('Đã chạy xong ' + results.length + ' test công khai', 'info');
-      }, 300);
+        var passed = results.filter(function (r) { return r.passed; }).length;
+        var totalMs = results.reduce(function (acc, r) { return acc + (r.runtimeMs || 0); }, 0);
+        CSJudge0.Storage.addRunHistory({
+          studentId: currentUserId(),
+          problemId: currentProblem.id,
+          lang: lang,
+          type: 'tests',
+          mode: results[0] ? results[0].mode : 'real',
+          ok: passed === results.length,
+          summary: passed + '/' + results.length + ' đạt',
+          runtimeMs: totalMs
+        });
+        renderRunHistory();
+        CSUI.toast('Đã chạy xong ' + results.length + ' test công khai (' + passed + '/' + results.length + ' đạt)', passed === results.length ? 'success' : 'info');
+      } catch (err) {
+        host.innerHTML = '<div class="alert alert--danger">Không chạy được test: ' + CSUI.esc(err && err.message) + '</div>';
+      } finally {
+        setExecutionBusy(false);
+      }
     }
 
     async function submit() {
-      if (!currentProblem) return;
+      if (!currentProblem || isExecuting) return;
       var session = CSAuth.current();
       var problem = currentProblem;
       var language = currentLang;
       var code = editor.getValue();
       if (code.trim().length < 5) { CSUI.toast('Code trống, không thể nộp.', 'error'); return; }
+      persistCurrentDraftNow();
+
+      setExecutionBusy(true);
       var btn = document.getElementById('submitBtn');
-      btn.disabled = true; btn.textContent = 'Đang nộp...';
+      btn.textContent = '⏳ Đang chấm ' + allCases.length + ' test…';
 
       try {
-        var results = CSTestRunner.runTests(allCases, code, language);
+        var results = await CSTestRunner.runTestsAsync(allCases, code, language, {
+          onProgress: function (done, total) {
+            btn.textContent = '⏳ Đang chấm ' + done + '/' + total + '…';
+          }
+        });
         var passed = results.filter(function (r) { return r.passed; }).length;
         var provisional = Math.round(problem.points * (passed / Math.max(1, results.length)));
         var languages = await CSApi.query('languages', function (l) { return l.slug === language; });
@@ -293,10 +889,13 @@
           gradedBy: null, feedback: '', submittedAt: new Date().toISOString()
         });
         for (var i = 0; i < results.length; i++) {
+          var detailMsg = results[i].message || '';
+          if (results[i].compileOutput) detailMsg = (detailMsg ? detailMsg + '\n' : '') + results[i].compileOutput;
+          else if (results[i].stderr) detailMsg = (detailMsg ? detailMsg + '\n' : '') + results[i].stderr;
           await CSApi.create('submissionResults', {
             submissionId: sub.id, testCaseId: results[i].testCase.id,
             actualOutput: results[i].actual, passed: results[i].passed,
-            message: results[i].message, runtimeMs: results[i].runtimeMs
+            message: detailMsg, runtimeMs: results[i].runtimeMs
           });
         }
         var link = document.createElement('a');
@@ -309,7 +908,7 @@
       } catch (err) {
         CSUI.toast('Không hoàn tất nộp bài. Vui lòng kiểm tra danh sách bài nộp.', 'error');
       } finally {
-        btn.disabled = false; btn.textContent = '📤 Nộp bài';
+        setExecutionBusy(false);
       }
     }
 

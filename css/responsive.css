@@ -94,10 +94,10 @@
 
   /* Code gọn lại trên màn hẹp */
   pre.code-block { padding: var(--sp-3); font-size: 12.5px; border-radius: var(--radius-sm); }
-  .editor { border-radius: var(--radius-sm); }
-  .editor__gutter { min-width: 42px; padding: 12px 9px; }
+  .editor { border-radius: var(--radius-sm); height: 290px; }
+  .editor__gutter { min-width: 42px; padding: 12px 9px 48px; }
   .editor__highlight, .editor__input { padding: 12px 13px; font-size: 12.5px; }
-  .editor__input { min-height: 260px; }
+  .editor__highlight { padding-right: 48px; padding-bottom: 48px; }
   code.inline { white-space: normal; }
 
   /* Modal chiếm gần hết chiều ngang, footer xếp dọc */
