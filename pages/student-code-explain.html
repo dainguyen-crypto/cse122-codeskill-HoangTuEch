@@ -25,10 +25,10 @@
 
         <div class="card mb-4">
           <div class="card__body">
-            <div class="toolbar">
-              <div class="grow"><label class="text-sm text-mute">Bài tập (dùng code tham khảo JavaScript)</label>
-                <select class="select" id="problemSelect"></select></div>
-              <div><label class="text-sm text-mute" for="traceInput">Input để trace</label>
+            <div class="toolbar" style="align-items:flex-end">
+              <div class="grow"><label class="text-sm text-mute" for="problemSelect" style="display:block;margin-bottom:4px">Bài tập (dùng code tham khảo JavaScript)</label>
+                <select class="select" id="problemSelect" style="width:100%"></select></div>
+              <div><label class="text-sm text-mute" for="traceInput" style="display:block;margin-bottom:4px">Input để trace</label>
                 <div class="flex gap-2" style="align-items:flex-start">
                   <textarea class="input" id="traceInput" rows="2" style="width:200px;min-height:42px;resize:vertical;font-family:monospace" aria-label="Input để trace">5</textarea>
                   <button class="btn btn--ghost btn--sm" id="runTraceBtn" type="button" style="white-space:nowrap">▶ Chạy</button>
@@ -71,7 +71,7 @@
                   <button class="btn btn--ghost btn--sm" id="prevBtn" type="button">← Quay lại</button>
                   <button class="btn btn--sm" id="nextBtn" type="button">Tiếp theo →</button>
                   <button class="btn btn--success btn--sm" id="playBtn" type="button">▶ Tự chạy</button>
-                  <select class="select" id="playSpeed" aria-label="Tốc độ tự chạy" style="width:auto;padding:4px 8px;font-size:13px">
+                  <select class="select" id="playSpeed" aria-label="Tốc độ tự chạy" style="width:auto;padding:5px 30px 5px 10px;font-size:13px">
                     <option value="1200">0.5x</option>
                     <option value="700" selected>1x</option>
                     <option value="350">2x</option>
