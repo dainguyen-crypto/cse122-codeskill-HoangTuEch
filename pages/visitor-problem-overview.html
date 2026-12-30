@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tổng quan bài tập · CodeSkill</title>
+  <title>Tổng quan khóa &amp; thư viện bài tập · CodeSkill</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
 </head>
@@ -15,25 +15,51 @@
       <header class="header" id="header"></header>
       <main class="content">
         <nav class="breadcrumb" id="breadcrumb"></nav>
-        <div class="page-head"><div><h1>Thư viện bài tập</h1><p>Khám phá các chủ đề lập trình cơ bản dành cho môn CSE122</p></div></div>
+        <div class="page-head">
+          <div>
+            <h1>Tổng quan khóa &amp; thư viện bài tập</h1>
+            <p>Khám phá lộ trình chủ đề, ngôn ngữ lập trình và hệ thống bài tập công khai môn CSE122.</p>
+          </div>
+          <div class="page-head__actions">
+            <a class="btn btn--ghost btn--sm" href="visitor-problem-statements.html">📄 Xem đề bài mẫu</a>
+            <a class="btn btn--sm" href="register.html">Đăng ký học</a>
+          </div>
+        </div>
 
-        <div class="grid cols-4 mb-4" id="stats"><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div><div class="skeleton" style="height:70px"></div></div>
+        <div id="errorHost" aria-live="polite"></div>
 
-        <div class="grid cols-2" style="grid-template-columns:1fr 320px;align-items:start">
+        <div class="grid cols-4 mb-4" id="stats" aria-live="polite">
+          <div class="skeleton" style="height:76px"></div>
+          <div class="skeleton" style="height:76px"></div>
+          <div class="skeleton" style="height:76px"></div>
+          <div class="skeleton" style="height:76px"></div>
+        </div>
+
+        <div class="grid cols-2" style="grid-template-columns:1fr 340px;align-items:start">
           <div>
             <h3 class="mb-4">Chủ đề bài tập</h3>
-            <div class="grid cols-2" id="topicGrid"><div class="spinner"></div></div>
+            <div class="grid cols-2" id="topicGrid" aria-live="polite"><div class="spinner"></div></div>
           </div>
-          <div class="card"><div class="card__head"><h3>Phân bố theo độ khó</h3></div><div class="card__body" id="diffChart"><div class="spinner"></div></div></div>
+          <div class="grid" style="gap:var(--sp-4)">
+            <div class="card">
+              <div class="card__head"><h3>Phân bố theo độ khó</h3></div>
+              <div class="card__body" id="diffChart" aria-live="polite"><div class="spinner"></div></div>
+            </div>
+            <div class="card">
+              <div class="card__head"><h3>Ngôn ngữ hỗ trợ</h3></div>
+              <div class="card__body" id="langBox" aria-live="polite"><div class="spinner"></div></div>
+            </div>
+          </div>
         </div>
 
         <div class="card mt-6" style="background:var(--brand-50);border-color:var(--brand-100)">
           <div class="card__body text-center">
             <h3>Sẵn sàng luyện tập?</h3>
-            <p class="text-soft mb-4">Đăng ký tài khoản Sinh viên để viết code, chạy test và xem giải thích từng dòng.</p>
-            <div class="flex gap-2" style="justify-content:center">
+            <p class="text-soft mb-4">Đăng ký tài khoản Sinh viên để viết code, chạy test từng ca và xem giải thích thuật toán từng dòng.</p>
+            <div class="flex gap-2" style="justify-content:center; flex-wrap:wrap">
               <a class="btn" href="register.html">Đăng ký miễn phí</a>
               <a class="btn btn--ghost" href="visitor-problem-statements.html">Xem đề bài mẫu</a>
+              <a class="btn btn--ghost" href="visitor-topic-feedback.html">Đề xuất chủ đề</a>
             </div>
           </div>
         </div>
@@ -47,42 +73,129 @@
   <script src="../js/main.js"></script>
   <script src="../js/modules/charts.js"></script>
   <script>
-    CSUI.initShell({ role: 'visitor', active: 'overview', title: 'Tổng quan bài tập',
-      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Tổng quan bài tập' }] });
+    CSUI.initShell({
+      role: 'visitor',
+      active: 'overview',
+      title: 'Tổng quan bài tập',
+      breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Tổng quan bài tập' }]
+    });
+
+    var DEFAULT_DIFFS = [
+      { id: 'easy', label: 'Dễ', color: 'var(--success)', order: 1 },
+      { id: 'medium', label: 'Trung bình', color: 'var(--warning)', order: 2 },
+      { id: 'hard', label: 'Khó', color: 'var(--danger)', order: 3 }
+    ];
+
+    function stat(icon, value, label) {
+      return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div>' +
+        '<div class="stat__value">' + CSUI.esc(value) + '</div>' +
+        '<div class="stat__label">' + CSUI.esc(label) + '</div></div></div>';
+    }
+
+    function showLoading() {
+      document.getElementById('errorHost').innerHTML = '';
+      document.getElementById('stats').innerHTML =
+        '<div class="skeleton" style="height:76px"></div>'.repeat(4);
+      document.getElementById('topicGrid').innerHTML = '<div class="spinner"></div>';
+      document.getElementById('diffChart').innerHTML = '<div class="spinner"></div>';
+      document.getElementById('langBox').innerHTML = '<div class="spinner"></div>';
+    }
+
+    function showError(msg) {
+      document.getElementById('errorHost').innerHTML =
+        '<div class="alert alert--danger mb-4" style="align-items:center; justify-content:space-between; flex-wrap:wrap">' +
+          '<span>⚠️ Không tải được dữ liệu tổng quan thư viện: ' + CSUI.esc(msg || 'Lỗi không xác định') + '</span>' +
+          '<button class="btn btn--sm btn--ghost" id="retryOverviewBtn" type="button">🔄 Thử lại</button>' +
+        '</div>';
+      document.getElementById('stats').innerHTML = '';
+      document.getElementById('topicGrid').innerHTML = '<div class="state"><div class="state__icon">⚠️</div><h4>Chưa thể hiển thị chủ đề</h4><p>Vui lòng nhấn “Thử lại” để tải lại dữ liệu.</p></div>';
+      document.getElementById('diffChart').innerHTML = '<p class="text-mute text-sm text-center">Không có dữ liệu biểu đồ.</p>';
+      document.getElementById('langBox').innerHTML = '<p class="text-mute text-sm text-center">Không có dữ liệu ngôn ngữ.</p>';
+      var retryBtn = document.getElementById('retryOverviewBtn');
+      if (retryBtn) retryBtn.onclick = function () { showLoading(); init(); };
+    }
 
     async function init() {
-      var problems = await CSApi.query('problems', function (p) { return p.status === 'published'; });
-      var topics = await CSApi.query('topics', function (t) { return t.enabled; });
-      var langs = await CSApi.query('languages', function (l) { return l.enabled; });
+      try {
+        var res = await Promise.all([
+          CSApi.query('problems', function (p) { return p.status === 'published'; }),
+          CSApi.query('topics', function (t) { return t.enabled; }),
+          CSApi.query('languages', function (l) { return l.enabled; }),
+          CSApi.getSettings()
+        ]);
 
-      var byDiff = { easy: 0, medium: 0, hard: 0 };
-      problems.forEach(function (p) { byDiff[p.difficulty] = (byDiff[p.difficulty] || 0) + 1; });
+        var rawProblems = res[0];
+        var topics = res[1].slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        var langs = res[2].slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        var settings = res[3] || {};
 
-      document.getElementById('stats').innerHTML =
-        stat('📚', problems.length, 'Bài tập công khai') +
-        stat('🗂️', topics.length, 'Chủ đề') +
-        stat('🗣️', langs.length, 'Ngôn ngữ hỗ trợ') +
-        stat('🎯', byDiff.easy + byDiff.medium + byDiff.hard, 'Tổng bài theo độ khó');
+        // Chỉ tính bài công khai thuộc các chủ đề đang bật để số liệu đồng bộ với cấu hình quản trị
+        var enabledTopicMap = {};
+        topics.forEach(function (t) { enabledTopicMap[t.id] = true; });
+        var problems = rawProblems.filter(function (p) { return !!enabledTopicMap[p.topicId]; });
 
-      document.getElementById('topicGrid').innerHTML = topics.map(function (t) {
-        var count = problems.filter(function (p) { return p.topicId === t.id; }).length;
-        return '<div class="card"><div class="card__body">' +
-          '<div class="flex-between mb-2"><h4>' + CSUI.esc(t.name) + '</h4><span class="badge badge--brand">' + count + ' bài</span></div>' +
-          '<p class="text-soft text-sm">' + CSUI.esc(t.description) + '</p></div></div>';
-      }).join('') || '<div class="state"><div class="state__icon">📭</div><h4>Chưa có chủ đề</h4></div>';
+        var totalPoints = problems.reduce(function (sum, p) { return sum + (Number(p.points) || 0); }, 0);
 
-      var diffChart = document.getElementById('diffChart');
-      diffChart.innerHTML = '';
-      CSCharts.columns(diffChart, [
-        { label: 'Dễ', value: byDiff.easy, color: 'var(--success)' },
-        { label: 'Trung bình', value: byDiff.medium, color: 'var(--warning)' },
-        { label: 'Khó', value: byDiff.hard, color: 'var(--danger)' }
-      ], { height: 160 });
+        document.getElementById('errorHost').innerHTML = '';
+        document.getElementById('stats').innerHTML =
+          stat('📚', problems.length, 'Bài tập công khai') +
+          stat('🗂️', topics.length, 'Chủ đề học tập') +
+          stat('🗣️', langs.length, 'Ngôn ngữ hỗ trợ') +
+          stat('⭐', totalPoints, 'Tổng điểm luyện tập');
 
-      function stat(icon, value, label) {
-        return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>';
+        var topicGrid = document.getElementById('topicGrid');
+        if (!topics.length) {
+          topicGrid.innerHTML = '<div class="state" style="grid-column:1 / -1"><div class="state__icon">📭</div><h4>Chưa có chủ đề nào được mở</h4><p>Thư viện chủ đề đang được cập nhật.</p></div>';
+        } else {
+          topicGrid.innerHTML = topics.map(function (t) {
+            var count = problems.filter(function (p) { return p.topicId === t.id; }).length;
+            return '<div class="card"><div class="card__body">' +
+              '<div class="flex-between mb-2"><h4>' + CSUI.esc(t.name) + '</h4>' +
+                '<span class="badge ' + (count > 0 ? 'badge--brand' : 'badge--muted') + '">' + count + ' bài</span></div>' +
+              '<p class="text-soft text-sm mb-4">' + CSUI.esc(t.description || 'Nội dung luyện tập thuộc môn lập trình cơ sở.') + '</p>' +
+              (count > 0
+                ? '<a class="btn btn--ghost btn--sm" href="visitor-problem-statements.html">Xem đề bài mẫu →</a>'
+                : '<span class="text-mute text-sm">Đang cập nhật bài tập</span>') +
+            '</div></div>';
+          }).join('');
+        }
+
+        // Biểu đồ độ khó đồng bộ với settings.difficulties
+        var diffChart = document.getElementById('diffChart');
+        diffChart.innerHTML = '';
+        diffChart.removeAttribute('style');
+        if (!problems.length) {
+          diffChart.innerHTML = '<div class="state" style="padding:24px 12px"><div class="state__icon">📊</div><h4>Chưa có bài tập công khai</h4></div>';
+        } else {
+          var diffs = (Array.isArray(settings.difficulties) && settings.difficulties.length
+            ? settings.difficulties
+            : DEFAULT_DIFFS).slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+          var chartData = diffs.map(function (d) {
+            var cnt = problems.filter(function (p) { return p.difficulty === d.id; }).length;
+            return { label: d.label || d.id, value: cnt, color: d.color || 'var(--brand-600)' };
+          });
+          CSCharts.columns(diffChart, chartData, { height: 165 });
+        }
+
+        // Danh sách ngôn ngữ lập trình đang bật
+        var langBox = document.getElementById('langBox');
+        if (!langs.length) {
+          langBox.innerHTML = '<p class="text-mute text-sm">Chưa có ngôn ngữ nào được kích hoạt.</p>';
+        } else {
+          langBox.innerHTML =
+            '<div class="tag-list mb-2">' +
+              langs.map(function (l) {
+                return '<span class="badge badge--brand">' + CSUI.esc(l.name) +
+                  (l.extension ? ' (.' + CSUI.esc(l.extension) + ')' : '') + '</span>';
+              }).join('') +
+            '</div>' +
+            '<p class="text-mute text-sm">Sinh viên có thể viết, chạy thử và nộp bài trực tiếp bằng các ngôn ngữ trên.</p>';
+        }
+      } catch (err) {
+        showError(err && err.message);
       }
     }
+
     init();
   </script>
 </body>
