@@ -6,6 +6,40 @@
   <title>Kết quả test · CodeSkill</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    .case-filters {
+      display: flex;
+      gap: var(--sp-2);
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .case-meta {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: var(--sp-2);
+    }
+    .hidden-case-note {
+      background: var(--surface-2);
+      border: 1px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text-soft);
+      font-size: var(--fs-sm);
+    }
+    pre.code-block.code-block--compact {
+      padding: 10px 12px;
+      max-height: 200px;
+    }
+    .result-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-3);
+      flex-wrap: wrap;
+    }
+  </style>
 </head>
 <body data-role="student">
   <div class="backdrop" id="backdrop"></div>
@@ -19,15 +53,15 @@
         <div class="page-head">
           <div>
             <h1>Kết quả test từng ca</h1>
-            <p>Phương pháp 2 – Đối chiếu Input / Expected / Actual cho mỗi test-case.</p>
+            <p>Phương pháp 2 – Xem trạng thái Thành công / Lỗi và đối chiếu Input / Expected / Actual cho từng test-case.</p>
           </div>
-          <div class="page-head__actions">
-            <select class="select" id="subSelect" style="width:auto"></select>
+          <div class="page-head__actions" id="headActions">
+            <select class="select" id="subSelect" style="width:auto; min-width:220px" aria-label="Chọn bài nộp cần xem kết quả"></select>
             <button class="btn btn--ghost" id="rerunBtn" type="button">🔄 Chạy lại</button>
           </div>
         </div>
 
-        <div id="main"><div class="spinner"></div></div>
+        <div id="main" aria-live="polite"><div class="spinner"></div></div>
       </main>
     </div>
   </div>
@@ -46,119 +80,382 @@
     });
 
     var main = document.getElementById('main');
+    var subSelect = document.getElementById('subSelect');
+    var rerunBtn = document.getElementById('rerunBtn');
+    var headActions = document.getElementById('headActions');
+
+    var mySubs = [];
+    var problemMap = {};
     var currentSub = null;
+    var currentRows = [];
+    var activeFilter = 'all';
+    var renderSeq = 0;
+
+    function showErrorState(title, detail, retryFn, fallbackHref, fallbackLabel) {
+      var html =
+        '<div class="state">' +
+          '<div class="state__icon">⚠️</div>' +
+          '<h4>' + CSUI.esc(title || 'Không tải được kết quả test') + '</h4>' +
+          '<p class="text-soft">' + CSUI.esc(detail || 'Đã xảy ra lỗi khi đọc dữ liệu bài nộp. Vui lòng thử lại.') + '</p>' +
+          '<div class="flex gap-2 mt-4" style="justify-content:center; flex-wrap:wrap">' +
+            (retryFn ? '<button class="btn btn--sm" id="retryLoadBtn" type="button">🔄 Thử lại</button>' : '') +
+            (fallbackHref ? '<a class="btn btn--ghost btn--sm" href="' + fallbackHref + '">' + CSUI.esc(fallbackLabel || 'Quay lại') + '</a>' : '') +
+          '</div>' +
+        '</div>';
+      main.innerHTML = html;
+      var btn = document.getElementById('retryLoadBtn');
+      if (btn && retryFn) {
+        btn.onclick = function () {
+          main.innerHTML = '<div class="spinner"></div>';
+          retryFn();
+        };
+      }
+    }
 
     async function loadMySubmissions() {
       var s = CSAuth.current();
-      var subs = await CSApi.query('submissions', function (x) { return x.studentId === s.id; });
+      var res = await Promise.all([
+        CSApi.query('submissions', function (x) { return x.studentId === s.id; }),
+        CSApi.list('problems')
+      ]);
+      var subs = res[0];
+      var problems = res[1];
+      problemMap = {};
+      problems.forEach(function (p) { problemMap[p.id] = p; });
       subs.sort(function (a, b) { return b.id - a.id; });
       return subs;
     }
 
+    function setActionsVisible(visible) {
+      headActions.style.display = visible ? '' : 'none';
+      rerunBtn.disabled = !visible;
+    }
+
     async function init() {
-      var subs = await loadMySubmissions();
-      var params = new URLSearchParams(location.search);
-      var sid = params.get('sid');
-      if (!subs.length) {
-        main.innerHTML = '<div class="state"><div class="state__icon">📭</div><h4>Chưa có bài nộp nào</h4><p>Hãy vào “Viết &amp; nộp code” để nộp bài đầu tiên.</p><a class="btn mt-4" href="student-code-editor.html">Tới trình soạn thảo</a></div>';
+      main.innerHTML = '<div class="spinner"></div>';
+      try {
+        mySubs = await loadMySubmissions();
+        var params = new URLSearchParams(location.search);
+        var sidParam = params.get('sid');
+
+        if (!mySubs.length) {
+          setActionsVisible(false);
+          main.innerHTML =
+            '<div class="state">' +
+              '<div class="state__icon">📭</div>' +
+              '<h4>Chưa có bài nộp nào</h4>' +
+              '<p>Hãy vào “Viết &amp; nộp code” để chạy thử và nộp bài đầu tiên của bạn.</p>' +
+              '<a class="btn mt-4" href="student-code-editor.html">Tới trình soạn thảo</a>' +
+            '</div>';
+          return;
+        }
+
+        setActionsVisible(true);
+        subSelect.innerHTML = mySubs.map(function (x) {
+          var prob = problemMap[x.problemId];
+          var label = 'Bài nộp #' + x.id + (prob ? ' · ' + prob.title : '');
+          return '<option value="' + x.id + '">' + CSUI.esc(label) + '</option>';
+        }).join('');
+
+        subSelect.onchange = function () {
+          activeFilter = 'all';
+          render(Number(subSelect.value));
+        };
+        rerunBtn.onclick = rerun;
+
+        if (sidParam) {
+          var requestedId = Number(sidParam);
+          var owned = mySubs.some(function (x) { return x.id === requestedId; });
+          if (!owned) {
+            currentSub = null;
+            rerunBtn.disabled = true;
+            showErrorState(
+              'Không tìm thấy hoặc không có quyền xem bài nộp #' + sidParam,
+              'Bài nộp này không tồn tại hoặc thuộc về sinh viên khác. Bạn chỉ có thể xem kết quả các bài do chính mình nộp.',
+              function () {
+                subSelect.value = String(mySubs[0].id);
+                rerunBtn.disabled = false;
+                render(mySubs[0].id);
+              },
+              'student-test-result.html',
+              'Xem bài nộp gần nhất'
+            );
+            return;
+          }
+          subSelect.value = String(requestedId);
+          await render(requestedId);
+        } else {
+          subSelect.value = String(mySubs[0].id);
+          await render(mySubs[0].id);
+        }
+      } catch (err) {
+        setActionsVisible(false);
+        showErrorState('Không tải được danh sách bài nộp', err && err.message, init);
+      }
+    }
+
+    function buildOutcomeBanner(rows) {
+      if (!rows.length) {
+        return '<div class="alert alert--warning mb-4">⚠️ Bài tập này chưa có test-case nào để chấm tự động.</div>';
+      }
+      var passed = rows.filter(function (x) { return x.r && x.r.passed; }).length;
+      var failed = rows.filter(function (x) { return x.r && !x.r.passed; }).length;
+      var pendingRun = rows.length - passed - failed;
+
+      if (passed === rows.length) {
+        return '<div class="alert alert--success mb-4 result-banner">' +
+          '<div><strong>✅ Thành công:</strong> Bài nộp đạt tất cả <strong>' + passed + '/' + rows.length + '</strong> test-case!</div>' +
+          '<span class="badge badge--success">100% Đạt</span>' +
+        '</div>';
+      }
+      if (failed > 0) {
+        return '<div class="alert alert--danger mb-4 result-banner">' +
+          '<div><strong>❌ Phát hiện lỗi:</strong> Có <strong>' + failed + '/' + rows.length + '</strong> ca không đạt' +
+            (pendingRun > 0 ? ' và ' + pendingRun + ' ca chưa chạy' : '') + '. Kiểm tra chi tiết Output / thông báo lỗi bên dưới.</div>' +
+          '<span class="badge badge--danger">' + passed + '/' + rows.length + ' Đạt</span>' +
+        '</div>';
+      }
+      return '<div class="alert alert--warning mb-4 result-banner">' +
+        '<div><strong>⏳ Chưa có kết quả chạy test:</strong> Nhấn nút <em>“Chạy lại”</em> để hệ thống chấm các test-case của bài nộp này.</div>' +
+        '<span class="badge badge--warning">Chưa chạy</span>' +
+      '</div>';
+    }
+
+    function renderCaseList() {
+      var host = document.getElementById('caseListHost');
+      if (!host) return;
+      if (!currentRows.length) {
+        host.innerHTML = '<div class="state"><div class="state__icon">🧪</div><h4>Chưa có test-case</h4><p>Giảng viên chưa thiết lập bộ test cho bài tập này.</p></div>';
         return;
       }
-      var sel = document.getElementById('subSelect');
-      sel.innerHTML = subs.map(function (x) { return '<option value="' + x.id + '">Bài nộp #' + x.id + '</option>'; }).join('');
-      sel.onchange = function () { render(Number(sel.value)); };
-      document.getElementById('rerunBtn').onclick = rerun;
 
-      var target = sid ? Number(sid) : subs[0].id;
-      sel.value = target;
-      render(target);
+      var filtered = currentRows.filter(function (x) {
+        if (activeFilter === 'passed') return !!(x.r && x.r.passed);
+        if (activeFilter === 'failed') return !!(x.r && !x.r.passed);
+        if (activeFilter === 'unrun') return !x.r;
+        return true;
+      });
+
+      if (!filtered.length) {
+        var emptyLabel = activeFilter === 'passed'
+          ? 'Không có ca test nào đạt.'
+          : (activeFilter === 'failed' ? 'Tuyệt vời! Không có ca test nào bị lỗi.' : 'Không có ca test phù hợp bộ lọc.');
+        host.innerHTML = '<div class="state" style="padding:28px 16px"><div class="state__icon">' +
+          (activeFilter === 'failed' ? '🎉' : '🔎') + '</div><h4>' + emptyLabel + '</h4></div>';
+        return;
+      }
+
+      host.innerHTML = filtered.map(function (x) { return caseRow(x.tc, x.r, x.index); }).join('');
+    }
+
+    function bindFilterButtons() {
+      CSUI.$$('[data-case-filter]').forEach(function (btn) {
+        btn.onclick = function () {
+          activeFilter = btn.getAttribute('data-case-filter');
+          CSUI.$$('[data-case-filter]').forEach(function (b) {
+            var isAct = b.getAttribute('data-case-filter') === activeFilter;
+            b.classList.toggle('active', isAct);
+            b.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+          });
+          renderCaseList();
+        };
+      });
     }
 
     async function render(sid) {
+      var seq = ++renderSeq;
       main.innerHTML = '<div class="spinner"></div>';
-      currentSub = await CSApi.get('submissions', sid);
-      if (!currentSub) { main.innerHTML = '<div class="state"><div class="state__icon">⛔</div><h4>Không tìm thấy bài nộp</h4></div>'; return; }
-      var problem = await CSApi.get('problems', currentSub.problemId);
-      var lang = await CSApi.get('languages', currentSub.languageId);
-      var cases = await CSApi.query('testCases', function (t) { return t.problemId === currentSub.problemId; });
-      var results = await CSApi.query('submissionResults', function (r) { return r.submissionId === sid; });
+      rerunBtn.disabled = true;
 
-      // Ghép kết quả với test-case tương ứng
-      var rows = cases.map(function (tc) {
-        var r = results.find(function (x) { return x.testCaseId === tc.id; });
-        return { tc: tc, r: r };
-      });
-      var passed = rows.filter(function (x) { return x.r && x.r.passed; }).length;
+      try {
+        var session = CSAuth.current();
+        var sub = await CSApi.get('submissions', sid);
+        if (seq !== renderSeq) return;
 
-      var html =
-        '<div class="grid cols-4 mb-4">' +
-          stat('📌', problem.title, 'Bài tập') +
-          stat('🗣️', lang ? lang.name : '—', 'Ngôn ngữ') +
-          stat('✅', passed + '/' + rows.length, 'Số ca đạt') +
-          stat('🏅', (currentSub.score == null ? '—' : currentSub.score) + '/' + currentSub.maxScore, 'Điểm (test)') +
-        '</div>' +
-        '<div class="card mb-4"><div class="card__head"><h3>Trạng thái bài nộp</h3><div class="spacer"></div>' + CSUI.statusBadge(currentSub.status) + '</div>' +
-          '<div class="card__body">' +
-          (currentSub.feedback ? '<div class="alert alert--info">🧑‍🏫 Nhận xét của giảng viên: ' + CSUI.esc(currentSub.feedback) + '</div>' : '<p class="text-mute text-sm">Chưa có nhận xét của giảng viên.</p>') +
-          '<div class="text-mute text-sm mt-2">Nộp lúc: ' + CSUI.fmtDate(currentSub.submittedAt) + '</div>' +
-          '</div></div>' +
-        '<div class="card mb-4"><div class="card__head"><h3>Chi tiết từng test-case</h3><div class="spacer"></div><span class="badge badge--warning">Kết quả do hệ thống chạy</span></div>' +
-          '<div class="card__body">' + rows.map(function (x, i) { return caseRow(x.tc, x.r, i); }).join('') + '</div></div>' +
-        '<div class="card"><div class="card__head"><h3>Code đã nộp</h3></div><div class="card__body"><pre class="code-block">' + CSEditor.highlight(currentSub.code) + '</pre></div></div>';
+        if (!sub || !session || sub.studentId !== session.id) {
+          currentSub = null;
+          showErrorState(
+            'Không tìm thấy hoặc không có quyền xem bài nộp',
+            'Bài nộp này không tồn tại hoặc không thuộc tài khoản của bạn.',
+            mySubs.length ? function () {
+              subSelect.value = String(mySubs[0].id);
+              render(mySubs[0].id);
+            } : null,
+            'student-code-editor.html',
+            'Về trình soạn thảo'
+          );
+          return;
+        }
 
-      main.innerHTML = html;
+        currentSub = sub;
+        var fetched = await Promise.all([
+          CSApi.get('problems', currentSub.problemId),
+          CSApi.get('languages', currentSub.languageId),
+          CSApi.query('testCases', function (t) { return t.problemId === currentSub.problemId; }),
+          CSApi.query('submissionResults', function (r) { return r.submissionId === sid; })
+        ]);
+        if (seq !== renderSeq) return;
+
+        var problem = fetched[0];
+        var lang = fetched[1];
+        var cases = fetched[2].slice().sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        var results = fetched[3];
+
+        currentRows = cases.map(function (tc, idx) {
+          var r = results.find(function (x) { return x.testCaseId === tc.id; });
+          return { tc: tc, r: r || null, index: idx };
+        });
+
+        var passed = currentRows.filter(function (x) { return x.r && x.r.passed; }).length;
+        var failed = currentRows.filter(function (x) { return x.r && !x.r.passed; }).length;
+        var totalMs = currentRows.reduce(function (sum, x) { return sum + (x.r && x.r.runtimeMs ? Number(x.r.runtimeMs) : 0); }, 0);
+        var problemTitle = problem ? problem.title : ('Bài tập #' + currentSub.problemId + ' (đã xóa)');
+        var maxScore = currentSub.maxScore != null ? currentSub.maxScore : (problem ? problem.points : '—');
+        var scoreLabel = currentSub.status === 'graded' ? 'Điểm giảng viên' : 'Điểm (test)';
+
+        rerunBtn.disabled = !cases.length;
+
+        var html =
+          buildOutcomeBanner(currentRows) +
+          '<div class="grid cols-4 mb-4">' +
+            stat('📌', problemTitle, 'Bài tập') +
+            stat('🗣️', lang ? lang.name : '—', 'Ngôn ngữ') +
+            stat('✅', passed + '/' + currentRows.length, 'Số ca đạt') +
+            stat('🏅', (currentSub.score == null ? '—' : currentSub.score) + '/' + maxScore, scoreLabel) +
+          '</div>' +
+          '<div class="card mb-4"><div class="card__head"><h3>Trạng thái bài nộp</h3><div class="spacer"></div>' + CSUI.statusBadge(currentSub.status) + '</div>' +
+            '<div class="card__body">' +
+            (currentSub.feedback
+              ? '<div class="alert alert--info">🧑‍🏫 Nhận xét của giảng viên: ' + CSUI.esc(currentSub.feedback) + '</div>'
+              : '<p class="text-mute text-sm">Chưa có nhận xét của giảng viên.</p>') +
+            '<div class="text-mute text-sm mt-2">Nộp lúc: ' + CSUI.fmtDate(currentSub.submittedAt) +
+              (totalMs > 0 ? ' · Tổng thời gian chạy: <strong>' + totalMs + ' ms</strong>' : '') + '</div>' +
+            '</div></div>' +
+          '<div class="card mb-4">' +
+            '<div class="card__head">' +
+              '<h3>Chi tiết từng test-case</h3>' +
+              '<div class="spacer"></div>' +
+              '<div class="case-filters" role="group" aria-label="Lọc kết quả test-case">' +
+                filterBtn('all', 'Tất cả (' + currentRows.length + ')') +
+                filterBtn('passed', '✅ Đạt (' + passed + ')') +
+                filterBtn('failed', '❌ Không đạt (' + failed + ')') +
+              '</div>' +
+            '</div>' +
+            '<div class="card__body" id="caseListHost"></div>' +
+          '</div>' +
+          '<div class="card"><div class="card__head"><h3>Code đã nộp</h3><div class="spacer"></div>' +
+            (problem ? '<a class="btn btn--ghost btn--sm" href="student-code-editor.html?pid=' + problem.id + '">✏️ Mở lại trong Editor</a>' : '') +
+          '</div><div class="card__body"><pre class="code-block">' + CSEditor.highlight(currentSub.code || '') + '</pre></div></div>';
+
+        main.innerHTML = html;
+        bindFilterButtons();
+        renderCaseList();
+      } catch (err) {
+        if (seq !== renderSeq) return;
+        showErrorState('Không tải được chi tiết bài nộp #' + sid, err && err.message, function () { render(sid); });
+      }
+    }
+
+    function filterBtn(key, label) {
+      var isAct = activeFilter === key;
+      return '<button class="btn btn--ghost btn--sm tab-btn' + (isAct ? ' active' : '') + '" type="button" data-case-filter="' + key + '" aria-pressed="' + (isAct ? 'true' : 'false') + '">' + CSUI.esc(label) + '</button>';
     }
 
     function stat(icon, value, label) {
-      return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value" style="font-size:18px">' + CSUI.esc(value) + '</div><div class="stat__label">' + label + '</div></div></div>';
+      return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value" style="font-size:18px">' + CSUI.esc(value) + '</div><div class="stat__label">' + CSUI.esc(label) + '</div></div></div>';
     }
 
     function caseRow(tc, r, i) {
-      var passed = r ? r.passed : false;
+      var passed = r ? !!r.passed : false;
       var color = r ? (passed ? 'var(--success)' : 'var(--danger)') : 'var(--border)';
-      return '<div class="explain-line" style="grid-template-columns:64px 1fr;border-left:4px solid ' + color + ';padding-left:12px">' +
-        '<div><span class="badge ' + (r ? (passed ? 'badge--success">Đạt' : 'badge--danger">Trượt') : 'badge--muted">Chưa chạy') + '</span>' +
-          '<div class="text-mute text-sm mt-2">Ca ' + (i + 1) + (tc.isHidden ? ' 🔒' : '') + '</div></div>' +
-        '<div><div class="grid cols-3 gap-3">' +
-          '<div><div class="text-mute text-sm">Input</div><pre class="code-block">' + CSUI.esc(tc.input) + '</pre></div>' +
-          '<div><div class="text-mute text-sm">Expected</div><pre class="code-block">' + CSUI.esc(tc.expectedOutput) + '</pre></div>' +
-          '<div><div class="text-mute text-sm">Actual</div><pre class="code-block">' + CSUI.esc(r ? (r.actualOutput || '(trống)') : '—') + '</pre></div>' +
-        '</div>' +
-        (r && r.message ? '<div class="alert alert--' + (passed ? 'info' : 'danger') + ' mt-2">' + CSUI.esc(r.message) + '</div>' : '') +
-        '</div></div>';
+      var badgeHtml = r
+        ? (passed ? '<span class="badge badge--success">Đạt</span>' : '<span class="badge badge--danger">Không đạt</span>')
+        : '<span class="badge badge--muted">Chưa chạy</span>';
+
+      var bodyHtml = tc.isHidden
+        ? '<div class="hidden-case-note">🔒 <strong>Test ẩn:</strong> Dữ liệu Input / Expected được ẩn để đảm bảo công bằng. Hệ thống chỉ hiển thị trạng thái Đạt / Không đạt và thời gian chạy.</div>'
+        : '<div class="grid cols-3 gap-3">' +
+            '<div><div class="text-mute text-sm">Input</div><pre class="code-block code-block--compact">' + CSUI.esc(tc.input) + '</pre></div>' +
+            '<div><div class="text-mute text-sm">Expected</div><pre class="code-block code-block--compact">' + CSUI.esc(tc.expectedOutput) + '</pre></div>' +
+            '<div><div class="text-mute text-sm">Actual</div><pre class="code-block code-block--compact">' + CSUI.esc(r ? (r.actualOutput || '(trống)') : '—') + '</pre></div>' +
+          '</div>';
+
+      var msgHtml = '';
+      if (r && r.message) {
+        var displayMsg = tc.isHidden && !passed
+          ? 'Kết quả bài làm không khớp với test ẩn hoặc xảy ra lỗi khi thực thi.'
+          : r.message;
+        msgHtml = '<div class="alert alert--' + (passed ? 'info' : 'danger') + ' mt-2" style="margin-bottom:0; white-space:pre-wrap">' + CSUI.esc(displayMsg) + '</div>';
+      }
+
+      var metaHtml = '<div class="case-meta text-mute text-sm">' +
+        '<span>' + (tc.isHidden ? '🔒 Test ẩn' : '🌐 Test công khai') + '</span>' +
+        (r && r.runtimeMs != null ? '<span>· ⏱️ ' + r.runtimeMs + ' ms</span>' : '') +
+      '</div>';
+
+      return '<div class="explain-line" style="grid-template-columns:84px 1fr;border-left:4px solid ' + color + ';padding-left:12px">' +
+        '<div>' + badgeHtml + '<div class="text-mute text-sm mt-2">Ca ' + (i + 1) + (tc.isHidden ? ' 🔒' : '') + '</div></div>' +
+        '<div>' + bodyHtml + msgHtml + metaHtml + '</div></div>';
     }
 
     async function rerun() {
       if (!currentSub) return;
-      var lang = await CSApi.get('languages', currentSub.languageId);
-      var slug = lang ? lang.slug : 'javascript';
-      var cases = await CSApi.query('testCases', function (t) { return t.problemId === currentSub.problemId; });
-      var btn = document.getElementById('rerunBtn');
-      btn.disabled = true; btn.textContent = '⏳ Đang chạy...';
+      var subId = currentSub.id;
+      var isLockedScore = currentSub.status === 'graded' || currentSub.status === 'rejected';
+      rerunBtn.disabled = true;
+      rerunBtn.textContent = '⏳ Đang chạy...';
+
       try {
-        var results = await CSTestRunner.runTestsAsync(cases, currentSub.code, slug, {
-          onProgress: function (done, total) {
-            btn.textContent = '⏳ Đang chạy ' + done + '/' + total + '…';
-          }
-        });
-        // Cập nhật lại submissionResults đã lưu
+        var lang = await CSApi.get('languages', currentSub.languageId);
+        var slug = lang ? lang.slug : 'javascript';
+        var cases = await CSApi.query('testCases', function (t) { return t.problemId === currentSub.problemId; });
+        cases.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+        if (!cases.length) {
+          CSUI.toast('Bài tập chưa có test-case nào để chạy lại.', 'warning');
+          return;
+        }
+
+        var results = typeof CSTestRunner.runTestsAsync === 'function'
+          ? await CSTestRunner.runTestsAsync(cases, currentSub.code, slug, {
+              onProgress: function (done, total) {
+                rerunBtn.textContent = '⏳ Đang chạy ' + done + '/' + total + '…';
+              }
+            })
+          : CSTestRunner.runTests(cases, currentSub.code, slug);
+
         for (var i = 0; i < results.length; i++) {
-          var existing = await CSApi.query('submissionResults', function (r) { return r.submissionId === currentSub.id && r.testCaseId === results[i].testCase.id; });
+          var existing = await CSApi.query('submissionResults', function (r) {
+            return r.submissionId === subId && r.testCaseId === results[i].testCase.id;
+          });
           var detailMsg = results[i].message || '';
           if (results[i].compileOutput) detailMsg = (detailMsg ? detailMsg + '\n' : '') + results[i].compileOutput;
           else if (results[i].stderr) detailMsg = (detailMsg ? detailMsg + '\n' : '') + results[i].stderr;
-          var patch = { actualOutput: results[i].actual, passed: results[i].passed, message: detailMsg, runtimeMs: results[i].runtimeMs };
+          var patch = {
+            actualOutput: results[i].actual,
+            passed: results[i].passed,
+            message: detailMsg,
+            runtimeMs: results[i].runtimeMs
+          };
           if (existing.length) await CSApi.update('submissionResults', existing[0].id, patch);
-          else await CSApi.create('submissionResults', Object.assign({ submissionId: currentSub.id, testCaseId: results[i].testCase.id }, patch));
+          else await CSApi.create('submissionResults', Object.assign({ submissionId: subId, testCaseId: results[i].testCase.id }, patch));
         }
+
         var passed = results.filter(function (r) { return r.passed; }).length;
-        var problem = await CSApi.get('problems', currentSub.problemId);
-        await CSApi.update('submissions', currentSub.id, { score: Math.round(problem.points * passed / Math.max(1, results.length)) });
-        CSUI.toast('Đã chạy lại ' + results.length + ' test (' + passed + ' đạt)', 'success');
-        render(currentSub.id);
+        if (!isLockedScore) {
+          var problem = await CSApi.get('problems', currentSub.problemId);
+          var maxPts = problem ? problem.points : (currentSub.maxScore || 10);
+          await CSApi.update('submissions', subId, { score: Math.round(maxPts * passed / Math.max(1, results.length)) });
+        }
+
+        var tone = passed === results.length ? 'success' : 'warning';
+        var extra = isLockedScore ? ' (giữ nguyên điểm giảng viên đã chấm)' : '';
+        CSUI.toast('Đã chạy lại ' + results.length + ' test (' + passed + '/' + results.length + ' đạt)' + extra, tone);
+        await render(subId);
       } catch (err) {
         CSUI.toast('Chạy lại test thất bại: ' + ((err && err.message) || 'lỗi kết nối'), 'error');
       } finally {
-        btn.disabled = false; btn.textContent = '🔄 Chạy lại';
+        rerunBtn.disabled = false;
+        rerunBtn.textContent = '🔄 Chạy lại';
       }
     }
 
