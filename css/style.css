@@ -534,10 +534,10 @@ body[data-theme="dark"] .btn--ghost:hover { background: var(--surface-3); }
   width: 100%; padding: 10px 13px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   font-size: var(--fs-base);
-  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease);
 }
 .input::placeholder, .textarea::placeholder { color: var(--text-mute); opacity: .9; }
 .input:hover:not(:focus), .select:hover:not(:focus), .textarea:hover:not(:focus) { border-color: var(--brand-300); }
@@ -556,11 +556,11 @@ body[data-theme="dark"] .select {
   outline: none;
   border-color: var(--brand-500);
   box-shadow: 0 0 0 4px var(--ring);
-  background: var(--surface);
+  background-color: var(--surface);
 }
 .field.invalid .input, .field.invalid .select, .field.invalid .textarea {
   border-color: var(--danger);
-  background: var(--danger-bg);
+  background-color: var(--danger-bg);
 }
 .field.invalid .input:focus, .field.invalid .select:focus, .field.invalid .textarea:focus { box-shadow: 0 0 0 4px rgba(220, 38, 38, .18); }
 .error-msg {
@@ -596,8 +596,8 @@ main > .toolbar {
   padding: 10px;
   margin-bottom: var(--sp-5);
 }
-main > .toolbar .input, main > .toolbar .select { border-color: var(--border); background: var(--surface-2); }
-main > .toolbar .input:focus, main > .toolbar .select:focus { background: var(--surface); }
+main > .toolbar .input, main > .toolbar .select { border-color: var(--border); background-color: var(--surface-2); }
+main > .toolbar .input:focus, main > .toolbar .select:focus { background-color: var(--surface); }
 .toolbar .input, .toolbar .select { width: auto; }
 .toolbar .grow { flex: 1; min-width: 180px; }
 
