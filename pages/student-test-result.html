@@ -37,6 +37,7 @@
   <script src="../js/modules/auth.js"></script>
   <script src="../js/main.js"></script>
   <script src="../js/modules/editor.js"></script>
+  <script src="../js/modules/judge0.js"></script>
   <script src="../js/modules/testrunner.js"></script>
   <script>
     var shell = CSUI.initShell({
@@ -129,25 +130,36 @@
     async function rerun() {
       if (!currentSub) return;
       var lang = await CSApi.get('languages', currentSub.languageId);
+      var slug = lang ? lang.slug : 'javascript';
       var cases = await CSApi.query('testCases', function (t) { return t.problemId === currentSub.problemId; });
       var btn = document.getElementById('rerunBtn');
-      btn.disabled = true; btn.textContent = 'Đang chạy...';
-      setTimeout(async function () {
-        var results = CSTestRunner.runTests(cases, currentSub.code, lang ? lang.slug : 'javascript');
+      btn.disabled = true; btn.textContent = '⏳ Đang chạy...';
+      try {
+        var results = await CSTestRunner.runTestsAsync(cases, currentSub.code, slug, {
+          onProgress: function (done, total) {
+            btn.textContent = '⏳ Đang chạy ' + done + '/' + total + '…';
+          }
+        });
         // Cập nhật lại submissionResults đã lưu
         for (var i = 0; i < results.length; i++) {
           var existing = await CSApi.query('submissionResults', function (r) { return r.submissionId === currentSub.id && r.testCaseId === results[i].testCase.id; });
-          var patch = { actualOutput: results[i].actual, passed: results[i].passed, message: results[i].message, runtimeMs: results[i].runtimeMs };
+          var detailMsg = results[i].message || '';
+          if (results[i].compileOutput) detailMsg = (detailMsg ? detailMsg + '\n' : '') + results[i].compileOutput;
+          else if (results[i].stderr) detailMsg = (detailMsg ? detailMsg + '\n' : '') + results[i].stderr;
+          var patch = { actualOutput: results[i].actual, passed: results[i].passed, message: detailMsg, runtimeMs: results[i].runtimeMs };
           if (existing.length) await CSApi.update('submissionResults', existing[0].id, patch);
           else await CSApi.create('submissionResults', Object.assign({ submissionId: currentSub.id, testCaseId: results[i].testCase.id }, patch));
         }
         var passed = results.filter(function (r) { return r.passed; }).length;
         var problem = await CSApi.get('problems', currentSub.problemId);
         await CSApi.update('submissions', currentSub.id, { score: Math.round(problem.points * passed / Math.max(1, results.length)) });
-        btn.disabled = false; btn.textContent = '🔄 Chạy lại';
         CSUI.toast('Đã chạy lại ' + results.length + ' test (' + passed + ' đạt)', 'success');
         render(currentSub.id);
-      }, 400);
+      } catch (err) {
+        CSUI.toast('Chạy lại test thất bại: ' + ((err && err.message) || 'lỗi kết nối'), 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = '🔄 Chạy lại';
+      }
     }
 
     if (shell) init();
