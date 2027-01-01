@@ -69,7 +69,8 @@
             <div class="field"><label for="referenceLanguageId">Ngôn ngữ đáp án mẫu</label><select class="select" id="referenceLanguageId"></select></div>
             <div class="field"><span class="text-sm text-mute" style="display:block;margin-bottom:6px">&nbsp;</span><div class="hint">Dùng cho trang Giải thích &amp; Chạy thử bộ test</div></div>
           </div>
-          <div class="field"><label for="referenceSolution">Đáp án mẫu</label><textarea class="textarea" id="referenceSolution" style="min-height:110px;font-family:var(--mono)" placeholder="function solve(n) { ... }"></textarea></div>
+          <div class="field"><label for="referenceSolutionCpp">Đáp án mẫu C++</label><textarea class="textarea" id="referenceSolutionCpp" style="min-height:120px;font-family:var(--mono)" placeholder="#include &lt;iostream&gt;..."></textarea></div>
+          <div class="field"><label for="referenceSolution">Đáp án mẫu chạy thử / Tracing (JavaScript)</label><textarea class="textarea" id="referenceSolution" style="min-height:110px;font-family:var(--mono)" placeholder="function solve(n) { ... }"></textarea></div>
         </form>
       </div>
       <div class="modal__foot"><button class="btn btn--ghost" data-close type="button">Hủy</button><button class="btn" id="saveBtn" type="button">Lưu bài tập</button></div>
@@ -212,7 +213,7 @@
       var p = id ? problems.find(function (x) { return x.id === id; }) : null;
       document.getElementById('modalTitle').textContent = p ? 'Sửa bài tập' : 'Thêm bài tập';
       document.getElementById('pId').value = p ? p.id : '';
-      ['title', 'statement', 'inputFormat', 'outputFormat', 'sampleInput', 'sampleOutput', 'hint', 'complexity', 'referenceSolution'].forEach(function (f) { document.getElementById(f).value = p ? (p[f] || '') : ''; });
+      ['title', 'statement', 'inputFormat', 'outputFormat', 'sampleInput', 'sampleOutput', 'hint', 'complexity', 'referenceSolution', 'referenceSolutionCpp'].forEach(function (f) { document.getElementById(f).value = p ? (p[f] || '') : ''; });
       document.getElementById('points').value = p ? p.points : 10;
       document.getElementById('topicId').value = p ? p.topicId : (topics[0] ? topics[0].id : '');
       document.getElementById('difficulty').value = p ? p.difficulty : (difficulties[0] ? difficulties[0].id : 'easy');
@@ -257,7 +258,8 @@
         complexity: document.getElementById('complexity').value.trim(),
         authorId: existing && existing.authorId ? existing.authorId : CSAuth.current().id,
         referenceLanguageId: Number(document.getElementById('referenceLanguageId').value) || 2,
-        referenceSolution: document.getElementById('referenceSolution').value
+        referenceSolution: document.getElementById('referenceSolution').value,
+        referenceSolutionCpp: document.getElementById('referenceSolutionCpp').value
       };
       try {
         if (id) { await CSApi.update('problems', Number(id), data); CSUI.toast('Đã cập nhật bài tập', 'success'); }
@@ -355,8 +357,13 @@
         '<div class="grid cols-2 mb-4"><div><strong>Input:</strong> ' + CSUI.esc(p.inputFormat || '—') + '</div><div><strong>Output:</strong> ' + CSUI.esc(p.outputFormat || '—') + '</div></div>' +
         '<div class="grid cols-2"><div><div class="text-mute text-sm">Ví dụ Input</div><pre class="code-block">' + CSUI.esc(p.sampleInput || '—') + '</pre></div><div><div class="text-mute text-sm">Ví dụ Output</div><pre class="code-block">' + CSUI.esc(p.sampleOutput || '—') + '</pre></div></div>' +
         (p.hint ? '<div class="alert alert--info mt-4">💡 ' + CSUI.esc(p.hint) + '</div>' : '') +
-        '<div class="mt-4"><div class="flex-between mb-2"><span class="text-mute text-sm">Đáp án mẫu (' + CSUI.esc(l ? l.name : 'Chưa chọn') + ')</span>' +
-        '<a class="btn btn--ghost btn--sm" href="teacher-test-case-build.html?problemId=' + p.id + '">🧪 Quản lý bộ test</a></div>' +
+        (p.referenceSolutionCpp
+          ? '<div class="mt-4"><div class="flex-between mb-2"><span class="text-mute text-sm">Đáp án mẫu (C++17)</span>' +
+            '<a class="btn btn--ghost btn--sm" href="teacher-test-case-build.html?problemId=' + p.id + '">🧪 Quản lý bộ test</a></div>' +
+            '<pre class="code-block">' + CSUI.esc(p.referenceSolutionCpp) + '</pre></div>'
+          : '') +
+        '<div class="mt-4"><div class="flex-between mb-2"><span class="text-mute text-sm">Đáp án mẫu chạy thử / Tracing (' + CSUI.esc(l ? l.name : 'Chưa chọn') + ')</span>' +
+        (!p.referenceSolutionCpp ? '<a class="btn btn--ghost btn--sm" href="teacher-test-case-build.html?problemId=' + p.id + '">🧪 Quản lý bộ test</a>' : '') + '</div>' +
         (p.referenceSolution ? '<pre class="code-block">' + CSUI.esc(p.referenceSolution) + '</pre>' : '<div class="hint">Chưa nhập đáp án mẫu cho bài tập này.</div>') + '</div>';
       CSUI.openModal('viewModal');
     }
