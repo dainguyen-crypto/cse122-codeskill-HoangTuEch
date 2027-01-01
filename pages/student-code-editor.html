@@ -329,7 +329,7 @@
     }
 
     var editor = CSEditor.mount(document.getElementById('editor'), {
-      value: STARTER.python,
+      value: STARTER.cpp,
       onChange: function () {
         if (isHydratingEditor || !currentProblem) return;
         isDraftDirty = true;
@@ -340,13 +340,16 @@
     });
 
     function getReferenceCode(problem, langSlug) {
+      if (langSlug === 'cpp' && problem && problem.referenceSolutionCpp) {
+        return problem.referenceSolutionCpp;
+      }
       if (langSlug === 'javascript' && problem && problem.referenceSolution) {
         return problem.referenceSolution;
       }
       if (problem && SAMPLE_SOLUTIONS[problem.slug] && SAMPLE_SOLUTIONS[problem.slug][langSlug]) {
         return SAMPLE_SOLUTIONS[problem.slug][langSlug];
       }
-      return STARTER[langSlug] || STARTER.python;
+      return STARTER[langSlug] || STARTER.cpp;
     }
 
     function hydrateEditorFor(problem, langSlug) {
@@ -358,7 +361,7 @@
         editor.setValue(draft.code);
         setDraftStatus('💾 Đã khôi phục nháp ' + fmtTimeOnly(draft.updatedAt), 'info');
       } else {
-        editor.setValue(STARTER[langSlug] || STARTER.python);
+        editor.setValue(STARTER[langSlug] || STARTER.cpp);
         setDraftStatus('💾 Tự lưu LocalStorage', 'muted');
       }
       isHydratingEditor = false;
@@ -625,7 +628,7 @@
       if (savedLang && enabledLangs.some(function (l) { return l.slug === savedLang; })) {
         ls.value = savedLang;
       }
-      currentLang = ls.value || 'python';
+      currentLang = ls.value || 'cpp';
 
       ps.onchange = function () {
         if (currentProblem && isDraftDirty) persistCurrentDraftNow();
