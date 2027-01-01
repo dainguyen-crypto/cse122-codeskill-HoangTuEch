@@ -6,6 +6,11 @@
   <title>Phân tích năng lực · CodeSkill</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/responsive.css" />
+  <style>
+    tr.stu-row { cursor: pointer; transition: background-color 0.15s ease; }
+    tr.stu-row:hover td { background: var(--surface-2); }
+    .stu-detail-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  </style>
 </head>
 <body data-role="teacher">
   <div class="backdrop" id="backdrop"></div>
@@ -28,12 +33,27 @@
         </div>
 
         <div class="grid cols-2 mb-4">
-          <div class="card"><div class="card__head"><h3>Điểm trung bình theo chủ đề (%)</h3></div><div class="card__body" id="avgChart" aria-live="polite"><div class="spinner"></div></div></div>
+          <div class="card"><div class="card__head"><h3>Điểm trung bình theo chủ đề (thang 10)</h3></div><div class="card__body" id="avgChart" aria-live="polite"><div class="spinner"></div></div></div>
           <div class="card"><div class="card__head"><h3>Số bài nộp theo chủ đề</h3></div><div class="card__body" id="countChart" aria-live="polite"><div class="spinner"></div></div></div>
         </div>
 
-        <div class="card"><div class="card__head"><h3>Năng lực từng sinh viên</h3><div class="spacer"></div><span class="badge badge--muted" id="stuCount" aria-live="polite">0 SV</span></div><div class="card__body" id="stuBox" aria-live="polite"><div class="spinner"></div></div></div>
+        <div class="card"><div class="card__head"><h3>Năng lực từng sinh viên</h3><span class="text-mute text-sm" style="margin-left:8px">(Nhấp vào từng sinh viên để xem chi tiết bài làm)</span><div class="spacer"></div><span class="badge badge--muted" id="stuCount" aria-live="polite">0 SV</span></div><div class="card__body" id="stuBox" aria-live="polite"><div class="spinner"></div></div></div>
       </main>
+    </div>
+  </div>
+
+  <!-- Modal chi tiết bài làm của từng sinh viên -->
+  <div class="modal-backdrop" id="studentDetailModal" role="dialog" aria-modal="true" aria-labelledby="stuModalTitle">
+    <div class="modal modal--lg">
+      <div class="modal__head">
+        <h3 id="stuModalTitle">Chi tiết bài làm sinh viên</h3>
+        <button class="icon-btn" data-close type="button" aria-label="Đóng">×</button>
+      </div>
+      <div class="modal__body" id="stuModalBody"></div>
+      <div class="modal__foot">
+        <a class="btn btn--ghost" href="teacher-grading.html">📝 Tới trang Chấm bài</a>
+        <button class="btn" data-close type="button">Đóng</button>
+      </div>
     </div>
   </div>
 
@@ -46,7 +66,7 @@
     var shell = CSUI.initShell({ role: 'teacher', active: 'analysis', title: 'Phân tích năng lực', requireRoles: ['teacher'],
       breadcrumb: [{ label: 'Trang chủ', href: 'index.html' }, { label: 'Giảng viên', href: 'teacher-dashboard.html' }, { label: 'Phân tích năng lực' }] });
 
-    var allTopics = [], publishedProblems = [], allSubs = [], allStudents = [];
+    var allTopics = [], rawTopics = [], allProblems = [], publishedProblems = [], allSubs = [], allUsers = [], allStudents = [], allLanguages = [];
 
     function statCard(icon, value, label) {
       return '<div class="card stat"><div class="stat__icon">' + icon + '</div><div><div class="stat__value">' + value + '</div><div class="stat__label">' + label + '</div></div></div>';
@@ -71,13 +91,17 @@
 
     async function init() {
       try {
-        var res = await Promise.all([CSApi.list('topics'), CSApi.list('problems'), CSApi.list('submissions'), CSApi.query('users', function (u) { return u.role === 'student'; })]);
-        allTopics = res[0].filter(function (t) { return t.enabled !== false; });
+        var res = await Promise.all([CSApi.list('topics'), CSApi.list('problems'), CSApi.list('submissions'), CSApi.list('users'), CSApi.list('languages')]);
+        rawTopics = res[0];
+        allTopics = rawTopics.filter(function (t) { return t.enabled !== false; });
         var activeTopicIds = {};
         allTopics.forEach(function (t) { activeTopicIds[t.id] = true; });
-        publishedProblems = res[1].filter(function (p) { return p.status === 'published' && activeTopicIds[p.topicId]; });
+        allProblems = res[1];
+        publishedProblems = allProblems.filter(function (p) { return p.status === 'published' && activeTopicIds[p.topicId]; });
         allSubs = res[2];
-        allStudents = res[3];
+        allUsers = res[3];
+        allStudents = allUsers.filter(function (u) { return u.role === 'student'; });
+        allLanguages = res[4];
 
         var classes = Array.from(new Set(allStudents.map(function (u) { return u.classId; }).filter(Boolean))).sort();
         document.getElementById('classFilter').innerHTML = '<option value="">Tất cả lớp</option>' +
@@ -94,6 +118,83 @@
       document.getElementById('classFilter').value = '';
       document.getElementById('stuSearch').value = '';
       render();
+    }
+
+    function openStudentDetail(studentId) {
+      var u = allStudents.find(function (x) { return x.id === studentId; });
+      if (!u) return;
+      var publishedIds = {};
+      publishedProblems.forEach(function (p) { publishedIds[p.id] = true; });
+
+      var mine = allSubs.filter(function (s) { return s.studentId === u.id; })
+        .slice().sort(function (a, b) { return b.id - a.id; });
+      var graded = mine.filter(function (s) { return s.status === 'graded' && s.score != null && s.maxScore; });
+      var pendingCount = mine.filter(function (s) { return s.status === 'pending'; }).length;
+      var rejectedCount = mine.filter(function (s) { return s.status === 'rejected'; }).length;
+      var avg10 = graded.length
+        ? (graded.reduce(function (a, s) { return a + s.score / s.maxScore * 10; }, 0) / graded.length).toFixed(1) + '/10'
+        : '—';
+      var solvedIds = {};
+      graded.forEach(function (s) { if (publishedIds[s.problemId] && s.score / s.maxScore >= 0.5) solvedIds[s.problemId] = true; });
+      var solvedCount = Object.keys(solvedIds).length;
+
+      document.getElementById('stuModalTitle').textContent = 'Bài làm của ' + u.name + (u.studentCode ? ' (' + u.studentCode + ')' : '');
+
+      var tableHtml = '';
+      if (!mine.length) {
+        tableHtml = '<div class="state" style="padding:28px 16px"><div class="state__icon">📭</div><h4>Sinh viên chưa có bài nộp nào</h4><p class="text-soft">Khi sinh viên nộp bài trong Code Editor, danh sách bài làm và điểm số sẽ hiển thị tại đây.</p></div>';
+      } else {
+        var subRows = mine.map(function (s) {
+          var prob = allProblems.find(function (p) { return p.id === s.problemId; });
+          var topic = prob ? rawTopics.find(function (t) { return t.id === prob.topicId; }) : null;
+          var lang = allLanguages.find(function (l) { return l.id === s.languageId; });
+          var grader = s.gradedBy ? allUsers.find(function (x) { return x.id === s.gradedBy; }) : null;
+          var score10 = (s.score != null && s.maxScore) ? ((s.score / s.maxScore) * 10).toFixed(1) : null;
+          var scoreCell = s.score == null
+            ? '<span class="text-mute">—</span>'
+            : '<strong>' + score10 + '/10</strong><div class="text-mute text-sm">(' + s.score + '/' + s.maxScore + ' điểm)</div>';
+          var fbCell = s.feedback
+            ? '<span>' + CSUI.esc(s.feedback) + '</span>' + (grader ? '<div class="text-mute text-sm">— ' + CSUI.esc(grader.name) + '</div>' : '')
+            : '<span class="text-mute">—</span>';
+          return '<tr>' +
+            '<td><strong>' + CSUI.esc(prob ? prob.title : 'Bài #' + s.problemId) + '</strong>' +
+              (topic ? '<div class="text-mute text-sm">' + CSUI.esc(topic.name) + '</div>' : '') + '</td>' +
+            '<td>' + CSUI.esc(lang ? lang.name : '—') + '</td>' +
+            '<td>' + CSUI.statusBadge(s.status) + '</td>' +
+            '<td>' + scoreCell + '</td>' +
+            '<td>' + fbCell + '</td>' +
+            '<td class="text-sm text-mute">' + CSUI.fmtDate(s.submittedAt) + '</td>' +
+          '</tr>';
+        }).join('');
+        tableHtml = '<div class="table-wrap"><table class="data"><thead><tr>' +
+          '<th scope="col">Bài tập</th><th scope="col">Ngôn ngữ</th><th scope="col">Trạng thái</th>' +
+          '<th scope="col">Điểm (thang 10)</th><th scope="col">Nhận xét GV</th><th scope="col">Thời gian nộp</th>' +
+          '</tr></thead><tbody>' + subRows + '</tbody></table></div>';
+      }
+
+      document.getElementById('stuModalBody').innerHTML =
+        '<div class="stu-detail-head mb-4">' +
+          '<div class="avatar" style="width:48px;height:48px;font-size:18px">' + CSUI.esc(u.avatar || '?') + '</div>' +
+          '<div style="flex:1">' +
+            '<div class="flex gap-2" style="align-items:center;flex-wrap:wrap">' +
+              '<strong>' + CSUI.esc(u.name) + '</strong>' +
+              '<span class="badge badge--brand">' + CSUI.esc(u.studentCode || '—') + '</span>' +
+              '<span class="badge badge--muted">' + CSUI.esc(u.classId || '—') + '</span>' +
+              CSUI.statusBadge(u.status || 'active') +
+            '</div>' +
+            '<div class="text-mute text-sm mt-1">' + CSUI.esc(u.email || '—') + (u.phone ? ' · ' + CSUI.esc(u.phone) : '') + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid cols-4 mb-4">' +
+          statCard('📤', mine.length, 'Tổng bài nộp') +
+          statCard('✅', solvedCount + '/' + publishedProblems.length, 'Bài hoàn thành') +
+          statCard('⭐', avg10, 'Điểm TB (đã chấm)') +
+          statCard('⏳', pendingCount + ' / ' + rejectedCount, 'Chờ chấm / Từ chối') +
+        '</div>' +
+        '<h4 class="mb-2">Danh sách bài đã nộp (' + mine.length + ')</h4>' +
+        tableHtml;
+
+      CSUI.openModal('studentDetailModal');
     }
 
     function render() {
@@ -122,17 +223,17 @@
         statCard('📝', gradedSubs.length + ' / ' + rejectedSubs.length, 'Đã chấm / Bị từ chối') +
         statCard('📚', publishedProblems.length, 'Bài phát hành (chủ đề bật)');
 
-      // Biểu đồ theo chủ đề (theo lớp đang chọn)
+      // Biểu đồ theo chủ đề (điểm trung bình quy đổi thang 10)
       var avgData = [], countData = [];
       allTopics.forEach(function (t) {
         var pIds = publishedProblems.filter(function (p) { return p.topicId === t.id; }).map(function (p) { return p.id; });
         var inTopic = scopedSubs.filter(function (s) { return pIds.indexOf(s.problemId) !== -1; });
         var graded = inTopic.filter(function (s) { return s.status === 'graded' && s.score != null && s.maxScore; });
-        var avg = graded.length ? Math.round(graded.reduce(function (a, s) { return a + s.score / s.maxScore * 100; }, 0) / graded.length) : 0;
-        avgData.push({ label: t.name, value: avg, suffix: '%', color: 'var(--role-teacher)' });
+        var avg10 = graded.length ? Number((graded.reduce(function (a, s) { return a + s.score / s.maxScore * 10; }, 0) / graded.length).toFixed(1)) : 0;
+        avgData.push({ label: t.name, value: avg10, suffix: '/10', color: 'var(--role-teacher)' });
         countData.push({ label: t.name, value: inTopic.length, color: 'var(--brand-600)' });
       });
-      var a = document.getElementById('avgChart'); a.innerHTML = ''; CSCharts.bars(a, avgData);
+      var a = document.getElementById('avgChart'); a.innerHTML = ''; CSCharts.bars(a, avgData, { max: 10 });
       var c = document.getElementById('countChart'); c.innerHTML = ''; CSCharts.columns(c, countData, { height: 180 });
 
       // Bảng năng lực sinh viên
@@ -159,16 +260,25 @@
         graded.forEach(function (s) { if (publishedIds[s.problemId] && s.score / s.maxScore >= 0.5) solvedIds[s.problemId] = true; });
         var solvedCount = Object.keys(solvedIds).length;
         var progress = publishedProblems.length ? Math.round(solvedCount / publishedProblems.length * 100) : 0;
-        return '<tr><td><strong>' + CSUI.esc(u.name) + '</strong><div class="text-mute text-sm">' + CSUI.esc(u.studentCode || '—') + '</div></td>' +
+        return '<tr class="stu-row" data-stu-row="' + u.id + '" title="Nhấp để xem chi tiết bài làm của ' + CSUI.esc(u.name) + '">' +
+          '<td><strong>' + CSUI.esc(u.name) + '</strong><div class="text-mute text-sm">' + CSUI.esc(u.studentCode || '—') + '</div></td>' +
           '<td>' + CSUI.esc(u.classId || '—') + '</td>' +
           '<td>' + CSUI.statusBadge(u.status || 'active') + '</td>' +
           '<td>' + mine.length + '</td>' +
           '<td>' + (rejectedCount ? '<span class="badge badge--danger">' + rejectedCount + '</span>' : '<span class="text-mute">0</span>') + '</td>' +
           '<td>' + (graded.length ? avg.toFixed(1) + '/10' : '<span class="text-mute">—</span>') + '</td>' +
           '<td><div class="progress" style="width:120px"><div class="progress__bar progress--success" style="width:' + progress + '%"></div></div></td>' +
-          '<td>' + solvedCount + '/' + publishedProblems.length + ' (' + progress + '%)</td></tr>';
+          '<td>' + solvedCount + '/' + publishedProblems.length + ' (' + progress + '%)</td>' +
+          '<td><button class="btn btn--ghost btn--sm" type="button" data-stu-detail="' + u.id + '" aria-label="Xem chi tiết bài làm của ' + CSUI.esc(u.name) + '">Chi tiết</button></td></tr>';
       }).join('');
-      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Sinh viên</th><th scope="col">Lớp</th><th scope="col">Trạng thái</th><th scope="col">Đã nộp</th><th scope="col">Bị từ chối</th><th scope="col">Điểm TB (đã chấm)</th><th scope="col">Tiến độ</th><th scope="col">Hoàn thành</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+      box.innerHTML = '<div class="table-wrap"><table class="data"><thead><tr><th scope="col">Sinh viên</th><th scope="col">Lớp</th><th scope="col">Trạng thái</th><th scope="col">Đã nộp</th><th scope="col">Bị từ chối</th><th scope="col">Điểm TB (đã chấm)</th><th scope="col">Tiến độ</th><th scope="col">Hoàn thành</th><th scope="col">Bài làm</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+
+      CSUI.$$('tr[data-stu-row]', box).forEach(function (tr) {
+        tr.onclick = function () { openStudentDetail(Number(tr.dataset.stuRow)); };
+      });
+      CSUI.$$('[data-stu-detail]', box).forEach(function (btn) {
+        btn.onclick = function (e) { e.stopPropagation(); openStudentDetail(Number(btn.dataset.stuDetail)); };
+      });
     }
     if (shell) init();
   </script>
