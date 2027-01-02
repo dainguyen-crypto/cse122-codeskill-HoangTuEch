@@ -91,8 +91,8 @@
           '<div class="tag-list mb-4">' + CSUI.statusBadge(p.difficulty) +
             '<span class="badge badge--muted">' + CSUI.esc(topic ? topic.name : '') + '</span>' +
             '<span class="badge badge--brand">' + p.points + ' điểm</span></div>' +
-          '<div class="flex gap-2"><a class="btn btn--sm" href="student-code-editor.html">Làm bài</a>' +
-            '<a class="btn btn--ghost btn--sm" href="student-code-explain.html">Giải thích</a></div>' +
+          '<div class="flex gap-2"><a class="btn btn--sm" href="student-code-editor.html?pid=' + p.id + '">Làm bài</a>' +
+            '<a class="btn btn--ghost btn--sm" href="student-code-explain.html?pid=' + p.id + '">Giải thích</a></div>' +
           '</div></div>';
       }).join('') + '</div>';
     }

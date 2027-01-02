@@ -694,8 +694,12 @@
 
       if (problems.length) {
         var initialPid = problems[0].id;
-        if (urlPid && problems.some(function (p) { return p.id === urlPid; })) initialPid = urlPid;
-        else if (prefs.lastProblemId && problems.some(function (p) { return p.id === prefs.lastProblemId; })) initialPid = prefs.lastProblemId;
+        if (urlPid && problems.some(function (p) { return p.id === urlPid; })) {
+          initialPid = urlPid;
+          CSJudge0.Storage.savePrefs(currentUserId(), { lastProblemId: initialPid });
+        } else if (prefs.lastProblemId && problems.some(function (p) { return p.id === prefs.lastProblemId; })) {
+          initialPid = prefs.lastProblemId;
+        }
         ps.value = String(initialPid);
         await loadProblem(initialPid);
       } else {
