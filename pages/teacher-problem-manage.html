@@ -242,6 +242,11 @@
       if (!ok) return;
       var id = document.getElementById('pId').value;
       var existing = id ? problems.find(function (x) { return x.id === Number(id); }) : null;
+      var refJs = document.getElementById('referenceSolution').value;
+      var refCpp = document.getElementById('referenceSolutionCpp').value;
+      var mergedSamples = Object.assign({}, (existing && existing.sampleSolutions) || {});
+      if (refCpp) mergedSamples.cpp = refCpp;
+      if (refJs) mergedSamples.javascript = refJs;
       var data = {
         title: title,
         slug: existing && existing.slug ? existing.slug : toSlug(title),
@@ -258,8 +263,9 @@
         complexity: document.getElementById('complexity').value.trim(),
         authorId: existing && existing.authorId ? existing.authorId : CSAuth.current().id,
         referenceLanguageId: Number(document.getElementById('referenceLanguageId').value) || 2,
-        referenceSolution: document.getElementById('referenceSolution').value,
-        referenceSolutionCpp: document.getElementById('referenceSolutionCpp').value
+        referenceSolution: refJs,
+        referenceSolutionCpp: refCpp,
+        sampleSolutions: mergedSamples
       };
       try {
         if (id) { await CSApi.update('problems', Number(id), data); CSUI.toast('Đã cập nhật bài tập', 'success'); }

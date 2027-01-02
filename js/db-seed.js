@@ -273,7 +273,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(n) {\n  let sum = 0;\n  for (let i = 1; i <= n; i++) {\n    sum = sum + i;\n  }\n  return sum;\n}",
       "createdAt": "2026-09-10T08:00:00Z",
       "updatedAt": "2026-09-10T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  long long sum = 0;\n  for (long long i = 1; i <= n; i++) {\n    sum += i;\n  }\n  cout << sum << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  long long sum = 0;\n  for (long long i = 1; i <= n; i++) {\n    sum += i;\n  }\n  cout << sum << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  long long sum = 0;\n  for (long long i = 1; i <= n; i++) {\n    sum += i;\n  }\n  cout << sum << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long n, sum = 0;\n  if (scanf(\"%lld\", &n) != 1) return 0;\n  for (long long i = 1; i <= n; i++) {\n    sum += i;\n  }\n  printf(\"%lld\\n\", sum);\n  return 0;\n}",
+        "javascript": "function solve(n) {\n  let sum = 0;\n  for (let i = 1; i <= n; i++) {\n    sum = sum + i;\n  }\n  return sum;\n}"
+      }
     },
     {
       "id": 2,
@@ -295,7 +301,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(n) {\n  if (n < 2) return 'NO';\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return 'NO';\n  }\n  return 'YES';\n}",
       "createdAt": "2026-09-11T08:00:00Z",
       "updatedAt": "2026-09-11T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nbool isPrime(long long n) {\n  if (n < 2) return false;\n  for (long long i = 2; i * i <= n; i++) {\n    if (n % i == 0) return false;\n  }\n  return true;\n}\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  cout << (isPrime(n) ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nbool isPrime(long long n) {\n  if (n < 2) return false;\n  for (long long i = 2; i * i <= n; i++) {\n    if (n % i == 0) return false;\n  }\n  return true;\n}\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  cout << (isPrime(n) ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nbool isPrime(long long n) {\n  if (n < 2) return false;\n  for (long long i = 2; i * i <= n; i++) {\n    if (n % i == 0) return false;\n  }\n  return true;\n}\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  cout << (isPrime(n) ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\nif n < 2:\n    print(\"NO\")\nelse:\n    ok = True\n    i = 2\n    while i * i <= n:\n        if n % i == 0:\n            ok = False\n            break\n        i += 1\n    print(\"YES\" if ok else \"NO\")",
+        "c": "#include <stdio.h>\n\nint isPrime(long long n) {\n  if (n < 2) return 0;\n  for (long long i = 2; i * i <= n; i++) {\n    if (n % i == 0) return 0;\n  }\n  return 1;\n}\n\nint main(void) {\n  long long n;\n  if (scanf(\"%lld\", &n) != 1) return 0;\n  printf(\"%s\\n\", isPrime(n) ? \"YES\" : \"NO\");\n  return 0;\n}",
+        "javascript": "function solve(n) {\n  if (n < 2) return 'NO';\n  for (let i = 2; i * i <= n; i++) {\n    if (n % i === 0) return 'NO';\n  }\n  return 'YES';\n}"
+      }
     },
     {
       "id": 3,
@@ -317,7 +329,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  const out = [];\n  for (let i = arr.length - 1; i >= 0; i--) {\n    out.push(arr[i]);\n  }\n  return out.join(' ');\n}",
       "createdAt": "2026-09-12T08:00:00Z",
       "updatedAt": "2026-09-12T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = n - 1; i >= 0; i--) {\n    if (i < n - 1) cout << ' ';\n    cout << a[i];\n  }\n  cout << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = n - 1; i >= 0; i--) {\n    if (i < n - 1) cout << ' ';\n    cout << a[i];\n  }\n  cout << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = n - 1; i >= 0; i--) {\n    if (i < n - 1) cout << ' ';\n    cout << a[i];\n  }\n  cout << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\na = list(map(int, input().split()))[:n]\nprint(\" \".join(map(str, a[::-1])))",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  long long a[1005];\n  for (int i = 0; i < n; i++) scanf(\"%lld\", &a[i]);\n  for (int i = n - 1; i >= 0; i--) {\n    if (i < n - 1) printf(\" \");\n    printf(\"%lld\", a[i]);\n  }\n  printf(\"\\n\");\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  const out = [];\n  for (let i = arr.length - 1; i >= 0; i--) {\n    out.push(arr[i]);\n  }\n  return out.join(' ');\n}"
+      }
     },
     {
       "id": 4,
@@ -339,7 +357,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  const a = arr.slice();\n  for (let i = 0; i < a.length - 1; i++) {\n    for (let j = 0; j < a.length - 1 - i; j++) {\n      if (a[j] > a[j + 1]) {\n        const t = a[j];\n        a[j] = a[j + 1];\n        a[j + 1] = t;\n      }\n    }\n  }\n  return a.join(' ');\n}",
       "createdAt": "2026-09-13T08:00:00Z",
       "updatedAt": "2026-09-13T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = 0; i < n - 1; i++) {\n    for (int j = 0; j < n - 1 - i; j++) {\n      if (a[j] > a[j + 1]) swap(a[j], a[j + 1]);\n    }\n  }\n  for (int i = 0; i < n; i++) {\n    if (i) cout << ' ';\n    cout << a[i];\n  }\n  cout << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = 0; i < n - 1; i++) {\n    for (int j = 0; j < n - 1 - i; j++) {\n      if (a[j] > a[j + 1]) swap(a[j], a[j + 1]);\n    }\n  }\n  for (int i = 0; i < n; i++) {\n    if (i) cout << ' ';\n    cout << a[i];\n  }\n  cout << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  for (int i = 0; i < n - 1; i++) {\n    for (int j = 0; j < n - 1 - i; j++) {\n      if (a[j] > a[j + 1]) swap(a[j], a[j + 1]);\n    }\n  }\n  for (int i = 0; i < n; i++) {\n    if (i) cout << ' ';\n    cout << a[i];\n  }\n  cout << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\na = list(map(int, input().split()))[:n]\nfor i in range(n - 1):\n    for j in range(n - 1 - i):\n        if a[j] > a[j + 1]:\n            a[j], a[j + 1] = a[j + 1], a[j]\nprint(\" \".join(map(str, a)))",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  long long a[1005];\n  for (int i = 0; i < n; i++) scanf(\"%lld\", &a[i]);\n  for (int i = 0; i < n - 1; i++) {\n    for (int j = 0; j < n - 1 - i; j++) {\n      if (a[j] > a[j + 1]) {\n        long long t = a[j];\n        a[j] = a[j + 1];\n        a[j + 1] = t;\n      }\n    }\n  }\n  for (int i = 0; i < n; i++) {\n    if (i > 0) printf(\" \");\n    printf(\"%lld\", a[i]);\n  }\n  printf(\"\\n\");\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  const a = arr.slice();\n  for (let i = 0; i < a.length - 1; i++) {\n    for (let j = 0; j < a.length - 1 - i; j++) {\n      if (a[j] > a[j + 1]) {\n        const t = a[j];\n        a[j] = a[j + 1];\n        a[j + 1] = t;\n      }\n    }\n  }\n  return a.join(' ');\n}"
+      }
     },
     {
       "id": 5,
@@ -361,7 +385,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  let max = arr[0];\n  for (let i = 1; i < arr.length; i++) {\n    if (arr[i] > max) max = arr[i];\n  }\n  return max;\n}",
       "createdAt": "2026-09-14T08:00:00Z",
       "updatedAt": "2026-09-14T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n) || n <= 0) return 0;\n  long long x, mx;\n  cin >> mx;\n  for (int i = 1; i < n; i++) {\n    cin >> x;\n    if (x > mx) mx = x;\n  }\n  cout << mx << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n) || n <= 0) return 0;\n  long long x, mx;\n  cin >> mx;\n  for (int i = 1; i < n; i++) {\n    cin >> x;\n    if (x > mx) mx = x;\n  }\n  cout << mx << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n) || n <= 0) return 0;\n  long long x, mx;\n  cin >> mx;\n  for (int i = 1; i < n; i++) {\n    cin >> x;\n    if (x > mx) mx = x;\n  }\n  cout << mx << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\na = list(map(int, input().split()))[:n]\nmx = a[0]\nfor x in a[1:]:\n    if x > mx:\n        mx = x\nprint(mx)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n;\n  if (scanf(\"%d\", &n) != 1 || n <= 0) return 0;\n  long long x, mx;\n  scanf(\"%lld\", &mx);\n  for (int i = 1; i < n; i++) {\n    scanf(\"%lld\", &x);\n    if (x > mx) mx = x;\n  }\n  printf(\"%lld\\n\", mx);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  let max = arr[0];\n  for (let i = 1; i < arr.length; i++) {\n    if (arr[i] > max) max = arr[i];\n  }\n  return max;\n}"
+      }
     },
     {
       "id": 6,
@@ -383,7 +413,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  let count = 0;\n  for (let i = 0; i < arr.length; i++) {\n    if (arr[i] % 2 === 0) count++;\n  }\n  return count;\n}",
       "createdAt": "2026-09-15T08:00:00Z",
       "updatedAt": "2026-09-15T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  int cnt = 0;\n  for (int i = 0; i < n; i++) {\n    long long x;\n    cin >> x;\n    if (x % 2 == 0) cnt++;\n  }\n  cout << cnt << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  int cnt = 0;\n  for (int i = 0; i < n; i++) {\n    long long x;\n    cin >> x;\n    if (x % 2 == 0) cnt++;\n  }\n  cout << cnt << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  int cnt = 0;\n  for (int i = 0; i < n; i++) {\n    long long x;\n    cin >> x;\n    if (x % 2 == 0) cnt++;\n  }\n  cout << cnt << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\na = list(map(int, input().split()))[:n]\ncnt = 0\nfor x in a:\n    if x % 2 == 0:\n        cnt += 1\nprint(cnt)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n, cnt = 0;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  for (int i = 0; i < n; i++) {\n    long long x;\n    scanf(\"%lld\", &x);\n    if (x % 2 == 0) cnt++;\n  }\n  printf(\"%d\\n\", cnt);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  let count = 0;\n  for (let i = 0; i < arr.length; i++) {\n    if (arr[i] % 2 === 0) count++;\n  }\n  return count;\n}"
+      }
     },
     {
       "id": 7,
@@ -405,7 +441,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(n) {\n  let result = 1;\n  for (let i = 1; i <= n; i++) {\n    result = result * i;\n  }\n  return result;\n}",
       "createdAt": "2026-09-16T08:00:00Z",
       "updatedAt": "2026-09-16T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  long long res = 1;\n  for (int i = 1; i <= n; i++) res *= i;\n  cout << res << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  long long res = 1;\n  for (int i = 1; i <= n; i++) res *= i;\n  cout << res << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  long long res = 1;\n  for (int i = 1; i <= n; i++) res *= i;\n  cout << res << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\nres = 1\nfor i in range(1, n + 1):\n    res *= i\nprint(res)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n;\n  long long res = 1;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  for (int i = 1; i <= n; i++) res *= i;\n  printf(\"%lld\\n\", res);\n  return 0;\n}",
+        "javascript": "function solve(n) {\n  let result = 1;\n  for (let i = 1; i <= n; i++) {\n    result = result * i;\n  }\n  return result;\n}"
+      }
     },
     {
       "id": 8,
@@ -427,7 +469,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(s) {\n  const str = String(s).trim();\n  let i = 0, j = str.length - 1;\n  while (i < j) {\n    if (str[i] !== str[j]) return 'NO';\n    i++;\n    j--;\n  }\n  return 'YES';\n}",
       "createdAt": "2026-09-17T08:00:00Z",
       "updatedAt": "2026-11-01T08:00:00Z",
-      "referenceSolutionCpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n  string s;\n  if (!(cin >> s)) return 0;\n  int i = 0, j = (int)s.size() - 1;\n  bool ok = true;\n  while (i < j) {\n    if (s[i] != s[j]) { ok = false; break; }\n    i++; j--;\n  }\n  cout << (ok ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}"
+      "referenceSolutionCpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n  string s;\n  if (!(cin >> s)) return 0;\n  int i = 0, j = (int)s.size() - 1;\n  bool ok = true;\n  while (i < j) {\n    if (s[i] != s[j]) { ok = false; break; }\n    i++; j--;\n  }\n  cout << (ok ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\n#include <string>\nusing namespace std;\n\nint main() {\n  string s;\n  if (!(cin >> s)) return 0;\n  int i = 0, j = (int)s.size() - 1;\n  bool ok = true;\n  while (i < j) {\n    if (s[i] != s[j]) { ok = false; break; }\n    i++; j--;\n  }\n  cout << (ok ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}",
+        "python": "s = input().strip()\nprint(\"YES\" if s == s[::-1] else \"NO\")",
+        "c": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n  char s[1005];\n  if (scanf(\"%1004s\", s) != 1) return 0;\n  int i = 0, j = (int)strlen(s) - 1, ok = 1;\n  while (i < j) {\n    if (s[i] != s[j]) { ok = 0; break; }\n    i++; j--;\n  }\n  printf(\"%s\\n\", ok ? \"YES\" : \"NO\");\n  return 0;\n}",
+        "javascript": "function solve(s) {\n  const str = String(s).trim();\n  let i = 0, j = str.length - 1;\n  while (i < j) {\n    if (str[i] !== str[j]) return 'NO';\n    i++;\n    j--;\n  }\n  return 'YES';\n}"
+      }
     },
     {
       "id": 9,
@@ -449,7 +497,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  const a = arr[0];\n  const b = arr[1];\n  return a + b;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long a, b;\n  if (!(cin >> a >> b)) return 0;\n  cout << (a + b) << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-18T08:00:00Z",
-      "updatedAt": "2026-09-18T08:00:00Z"
+      "updatedAt": "2026-09-18T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long a, b;\n  if (!(cin >> a >> b)) return 0;\n  cout << (a + b) << \"\\n\";\n  return 0;\n}",
+        "python": "a, b = map(int, input().split())\nprint(a + b)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long a, b;\n  if (scanf(\"%lld %lld\", &a, &b) != 2) return 0;\n  printf(\"%lld\\n\", a + b);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  const a = arr[0];\n  const b = arr[1];\n  return a + b;\n}"
+      }
     },
     {
       "id": 10,
@@ -471,7 +525,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  const w = arr[0];\n  const h = arr[1];\n  const p = 2 * (w + h);\n  const s = w * h;\n  return p + ' ' + s;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long w, h;\n  if (!(cin >> w >> h)) return 0;\n  cout << 2 * (w + h) << ' ' << (w * h) << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-19T08:00:00Z",
-      "updatedAt": "2026-09-19T08:00:00Z"
+      "updatedAt": "2026-09-19T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long w, h;\n  if (!(cin >> w >> h)) return 0;\n  cout << 2 * (w + h) << ' ' << (w * h) << \"\\n\";\n  return 0;\n}",
+        "python": "w, h = map(int, input().split())\nprint(2 * (w + h), w * h)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long w, h;\n  if (scanf(\"%lld %lld\", &w, &h) != 2) return 0;\n  printf(\"%lld %lld\\n\", 2 * (w + h), w * h);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  const w = arr[0];\n  const h = arr[1];\n  const p = 2 * (w + h);\n  const s = w * h;\n  return p + ' ' + s;\n}"
+      }
     },
     {
       "id": 11,
@@ -493,7 +553,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(n) {\n  let x = Math.abs(n);\n  let sum = 0;\n  while (x > 0) {\n    sum += x % 10;\n    x = Math.floor(x / 10);\n  }\n  return sum;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  if (n < 0) n = -n;\n  long long sum = 0;\n  while (n > 0) {\n    sum += n % 10;\n    n /= 10;\n  }\n  cout << sum << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-20T08:00:00Z",
-      "updatedAt": "2026-09-20T08:00:00Z"
+      "updatedAt": "2026-09-20T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  if (n < 0) n = -n;\n  long long sum = 0;\n  while (n > 0) {\n    sum += n % 10;\n    n /= 10;\n  }\n  cout << sum << \"\\n\";\n  return 0;\n}",
+        "python": "n = abs(int(input()))\ntotal = 0\nwhile n > 0:\n    total += n % 10\n    n //= 10\nprint(total)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long n, sum = 0;\n  if (scanf(\"%lld\", &n) != 1) return 0;\n  if (n < 0) n = -n;\n  while (n > 0) {\n    sum += n % 10;\n    n /= 10;\n  }\n  printf(\"%lld\\n\", sum);\n  return 0;\n}",
+        "javascript": "function solve(n) {\n  let x = Math.abs(n);\n  let sum = 0;\n  while (x > 0) {\n    sum += x % 10;\n    x = Math.floor(x / 10);\n  }\n  return sum;\n}"
+      }
     },
     {
       "id": 12,
@@ -515,7 +581,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(y) {\n  if ((y % 400 === 0) || (y % 4 === 0 && y % 100 !== 0)) {\n    return 'YES';\n  }\n  return 'NO';\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int y;\n  if (!(cin >> y)) return 0;\n  bool leap = (y % 400 == 0) || (y % 4 == 0 && y % 100 != 0);\n  cout << (leap ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-21T08:00:00Z",
-      "updatedAt": "2026-09-21T08:00:00Z"
+      "updatedAt": "2026-09-21T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int y;\n  if (!(cin >> y)) return 0;\n  bool leap = (y % 400 == 0) || (y % 4 == 0 && y % 100 != 0);\n  cout << (leap ? \"YES\" : \"NO\") << \"\\n\";\n  return 0;\n}",
+        "python": "y = int(input())\nok = (y % 400 == 0) or (y % 4 == 0 and y % 100 != 0)\nprint(\"YES\" if ok else \"NO\")",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int y;\n  if (scanf(\"%d\", &y) != 1) return 0;\n  int ok = (y % 400 == 0) || (y % 4 == 0 && y % 100 != 0);\n  printf(\"%s\\n\", ok ? \"YES\" : \"NO\");\n  return 0;\n}",
+        "javascript": "function solve(y) {\n  if ((y % 400 === 0) || (y % 4 === 0 && y % 100 !== 0)) {\n    return 'YES';\n  }\n  return 'NO';\n}"
+      }
     },
     {
       "id": 13,
@@ -537,7 +609,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  let mx = arr[0];\n  if (arr[1] > mx) mx = arr[1];\n  if (arr[2] > mx) mx = arr[2];\n  return mx;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long a, b, c;\n  if (!(cin >> a >> b >> c)) return 0;\n  long long mx = a;\n  if (b > mx) mx = b;\n  if (c > mx) mx = c;\n  cout << mx << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-22T08:00:00Z",
-      "updatedAt": "2026-09-22T08:00:00Z"
+      "updatedAt": "2026-09-22T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long a, b, c;\n  if (!(cin >> a >> b >> c)) return 0;\n  long long mx = a;\n  if (b > mx) mx = b;\n  if (c > mx) mx = c;\n  cout << mx << \"\\n\";\n  return 0;\n}",
+        "python": "a, b, c = map(int, input().split())\nmx = a\nif b > mx:\n    mx = b\nif c > mx:\n    mx = c\nprint(mx)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long a, b, c;\n  if (scanf(\"%lld %lld %lld\", &a, &b, &c) != 3) return 0;\n  long long mx = a;\n  if (b > mx) mx = b;\n  if (c > mx) mx = c;\n  printf(\"%lld\\n\", mx);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  let mx = arr[0];\n  if (arr[1] > mx) mx = arr[1];\n  if (arr[2] > mx) mx = arr[2];\n  return mx;\n}"
+      }
     },
     {
       "id": 14,
@@ -559,7 +637,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  const a = arr[0], b = arr[1], c = arr[2];\n  if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) return 'INVALID';\n  if (a === b && b === c) return 'EQUILATERAL';\n  if (a === b || b === c || a === c) return 'ISOSCELES';\n  return 'SCALENE';\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long a, b, c;\n  if (!(cin >> a >> b >> c)) return 0;\n  if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) {\n    cout << \"INVALID\\n\";\n  } else if (a == b && b == c) {\n    cout << \"EQUILATERAL\\n\";\n  } else if (a == b || b == c || a == c) {\n    cout << \"ISOSCELES\\n\";\n  } else {\n    cout << \"SCALENE\\n\";\n  }\n  return 0;\n}",
       "createdAt": "2026-09-23T08:00:00Z",
-      "updatedAt": "2026-09-23T08:00:00Z"
+      "updatedAt": "2026-09-23T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long a, b, c;\n  if (!(cin >> a >> b >> c)) return 0;\n  if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) {\n    cout << \"INVALID\\n\";\n  } else if (a == b && b == c) {\n    cout << \"EQUILATERAL\\n\";\n  } else if (a == b || b == c || a == c) {\n    cout << \"ISOSCELES\\n\";\n  } else {\n    cout << \"SCALENE\\n\";\n  }\n  return 0;\n}",
+        "python": "a, b, c = map(int, input().split())\nif a <= 0 or b <= 0 or c <= 0 or a + b <= c or a + c <= b or b + c <= a:\n    print(\"INVALID\")\nelif a == b and b == c:\n    print(\"EQUILATERAL\")\nelif a == b or b == c or a == c:\n    print(\"ISOSCELES\")\nelse:\n    print(\"SCALENE\")",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long a, b, c;\n  if (scanf(\"%lld %lld %lld\", &a, &b, &c) != 3) return 0;\n  if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) {\n    printf(\"INVALID\\n\");\n  } else if (a == b && b == c) {\n    printf(\"EQUILATERAL\\n\");\n  } else if (a == b || b == c || a == c) {\n    printf(\"ISOSCELES\\n\");\n  } else {\n    printf(\"SCALENE\\n\");\n  }\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  const a = arr[0], b = arr[1], c = arr[2];\n  if (a <= 0 || b <= 0 || c <= 0 || a + b <= c || a + c <= b || b + c <= a) return 'INVALID';\n  if (a === b && b === c) return 'EQUILATERAL';\n  if (a === b || b === c || a === c) return 'ISOSCELES';\n  return 'SCALENE';\n}"
+      }
     },
     {
       "id": 15,
@@ -581,7 +665,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(n) {\n  if (n <= 1) return n;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    const c = a + b;\n    a = b;\n    b = c;\n  }\n  return b;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  if (n <= 1) {\n    cout << n << \"\\n\";\n    return 0;\n  }\n  long long a = 0, b = 1;\n  for (int i = 2; i <= n; i++) {\n    long long c = a + b;\n    a = b;\n    b = c;\n  }\n  cout << b << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-24T08:00:00Z",
-      "updatedAt": "2026-09-24T08:00:00Z"
+      "updatedAt": "2026-09-24T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  if (n <= 1) {\n    cout << n << \"\\n\";\n    return 0;\n  }\n  long long a = 0, b = 1;\n  for (int i = 2; i <= n; i++) {\n    long long c = a + b;\n    a = b;\n    b = c;\n  }\n  cout << b << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\nif n <= 1:\n    print(n)\nelse:\n    a, b = 0, 1\n    for _ in range(2, n + 1):\n        a, b = b, a + b\n    print(b)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  if (n <= 1) {\n    printf(\"%d\\n\", n);\n    return 0;\n  }\n  long long a = 0, b = 1;\n  for (int i = 2; i <= n; i++) {\n    long long c = a + b;\n    a = b;\n    b = c;\n  }\n  printf(\"%lld\\n\", b);\n  return 0;\n}",
+        "javascript": "function solve(n) {\n  if (n <= 1) return n;\n  let a = 0, b = 1;\n  for (let i = 2; i <= n; i++) {\n    const c = a + b;\n    a = b;\n    b = c;\n  }\n  return b;\n}"
+      }
     },
     {
       "id": 16,
@@ -603,7 +693,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(n) {\n  let x = n;\n  let rev = 0;\n  while (x > 0) {\n    rev = rev * 10 + (x % 10);\n    x = Math.floor(x / 10);\n  }\n  return rev;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  long long rev = 0;\n  while (n > 0) {\n    rev = rev * 10 + (n % 10);\n    n /= 10;\n  }\n  cout << rev << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-25T08:00:00Z",
-      "updatedAt": "2026-09-25T08:00:00Z"
+      "updatedAt": "2026-09-25T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  long long n;\n  if (!(cin >> n)) return 0;\n  long long rev = 0;\n  while (n > 0) {\n    rev = rev * 10 + (n % 10);\n    n /= 10;\n  }\n  cout << rev << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\nrev = 0\nwhile n > 0:\n    rev = rev * 10 + (n % 10)\n    n //= 10\nprint(rev)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long n, rev = 0;\n  if (scanf(\"%lld\", &n) != 1) return 0;\n  while (n > 0) {\n    rev = rev * 10 + (n % 10);\n    n /= 10;\n  }\n  printf(\"%lld\\n\", rev);\n  return 0;\n}",
+        "javascript": "function solve(n) {\n  let x = n;\n  let rev = 0;\n  while (x > 0) {\n    rev = rev * 10 + (x % 10);\n    x = Math.floor(x / 10);\n  }\n  return rev;\n}"
+      }
     },
     {
       "id": 17,
@@ -625,7 +721,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  let a = Math.abs(arr[0]);\n  let b = Math.abs(arr[1]);\n  while (b !== 0) {\n    const r = a % b;\n    a = b;\n    b = r;\n  }\n  return a;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nlong long gcd(long long a, long long b) {\n  while (b != 0) {\n    long long r = a % b;\n    a = b;\n    b = r;\n  }\n  return a;\n}\n\nint main() {\n  long long a, b;\n  if (!(cin >> a >> b)) return 0;\n  if (a < 0) a = -a;\n  if (b < 0) b = -b;\n  cout << gcd(a, b) << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-26T08:00:00Z",
-      "updatedAt": "2026-09-26T08:00:00Z"
+      "updatedAt": "2026-09-26T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nlong long gcd(long long a, long long b) {\n  while (b != 0) {\n    long long r = a % b;\n    a = b;\n    b = r;\n  }\n  return a;\n}\n\nint main() {\n  long long a, b;\n  if (!(cin >> a >> b)) return 0;\n  if (a < 0) a = -a;\n  if (b < 0) b = -b;\n  cout << gcd(a, b) << \"\\n\";\n  return 0;\n}",
+        "python": "a, b = map(int, input().split())\na, b = abs(a), abs(b)\nwhile b != 0:\n    a, b = b, a % b\nprint(a)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  long long a, b;\n  if (scanf(\"%lld %lld\", &a, &b) != 2) return 0;\n  if (a < 0) a = -a;\n  if (b < 0) b = -b;\n  while (b != 0) {\n    long long r = a % b;\n    a = b;\n    b = r;\n  }\n  printf(\"%lld\\n\", a);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  let a = Math.abs(arr[0]);\n  let b = Math.abs(arr[1]);\n  while (b !== 0) {\n    const r = a % b;\n    a = b;\n    b = r;\n  }\n  return a;\n}"
+      }
     },
     {
       "id": 18,
@@ -647,7 +749,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(n) {\n  let cnt = 0;\n  for (let x = 2; x <= n; x++) {\n    let ok = true;\n    for (let i = 2; i * i <= x; i++) {\n      if (x % i === 0) { ok = false; break; }\n    }\n    if (ok) cnt++;\n  }\n  return cnt;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nbool isPrime(int x) {\n  if (x < 2) return false;\n  for (int i = 2; i * i <= x; i++) {\n    if (x % i == 0) return false;\n  }\n  return true;\n}\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  int cnt = 0;\n  for (int x = 2; x <= n; x++) {\n    if (isPrime(x)) cnt++;\n  }\n  cout << cnt << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-27T08:00:00Z",
-      "updatedAt": "2026-09-27T08:00:00Z"
+      "updatedAt": "2026-09-27T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nbool isPrime(int x) {\n  if (x < 2) return false;\n  for (int i = 2; i * i <= x; i++) {\n    if (x % i == 0) return false;\n  }\n  return true;\n}\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  int cnt = 0;\n  for (int x = 2; x <= n; x++) {\n    if (isPrime(x)) cnt++;\n  }\n  cout << cnt << \"\\n\";\n  return 0;\n}",
+        "python": "def is_prime(x):\n    if x < 2:\n        return False\n    i = 2\n    while i * i <= x:\n        if x % i == 0:\n            return False\n        i += 1\n    return True\n\nn = int(input())\ncnt = 0\nfor x in range(2, n + 1):\n    if is_prime(x):\n        cnt += 1\nprint(cnt)",
+        "c": "#include <stdio.h>\n\nint isPrime(int x) {\n  if (x < 2) return 0;\n  for (int i = 2; i * i <= x; i++) {\n    if (x % i == 0) return 0;\n  }\n  return 1;\n}\n\nint main(void) {\n  int n, cnt = 0;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  for (int i = 2; i <= n; i++) {\n    if (isPrime(i)) cnt++;\n  }\n  printf(\"%d\\n\", cnt);\n  return 0;\n}",
+        "javascript": "function solve(n) {\n  let cnt = 0;\n  for (let x = 2; x <= n; x++) {\n    let ok = true;\n    for (let i = 2; i * i <= x; i++) {\n      if (x % i === 0) { ok = false; break; }\n    }\n    if (ok) cnt++;\n  }\n  return cnt;\n}"
+      }
     },
     {
       "id": 19,
@@ -669,7 +777,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  let max1 = null;\n  let max2 = null;\n  for (let i = 0; i < arr.length; i++) {\n    const x = arr[i];\n    if (max1 === null || x > max1) {\n      max2 = max1;\n      max1 = x;\n    } else if (x !== max1 && (max2 === null || x > max2)) {\n      max2 = x;\n    }\n  }\n  return max2 === null ? 'NONE' : max2;\n}",
       "referenceSolutionCpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  bool has1 = false, has2 = false;\n  long long max1 = 0, max2 = 0;\n  for (int i = 0; i < n; i++) {\n    long long x;\n    cin >> x;\n    if (!has1 || x > max1) {\n      if (has1) { max2 = max1; has2 = true; }\n      max1 = x; has1 = true;\n    } else if (x != max1 && (!has2 || x > max2)) {\n      max2 = x; has2 = true;\n    }\n  }\n  if (!has2) cout << \"NONE\\n\";\n  else cout << max2 << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-28T08:00:00Z",
-      "updatedAt": "2026-09-28T08:00:00Z"
+      "updatedAt": "2026-09-28T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  bool has1 = false, has2 = false;\n  long long max1 = 0, max2 = 0;\n  for (int i = 0; i < n; i++) {\n    long long x;\n    cin >> x;\n    if (!has1 || x > max1) {\n      if (has1) { max2 = max1; has2 = true; }\n      max1 = x; has1 = true;\n    } else if (x != max1 && (!has2 || x > max2)) {\n      max2 = x; has2 = true;\n    }\n  }\n  if (!has2) cout << \"NONE\\n\";\n  else cout << max2 << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\na = list(map(int, input().split()))[:n]\nfirst = None\nsecond = None\nfor x in a:\n    if first is None or x > first:\n        if first is not None and x != first:\n            second = first\n        first = x\n    elif x != first and (second is None or x > second):\n        second = x\nprint(\"NONE\" if second is None else second)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  int hasFirst = 0, hasSecond = 0;\n  long long first = 0, second = 0;\n  for (int i = 0; i < n; i++) {\n    long long x;\n    scanf(\"%lld\", &x);\n    if (!hasFirst || x > first) {\n      if (hasFirst && x != first) {\n        second = first;\n        hasSecond = 1;\n      }\n      first = x;\n      hasFirst = 1;\n    } else if (x != first && (!hasSecond || x > second)) {\n      second = x;\n      hasSecond = 1;\n    }\n  }\n  if (!hasSecond) printf(\"NONE\\n\");\n  else printf(\"%lld\\n\", second);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  let max1 = null;\n  let max2 = null;\n  for (let i = 0; i < arr.length; i++) {\n    const x = arr[i];\n    if (max1 === null || x > max1) {\n      max2 = max1;\n      max1 = x;\n    } else if (x !== max1 && (max2 === null || x > max2)) {\n      max2 = x;\n    }\n  }\n  return max2 === null ? 'NONE' : max2;\n}"
+      }
     },
     {
       "id": 20,
@@ -691,7 +805,13 @@ window.__CODESKILL_DB__ = {
       "referenceSolution": "function solve(arr) {\n  let cnt = 0;\n  for (let i = 0; i < arr.length; i++) {\n    for (let j = i + 1; j < arr.length; j++) {\n      if (arr[i] > arr[j]) cnt++;\n    }\n  }\n  return cnt;\n}",
       "referenceSolutionCpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  long long cnt = 0;\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      if (a[i] > a[j]) cnt++;\n    }\n  }\n  cout << cnt << \"\\n\";\n  return 0;\n}",
       "createdAt": "2026-09-29T08:00:00Z",
-      "updatedAt": "2026-09-29T08:00:00Z"
+      "updatedAt": "2026-09-29T08:00:00Z",
+      "sampleSolutions": {
+        "cpp": "#include <iostream>\n#include <vector>\nusing namespace std;\n\nint main() {\n  int n;\n  if (!(cin >> n)) return 0;\n  vector<long long> a(n);\n  for (int i = 0; i < n; i++) cin >> a[i];\n  long long cnt = 0;\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      if (a[i] > a[j]) cnt++;\n    }\n  }\n  cout << cnt << \"\\n\";\n  return 0;\n}",
+        "python": "n = int(input())\na = list(map(int, input().split()))[:n]\ncnt = 0\nfor i in range(n):\n    for j in range(i + 1, n):\n        if a[i] > a[j]:\n            cnt += 1\nprint(cnt)",
+        "c": "#include <stdio.h>\n\nint main(void) {\n  int n;\n  if (scanf(\"%d\", &n) != 1) return 0;\n  long long a[1005];\n  for (int i = 0; i < n; i++) scanf(\"%lld\", &a[i]);\n  long long cnt = 0;\n  for (int i = 0; i < n; i++) {\n    for (int j = i + 1; j < n; j++) {\n      if (a[i] > a[j]) cnt++;\n    }\n  }\n  printf(\"%lld\\n\", cnt);\n  return 0;\n}",
+        "javascript": "function solve(arr) {\n  let cnt = 0;\n  for (let i = 0; i < arr.length; i++) {\n    for (let j = i + 1; j < arr.length; j++) {\n      if (arr[i] > arr[j]) cnt++;\n    }\n  }\n  return cnt;\n}"
+      }
     }
   ],
   "testCases": [
