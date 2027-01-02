@@ -26,7 +26,7 @@
         <div class="card mb-4">
           <div class="card__body">
             <div class="toolbar" style="align-items:flex-end">
-              <div class="grow"><label class="text-sm text-mute" for="problemSelect" style="display:block;margin-bottom:4px">Bài tập (dùng code tham khảo JavaScript)</label>
+              <div class="grow"><label class="text-sm text-mute" for="problemSelect" style="display:block;margin-bottom:4px">Bài tập</label>
                 <select class="select" id="problemSelect" style="width:100%"></select></div>
               <div><label class="text-sm text-mute" for="traceInput" style="display:block;margin-bottom:4px">Input để trace</label>
                 <div class="flex gap-2" style="align-items:flex-start">
@@ -47,7 +47,16 @@
         <section id="tab-explain" role="tabpanel" aria-labelledby="tabbtn-explain">
           <div class="grid cols-2" style="grid-template-columns:1fr 320px;align-items:start">
             <div class="card">
-              <div class="card__head"><h3>Code mẫu &amp; giải thích từng dòng</h3></div>
+              <div class="card__head">
+                <h3>Code mẫu &amp; giải thích từng dòng</h3>
+                <div class="spacer"></div>
+                <select class="select" id="explainLangSelect" aria-label="Ngôn ngữ lời giải mẫu" style="width:auto;padding:5px 30px 5px 10px;font-size:13px">
+                  <option value="cpp" selected>C++ (Mặc định)</option>
+                  <option value="python">Python 3</option>
+                  <option value="c">C (C11)</option>
+                  <option value="javascript">JavaScript</option>
+                </select>
+              </div>
               <div class="card__body" id="explainBody"><div class="spinner"></div></div>
             </div>
             <div>
@@ -63,6 +72,7 @@
             <div class="card">
               <div class="card__head">
                 <h3>Luồng thực thi</h3><div class="spacer"></div>
+                <span class="badge badge--muted">JavaScript · Chạy trực tiếp</span>
                 <span class="badge badge--brand" id="stepInfo">Bước 0/0</span>
               </div>
               <div class="card__body">
@@ -96,7 +106,7 @@
   <script src="../js/main.js"></script>
   <script src="../js/modules/editor.js"></script>
   <script src="../js/modules/testrunner.js"></script>
-  <script src="../js/modules/explain.js"></script>
+  <script src="../js/modules/explain.js?v=2"></script>
   <script>
     var shell = CSUI.initShell({
       role: 'student', active: 'explain', title: 'Giải thích & Trace', requireRoles: ['student'],
@@ -148,6 +158,7 @@
         var ps = document.getElementById('problemSelect');
         ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
         ps.onchange = function () { load(Number(ps.value)).catch(renderLoadError); };
+        document.getElementById('explainLangSelect').onchange = function () { if (currentProblem) renderExplain(); };
         document.getElementById('traceInput').onchange = runTrace;
         document.getElementById('traceInput').addEventListener('keydown', function (e) {
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runTrace(); }
@@ -214,8 +225,17 @@
     }
 
     // ---- Phương pháp 3 ----
+    function getExplainCode(problem, lang) {
+      if (!problem) return '';
+      if (problem.sampleSolutions && problem.sampleSolutions[lang]) return problem.sampleSolutions[lang];
+      if (lang === 'cpp' && problem.referenceSolutionCpp) return problem.referenceSolutionCpp;
+      return problem.referenceSolution || '';
+    }
+
     function renderExplain() {
-      var code = currentProblem.referenceSolution;
+      var langEl = document.getElementById('explainLangSelect');
+      var lang = langEl ? langEl.value : 'cpp';
+      var code = getExplainCode(currentProblem, lang);
       var lines = CSExplain.explain(code);
       document.getElementById('explainBody').innerHTML = lines.map(function (l) {
         return '<div class="explain-line"><div class="explain-line__no">' + l.no + '</div>' +

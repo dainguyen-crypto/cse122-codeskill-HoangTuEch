@@ -340,6 +340,9 @@
     });
 
     function getReferenceCode(problem, langSlug) {
+      if (problem && problem.sampleSolutions && problem.sampleSolutions[langSlug]) {
+        return problem.sampleSolutions[langSlug];
+      }
       if (langSlug === 'cpp' && problem && problem.referenceSolutionCpp) {
         return problem.referenceSolutionCpp;
       }
