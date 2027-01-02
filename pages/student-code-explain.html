@@ -26,8 +26,16 @@
         <div class="card mb-4">
           <div class="card__body">
             <div class="toolbar" style="align-items:flex-end">
-              <div class="grow"><label class="text-sm text-mute" for="problemSelect" style="display:block;margin-bottom:4px">Bài tập (dùng code tham khảo JavaScript)</label>
+              <div class="grow"><label class="text-sm text-mute" for="problemSelect" style="display:block;margin-bottom:4px">Bài tập</label>
                 <select class="select" id="problemSelect" style="width:100%"></select></div>
+              <div><label class="text-sm text-mute" for="explainLangSelect" style="display:block;margin-bottom:4px">Ngôn ngữ</label>
+                <select class="select" id="explainLangSelect" aria-label="Ngôn ngữ giải thích và mô phỏng" style="min-width:155px">
+                  <option value="cpp" selected>C++ (Mặc định)</option>
+                  <option value="python">Python 3</option>
+                  <option value="c">C (C11)</option>
+                  <option value="javascript">JavaScript</option>
+                </select>
+              </div>
               <div><label class="text-sm text-mute" for="traceInput" style="display:block;margin-bottom:4px">Input để trace</label>
                 <div class="flex gap-2" style="align-items:flex-start">
                   <textarea class="input" id="traceInput" rows="2" style="width:200px;min-height:42px;resize:vertical;font-family:monospace" aria-label="Input để trace">5</textarea>
@@ -47,7 +55,11 @@
         <section id="tab-explain" role="tabpanel" aria-labelledby="tabbtn-explain">
           <div class="grid cols-2" style="grid-template-columns:1fr 320px;align-items:start">
             <div class="card">
-              <div class="card__head"><h3>Code mẫu &amp; giải thích từng dòng</h3></div>
+              <div class="card__head">
+                <h3>Code mẫu &amp; giải thích từng dòng</h3>
+                <div class="spacer"></div>
+                <span class="badge badge--brand" id="explainLangBadge">C++</span>
+              </div>
               <div class="card__body" id="explainBody"><div class="spinner"></div></div>
             </div>
             <div>
@@ -63,6 +75,7 @@
             <div class="card">
               <div class="card__head">
                 <h3>Luồng thực thi</h3><div class="spacer"></div>
+                <span class="badge badge--muted" id="traceLangBadge">C++ · Trace trực tiếp</span>
                 <span class="badge badge--brand" id="stepInfo">Bước 0/0</span>
               </div>
               <div class="card__body">
@@ -96,7 +109,7 @@
   <script src="../js/main.js"></script>
   <script src="../js/modules/editor.js"></script>
   <script src="../js/modules/testrunner.js"></script>
-  <script src="../js/modules/explain.js"></script>
+  <script src="../js/modules/explain.js?v=3"></script>
   <script>
     var shell = CSUI.initShell({
       role: 'student', active: 'explain', title: 'Giải thích & Trace', requireRoles: ['student'],
@@ -148,6 +161,11 @@
         var ps = document.getElementById('problemSelect');
         ps.innerHTML = problems.map(function (p) { return '<option value="' + p.id + '">' + CSUI.esc(p.title) + '</option>'; }).join('');
         ps.onchange = function () { load(Number(ps.value)).catch(renderLoadError); };
+        document.getElementById('explainLangSelect').onchange = function () {
+          if (!currentProblem) return;
+          renderExplain();
+          if (!document.getElementById('tab-trace').classList.contains('hidden')) runTrace();
+        };
         document.getElementById('traceInput').onchange = runTrace;
         document.getElementById('traceInput').addEventListener('keydown', function (e) {
           if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runTrace(); }
@@ -164,7 +182,11 @@
         document.getElementById('nextBtn').onclick = function () { if (traceData && traceIdx < traceData.steps.length) { traceIdx++; renderTrace(); } };
         document.getElementById('playBtn').onclick = togglePlay;
         if (!problems.length) { renderNoProblem(); return; }
-        await load(problems[0].id);
+        var params = new URLSearchParams(location.search);
+        var urlPid = Number(params.get('pid') || params.get('problemId'));
+        var initialPid = (urlPid && problems.some(function (p) { return p.id === urlPid; })) ? urlPid : problems[0].id;
+        ps.value = String(initialPid);
+        await load(initialPid);
       } catch (err) {
         renderLoadError(err);
       }
@@ -214,8 +236,26 @@
     }
 
     // ---- Phương pháp 3 ----
+    var LANG_LABELS = { cpp: 'C++', python: 'Python 3', c: 'C (C11)', javascript: 'JavaScript' };
+    var currentTraceCode = '';
+
+    function getSelectedLang() {
+      var el = document.getElementById('explainLangSelect');
+      return el ? el.value : 'cpp';
+    }
+
+    function getExplainCode(problem, lang) {
+      if (!problem) return '';
+      if (problem.sampleSolutions && problem.sampleSolutions[lang]) return problem.sampleSolutions[lang];
+      if (lang === 'cpp' && problem.referenceSolutionCpp) return problem.referenceSolutionCpp;
+      return problem.referenceSolution || '';
+    }
+
     function renderExplain() {
-      var code = currentProblem.referenceSolution;
+      var lang = getSelectedLang();
+      var badge = document.getElementById('explainLangBadge');
+      if (badge) badge.textContent = LANG_LABELS[lang] || lang.toUpperCase();
+      var code = getExplainCode(currentProblem, lang);
       var lines = CSExplain.explain(code);
       document.getElementById('explainBody').innerHTML = lines.map(function (l) {
         return '<div class="explain-line"><div class="explain-line__no">' + l.no + '</div>' +
@@ -252,15 +292,20 @@
     function runTrace() {
       stopPlay();
       if (!currentProblem) return;
-      var input = CSTestRunner.parseInput(document.getElementById('traceInput').value);
-      traceData = CSExplain.trace(currentProblem.referenceSolution, input);
+      var lang = getSelectedLang();
+      var code = getExplainCode(currentProblem, lang);
+      currentTraceCode = code;
+      var badge = document.getElementById('traceLangBadge');
+      if (badge) badge.textContent = (LANG_LABELS[lang] || lang.toUpperCase()) + ' · Trace trực tiếp';
+      var rawInput = document.getElementById('traceInput').value;
+      traceData = CSExplain.traceLanguage(code, rawInput, lang);
       traceIdx = 0;
       renderTrace();
     }
 
     function renderTrace() {
       if (!traceData) return;
-      var lines = currentProblem.referenceSolution.split('\n');
+      var lines = (currentTraceCode || currentProblem.referenceSolution || '').split('\n');
       var step = traceData.steps[traceIdx - 1];
       var activeLine = step ? step.line : null;
 
@@ -291,7 +336,8 @@
         var codeLine = lines[step.line - 1] || '';
         document.getElementById('stepBox').innerHTML =
           '<p class="text-sm"><strong>Dòng ' + step.line + ':</strong> <code class="inline">' + CSUI.esc(codeLine.trim()) + '</code></p>' +
-          '<p class="text-sm text-soft mt-2">' + CSUI.esc((CSExplain.explain(codeLine)[0] || {}).text || '') + '</p>';
+          '<p class="text-sm text-soft mt-2">' + CSUI.esc((CSExplain.explain(codeLine)[0] || {}).text || '') + '</p>' +
+          (step.stdout ? '<div class="mt-2"><div class="text-mute text-sm">Stdout hiện tại:</div><pre class="code-block" style="padding:6px 10px;margin:4px 0 0">' + CSUI.esc(step.stdout) + '</pre></div>' : '');
       } else {
         document.getElementById('varsBox').innerHTML = '<p class="text-mute text-sm">Nhấn “Tiếp theo” để bắt đầu.</p>';
         document.getElementById('stepBox').innerHTML = '<p class="text-mute text-sm">Sẵn sàng chạy với input: <code class="inline">' + CSUI.esc(document.getElementById('traceInput').value) + '</code></p>';
